@@ -49,13 +49,16 @@ def test_declared_actuator_requires_finite_positive_gains():
     root = UsdGeom.Xform.Define(stage, "/R").GetPrim()
     joint = UsdPhysics.RevoluteJoint.Define(stage, "/R/arm").GetPrim()
     with pytest.raises(ValueError, match="missing positive-gain drive"):
-        check_robot_drives(root, {"arm": ["arm"]})
+        check_robot_drives(root, {"arm": ["arm"]}, [])
+    check_robot_drives(root, {"fingers": ["arm"]}, ["arm"])
+    with pytest.raises(ValueError, match="passive joint missing"):
+        check_robot_drives(root, {"arm": ["arm"]}, ["wrong"])
     drive = UsdPhysics.DriveAPI.Apply(joint, "angular")
     drive.CreateStiffnessAttr(0.)
     drive.CreateDampingAttr(15.)
     with pytest.raises(ValueError, match="invalid active drive gain"):
-        check_robot_drives(root, {"arm": ["arm"]})
+        check_robot_drives(root, {"arm": ["arm"]}, [])
     drive.CreateStiffnessAttr(100.)
     drive.CreateDampingAttr(float("nan"))
     with pytest.raises(ValueError, match="invalid active drive gain"):
-        check_robot_drives(root, {"arm": ["arm"]})
+        check_robot_drives(root, {"arm": ["arm"]}, [])

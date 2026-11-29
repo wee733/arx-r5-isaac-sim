@@ -13,13 +13,16 @@ from pathlib import Path
 from door_stack.contracts.asset_spec import AssetSpec
 
 
-def check_robot_drives(root, bindings):
+def check_robot_drives(root, bindings, passive_joints):
     from pxr import UsdPhysics
 
-    for role, paths in bindings.items():
+    joint_paths = {path for paths in bindings.values() for path in ([paths] if isinstance(paths, str) else paths)}
+    if not set(passive_joints) <= joint_paths:
+        raise ValueError(f"{root.GetPath()}: passive joint missing from joint bindings")
+    for paths in bindings.values():
         for path in [paths] if isinstance(paths, str) else paths:
             joint = root.GetPrimAtPath(path)
-            if role == "mimic_finger":
+            if path in passive_joints:
                 continue
             name = "angular" if joint.IsA(UsdPhysics.RevoluteJoint) else "linear"
             drive = UsdPhysics.DriveAPI(joint, name)
@@ -91,7 +94,12 @@ def inspect_asset(spec: AssetSpec, mdl_library: Path):
                     if not joint or not joint.IsA(UsdPhysics.Joint):
                         raise ValueError(f"invalid joint {path}")
         if spec.category == "robot":
-            check_robot_drives(root, spec.semantics["joints"])
+            check_robot_drives(root, spec.semantics["joints"], spec.semantics["passive_joints"])
+        if spec.category == "venue":
+            for name in spec.semantics["standalone_prims"]:
+                child = root.GetPrimAtPath(name)
+                if not child or not child.IsDefined():
+                    raise ValueError(f"{root.GetPath()}: missing standalone venue prim {name}")
         if UsdGeom.GetStageUpAxis(stage) != "Z" or UsdGeom.GetStageMetersPerUnit(stage) != 1.0:
             raise ValueError("asset units must be metres with Z up")
         bodies = [str(p.GetPath()) for p in prims if p.HasAPI(UsdPhysics.RigidBodyAPI)]
