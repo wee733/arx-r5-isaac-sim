@@ -15,14 +15,9 @@ set -euo pipefail
 bundle=${SLURM_SUBMIT_DIR:?}
 cd "$bundle"
 sha256sum --quiet -c MANIFEST.sha256
-runtime=/data2/buaalibozhao/gr00t-n1.7/tasks/b2arx_wurenyuan_full_20261020/runtime
-repo="$runtime/Isaac-GR00T-dac54b3"
-python="$runtime/venv-official-dac54b3/bin/python"
-[[ "$(git -C "$repo" rev-parse HEAD)" == dac54b313160c201c450f97df0fd74ebd379c892 ]]
-[[ -z "$(git -C "$repo" status --porcelain -- gr00t)" ]]
-export PYTHONPATH="$bundle:$bundle/src:$repo"
-export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 NO_ALBUMENTATIONS_UPDATE=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2
-"$python" -m training.groot_n17.check_bundle --bundle "$bundle"
+source training/groot_n17/server_env.sh
+export TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2
+"$python" -m training.groot_n17.check_bundle --bundle "$bundle" --decode-media
 args_json=$("$python" -c 'import json; d=json.load(open("training_args.json")); print(d["dropout"], d["history"], d["steps"])')
 read -r dropout history steps <<< "$args_json"
 modes=(frozen_vlm lora full)

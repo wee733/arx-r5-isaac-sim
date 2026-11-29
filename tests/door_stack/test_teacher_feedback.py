@@ -97,3 +97,21 @@ def test_takeover_is_triggered_only_by_measured_off_target_behavior():
     assert failure_case([[.035, .03, 0.]]*14, 30) is None
     assert failure_case([[.035, .03, 0.]]*15, 30)["reason"] == "stalled_off_target"
     assert failure_case([[val, .03, 0.] for val in np.linspace(.04,.016,15)], 30) is None
+
+
+def test_policy_recovery_centers_open_fingers_before_insertion():
+    from door_stack.teacher.sim_dagger import centered_command
+    goal = np.eye(4)
+    sensed = np.eye(4)
+    sensed[:3, 3] = [-.0336, -.0129, .0145]
+    sensed[:3, :3] = Rotation.from_euler("y", 6., degrees=True).as_matrix()
+    cmd = centered_command(sensed, goal)
+    travel = cmd[:3, 3] - sensed[:3, 3]
+    assert travel @ -sensed[:3, 3] > 0
+    assert travel[0] == pytest.approx(0.)
+    assert np.linalg.norm(travel) == pytest.approx(.0014)
+    slew = Rotation.from_matrix(sensed[:3, :3]).inv() * Rotation.from_matrix(cmd[:3, :3])
+    assert np.degrees(slew.magnitude()) == pytest.approx(.35)
+    sensed[:3, 3] = [-.03, 0., 0.]
+    advance = centered_command(sensed, goal)[:3, 3] - sensed[:3, 3]
+    np.testing.assert_allclose(advance, [.0014, 0., 0.], atol=1e-8)

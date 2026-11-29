@@ -34,8 +34,16 @@ def score(rows, stations, split, checkpoint):
     observed = set()
     per_site = {s: [0, 0] for s in sites}
     reasons = {}
-    stages = dict(grasp=0, unlock=0, gap=0, open_above_29=0, any_overspeed=0,
-                  first_close_succeeded=0, missed_off_target=0, recovered_after_off_target_close=0)
+    stages = dict(
+        grasp=0,
+        unlock=0,
+        gap=0,
+        open_above_29=0,
+        any_overspeed=0,
+        first_close_succeeded=0,
+        missed_off_target=0,
+        recovered_after_off_target_close=0,
+    )
     for r in rows:
         key = (r["station_id"], r["reset_seed"])
         if key in observed or key not in expected or r["station_offset"] != sites[key[0]]:
@@ -52,7 +60,11 @@ def score(rows, stations, split, checkpoint):
             stages[name] += r["physical"][field] is not None
         stages["any_overspeed"] += r["seconds_above_limit"] > 0
         stages["open_above_29"] += r["physical"]["final_door_angle_deg"] > 29.0
-        for metric in ("first_close_succeeded", "missed_off_target", "recovered_after_off_target_close"):
+        for metric in (
+            "first_close_succeeded",
+            "missed_off_target",
+            "recovered_after_off_target_close",
+        ):
             stages[metric] += r["grasp_attempts"][metric]
         bucket = per_site[key[0]]
         bucket[0] += r["strict"]
@@ -74,7 +86,7 @@ def score(rows, stations, split, checkpoint):
     )
 
 
-def check(dataset, stations_path, report_path):
+def check(dataset, stations_path, report_path, *, verify_parent_physics=False):
     from door_stack.data.expansion import inspect
 
     s = json.loads(stations_path.read_text())
@@ -98,7 +110,7 @@ def check(dataset, stations_path, report_path):
             or any(k not in allowed for k in e["parent_source_ids"])
         ):
             raise ValueError("unregistered geometry or source leakage in training export")
-    inspect(dataset, s, c["stations_sha256"])
+    inspect(dataset, s, c["stations_sha256"], verify_parent_physics=verify_parent_physics)
     dataset_digest = fingerprint(dataset)
     if c["all"]["training"]["training_dataset_fingerprint"] != dataset_digest:
         raise ValueError("full-data canary did not train on this dataset")
@@ -169,8 +181,24 @@ def main():
     p = argparse.ArgumentParser(__doc__)
     for key in ("dataset", "stations", "canary-report"):
         p.add_argument("--" + key, required=True, type=Path)
+    p.add_argument(
+        "--verify-parent-physics",
+        action="store_true",
+        help="re-audit local parent HDF5 tensors and independent replay traces",
+    )
     a = p.parse_args()
-    print(json.dumps(check(a.dataset, a.stations, a.canary_report), indent=2, allow_nan=False))
+    print(
+        json.dumps(
+            check(
+                a.dataset,
+                a.stations,
+                a.canary_report,
+                verify_parent_physics=a.verify_parent_physics,
+            ),
+            indent=2,
+            allow_nan=False,
+        )
+    )
 
 
 if __name__ == "__main__":

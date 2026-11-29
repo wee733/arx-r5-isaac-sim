@@ -69,7 +69,7 @@ def run(args):
         chunk = None
         sensor = env.scene.sensors["wrist_camera"].cfg
         w, h = sensor.width, sensor.height
-        last_frames = [-1, -1]
+        camera_frames = []
         video_path = args.output / "rollout.mp4"
         with video_path.with_suffix(".ffmpeg.log").open("w") as err:
             video = subprocess.Popen(
@@ -106,15 +106,20 @@ def run(args):
                 for i in range(args.seconds * ctrl.policy_hz):
                     t0 = time.monotonic()
                     _, observation = capture_pre_step(env)
-                    for n, (key, buffer) in enumerate((("wrist", wrist), ("ego", ego))):
+                    frame_ids = []
+                    for key, buffer in (("wrist", wrist), ("ego", ego)):
                         image = as_numpy(observation[key + "_rgb"])[0].copy()
                         frame = int(as_numpy(env.scene.sensors[key + "_camera"].frame)[0])
-                        if frame <= last_frames[n] or np.ptp(image) == 0:
+                        if frame < 0 or np.ptp(image) == 0:
                             raise ValueError(f"stale or empty {key} image in policy evaluation")
-                        last_frames[n] = frame
+                        frame_ids.append(frame)
                         if not buffer:
                             buffer.append(image)
                         buffer.append(image)
+                    if (frame_ids[0] != frame_ids[1] or
+                            (camera_frames and frame_ids[0] != camera_frames[-1][0] + 1)):
+                        raise ValueError("policy images come from missing or different capture ticks")
+                    camera_frames.append(frame_ids)
                     video.stdin.write(np.concatenate([wrist[-1], ego[-1]], axis=1).tobytes())
                     base = np.linalg.inv(_body_pose(env, "robot", "base_link")[0])
                     tool = base @ _body_pose(env, "robot", "link6")[0]
@@ -210,6 +215,7 @@ def run(args):
             args.output / "physical.npz",
             control=logs,
             arm_vel_120hz=physical,
+            wrist_ego_frame_ids=np.asarray(camera_frames, dtype=np.int64),
             capture_to_dispatch_seconds=latencies,
             pre_action_grasp_error_m=grasp_errors,
             safety_120hz=np.asarray(safety),
@@ -353,5 +359,6 @@ def main():
         traceback.print_exc()
         raise
     finally:
-        app.close(exit_code=status)
+        # The synchronous render and ffmpeg stream are closed before this point.
+        app.close(wait_for_replicator=False, exit_code=status)
     raise SystemExit(status)

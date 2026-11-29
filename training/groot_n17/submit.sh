@@ -2,13 +2,11 @@
 # Run from the verified release directory on a Slurm login node.
 set -euo pipefail
 bundle=$(pwd -P)
-runtime=/data2/buaalibozhao/gr00t-n1.7/tasks/b2arx_wurenyuan_full_20261020/runtime
-python="$runtime/venv-official-dac54b3/bin/python"
-export PYTHONPATH="$bundle:$bundle/src"
+source training/groot_n17/server_env.sh
 exec 9> .submission.lock
 flock -x 9
 sha256sum --quiet -c MANIFEST.sha256
-"$python" -m training.groot_n17.check_bundle --bundle "$bundle"
+"$python" -m training.groot_n17.check_bundle --bundle "$bundle" --decode-media
 if [[ ! -f submission.txt ]]; then
   "$python" -m training.groot_n17.storage --directory "$bundle"
   receipt=$(sbatch --parsable training/groot_n17/train.sbatch)

@@ -24,7 +24,7 @@ python=$(realpath -se -- "$(command -v -- "${PYTHON:-python3}")")
 export PYTHONPATH="$repo/src:$repo"
 transfer=$(mktemp -d)
 trap 'rm -rf -- "$transfer"' EXIT
-"$python" -m door_stack.eval.release --dataset "$qualified" --stations "$stations" --canary-report "$canary" > "$transfer/release.json"
+"$python" -m door_stack.eval.release --dataset "$qualified" --stations "$stations" --canary-report "$canary" --verify-parent-physics > "$transfer/release.json"
 mkdir "$transfer/src"
 cp -a "$repo/src/door_stack" "$transfer/src/"
 mkdir -p "$transfer/training"

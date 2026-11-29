@@ -1,4 +1,4 @@
-"""Retarget one replay-verified training source into a registered training station and independently replay it."""
+"""Retarget a replay-verified training source into frozen training stations and independently replay each output."""
 import argparse
 import json
 import subprocess
@@ -16,11 +16,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("gate", "source", "stations", "manifest", "output"):
         parser.add_argument("--"+name, type=Path, required=True)
-    parser.add_argument("--source-id", required=True, help="Target training station ID")
-    parser.add_argument("--seed", required=True, type=int)
-    parser.add_argument("--disturbance-m", default=0., type=float)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--source-id", help="Target training station ID")
+    mode.add_argument("--batch-plan", type=Path, help="Frozen rows from the registered training order")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--disturbance-m", type=float)
     parser.add_argument("--contract", type=Path, default=root / "configs/contracts/arx_fixed.yaml")
     args = parser.parse_args()
+    if args.batch_plan:
+        if args.seed is not None or args.disturbance_m is not None:
+            parser.error("batch seeds and displacements come from the frozen plan")
+        from .bulk import generate
+        generate(args,root)
+        return
+    if args.seed is None:
+        parser.error("--source-id requires --seed")
+    if args.disturbance_m is None:
+        args.disturbance_m = 0.
     targets = json.loads(args.stations.read_text())["stations"]["training"]
     if args.source_id not in {s["source"] for s in targets}:
         parser.error("destination is outside the training split")

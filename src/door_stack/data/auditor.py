@@ -195,6 +195,9 @@ def columns(episode, stations, replay, replay_trace):
         and door[-1, -1, 0] > np.deg2rad(29)
     ):
         raise ValueError("gripper/grasp/unlock/gap sequence failed")
+    first_gap_tick = np.flatnonzero(door[:, :, 0].ravel() >= np.deg2rad(10))[0]
+    if np.any(contacts.reshape(-1, 2)[first_gap_tick:] < 3):
+        raise ValueError("lost bilateral grip after the first opening gap at a 120 Hz physics step")
     result = dict(
         source_id=source,
         parent_source_ids=parents,

@@ -94,6 +94,8 @@ def main():
     cfg.training.dataloader_num_workers = 2
     cfg.training.optim = "adamw_torch"
     cfg.data.ds_weights_alpha = None
+    # The native loader otherwise selects iloc[-1] at the first two-frame observation.
+    cfg.data.allow_padding = True
     cfg.validate()
     if args.config_only:
         cfg.save(args.output)

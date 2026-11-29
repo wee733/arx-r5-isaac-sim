@@ -162,3 +162,60 @@ def test_checkpoint_observation_shapes_and_camera_order(offsets):
     modalities["video"].delta_indices = [-2, -1, 0]
     with pytest.raises(ValueError, match="history"):
         validate_modalities(modalities, 16)
+
+
+def test_gr00t_training_history_starts_at_the_first_frame(tmp_path, monkeypatch):
+    pytest.importorskip("gr00t")
+    import sys
+    import numpy as np
+    import pandas as pd
+    import yaml
+    from gr00t.data.dataset.sharded_single_step_dataset import extract_step_data
+    from gr00t.data.embodiment_tags import EmbodimentTag
+    from gr00t.data.types import ModalityConfig
+    from training.groot_n17.train import main
+
+    monkeypatch.chdir(tmp_path)
+    for model in (Path("base"), Path("nvidia/Cosmos-Reason2-2B")):
+        model.mkdir(parents=True)
+        (model / "config.json").write_text("{}")
+    fixture_dataset(Path("training-input"), "training", "raw-source")
+    Path("mix.json").write_text(
+        json.dumps({"datasets": [{"domain": "sim", "path": "training-input", "weight": 1}]})
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "train",
+            "--mode",
+            "frozen_vlm",
+            "--mix",
+            "mix.json",
+            "--base",
+            "base",
+            "--backbone",
+            "nvidia/Cosmos-Reason2-2B",
+            "--video-history",
+            "2",
+            "--config-only",
+            "--output",
+            "cfg.yaml",
+        ],
+    )
+    main()
+    data = yaml.safe_load(Path("cfg.yaml").read_text())["data"]
+    raw = data["modality_configs"]["new_embodiment"]
+    mods = {"video": ModalityConfig(**raw["video"]), "language": ModalityConfig(**raw["language"])}
+    df = pd.DataFrame(
+        {
+            "video.ego": [np.array([i]) for i in range(3)],
+            "video.wrist": [np.array([10 + i]) for i in range(3)],
+            "language.annotation.human.task_description": ["open"] * 3,
+        }
+    )
+    step = extract_step_data(
+        df, 0, mods, EmbodimentTag.NEW_EMBODIMENT, allow_padding=data["allow_padding"]
+    )
+    assert [pixel.item() for pixel in step.images["ego"]] == [0, 0]
+    assert [pixel.item() for pixel in step.images["wrist"]] == [10, 10]

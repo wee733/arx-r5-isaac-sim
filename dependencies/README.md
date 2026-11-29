@@ -33,3 +33,16 @@ bash tools/run_container.sh --output "$OUTPUT_ROOT" --exec /isaac-sim/python.sh 
 批采在输出根缓存一份已验证的数值源。每个新进程从原始文件重新核对控制、父源和两类独立回放，随后校验数值注释的 SHA。多环境官方生成器读取 cuRobo profile 的 `shared_pool_size`，按环境绑定世界障碍和安装基座，并在工作空间交还前复制该环境的轨迹。B2 共享场馆回调用四对 RTX 产品为 24 个工位分时采集 wrist/ego 图像，记录每行的预期位姿、渲染器位姿和实际归属于该环境的像素数。
 
 本次本机使用已有锁定的 Sim 6.1、CUDA、Arena 与 Lab 基础镜像，在构建阶段应用 cuRobo 兼容补丁并完整替换 Fork 源码，生成 `arx-autodata:a001a3eb1fa9-sim6.1-curobo`。该镜像通过全新进程导入注册、双环境单池规划和 24 工位双相机验证。完整 Dockerfile 可供从头构建。目前实测覆盖锁定基础镜像的派生构建。验证命令、JUnit、离线恢复日志和原始证据见 `generated/redesign_20261129_172901/autodata/result.json` 与同目录 `commands.json`。
+
+## 按冻结批表生成训练轨迹
+
+从已冻结训练顺序选取一组行写入 JSON 数组，每行完整保留 `source_id`、`seed`、`disturbance_m`、`coverage`。批表与源文件都要放在容器可读目录，输出根可跨批复用。以下命令一次执行采集、另一个进程的独立动作解码回放和统一数据审计。
+
+```bash
+bash tools/run_container.sh --output "$OUTPUT_ROOT" --exec /isaac-sim/python.sh \
+  /workspaces/arx/scripts/03_run_autodata.py --gate "$GATE" --source "$SOURCE/episode.h5" \
+  --stations "$STATIONS" --manifest /workspaces/arx/assets/workcells/fixed/manifest.json \
+  --batch-plan "$BATCH_PLAN" --output /outputs/campaign
+```
+
+输出的每个工位目录保留 `episode.h5`、`result.json` 和通过采集后的 `wire_actions.npy`、`replay.json`、`replay.npz`。已完成的工位按既有元数据、来源和摘要继续验证。采集硬错误会中断批次，物理拒绝保留原始证据。每个批表的完整命令、通过和拒绝计数、工位分布及父源摘要写入 `campaign/batch_receipts/<批表 SHA-256>/{commands,audit}.json`。

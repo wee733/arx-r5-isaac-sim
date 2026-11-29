@@ -3,15 +3,16 @@
 import json
 from shutil import copyfile
 
-import h5py
 import numpy as np
 
-from .auditor import columns, file_digest
+from .auditor import check_physics_receipt, columns, file_digest
 
 PARENT_FILES = ("episode.h5", "wire_actions.npy", "result.json", "replay.json", "replay.npz")
 
 
 def read_parent(path, stations, split):
+    import h5py
+
     directory = path.parent
     replay = json.loads((directory / "replay.json").read_text())
     with (
@@ -47,6 +48,37 @@ def read_parent(path, stations, split):
                 for name in PARENT_FILES
             },
         }
+
+
+def verify_parent_bytes(directory, evidence, allowed, sha, fps):
+    files = {name: file_digest(directory / name) for name in PARENT_FILES}
+    if (
+        set(p.name for p in directory.iterdir()) != set(PARENT_FILES)
+        or files != evidence["files"]
+        or files["episode.h5"] != sha
+        or evidence["source_sha256"] != sha
+        or evidence["condition"] != "B"
+        or allowed[evidence["source_id"]] != evidence["station_offset"]
+        or evidence["fps"] != fps
+    ):
+        raise ValueError(
+            "external parent differs from its archived physics files or registered station"
+        )
+    replay = json.loads((directory / "replay.json").read_text())
+    if (
+        replay["source_hdf5_sha256"] != sha
+        or replay["exported_action_sha256"] != files["wire_actions.npy"]
+        or replay["action_source"] != "decoded_export"
+    ):
+        raise ValueError("external parent replay used different recorded input")
+    for result in (json.loads((directory / "result.json").read_text()), replay):
+        check_physics_receipt(result, replay["frames"], fps)
+        if (
+            result["condition"] != evidence["condition"]
+            or result["reset_seed"] != evidence["reset_seed"]
+            or result["station_offset"] != evidence["station_offset"]
+        ):
+            raise ValueError("external parent geometry, controller or reset changed")
 
 
 def archive_parents(root, paths, stations, split):

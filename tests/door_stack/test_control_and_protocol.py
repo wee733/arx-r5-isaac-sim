@@ -16,6 +16,37 @@ ROOT = Path(__file__).resolve().parents[2]
 CFG = ROOT / "configs/contracts/arx_fixed.yaml"
 
 
+def test_paired_reference_keeps_registered_reset_and_endpoints(tmp_path):
+    import h5py
+    from door_stack.eval.paired import reference
+
+    path = tmp_path / "episode.h5"
+    actions = np.zeros((4, 8), dtype=np.float32)
+    actions[:, 0] = np.arange(4)
+    actions[:, 6] = 1
+    with h5py.File(path, "w") as f:
+        ep = f.create_group("episode")
+        ep["executed_action"] = actions
+        ep["phase_id"] = [0, 0, 1, 1]
+        ep.attrs.update(phase_names='["pregrasp","grasp"]', fps=30,
+                        reset_seed=101, station_offset=[.01, -.02, 3.0])
+    ctrl = Control.load(CFG, "C")
+    retained, phase, _, offset = reference(path, ctrl, 101)
+    np.testing.assert_array_equal(retained, actions[[1, 3]])
+    np.testing.assert_array_equal(phase, [0, 1])
+    np.testing.assert_array_equal(offset, [.01, -.02, 3.0])
+    with pytest.raises(ValueError, match="registered reset"):
+        reference(path, ctrl, 102)
+    with h5py.File(path, "r+") as f:
+        f["episode/executed_action"][3, 0] = np.nan
+    with pytest.raises(ValueError, match="invalid source"):
+        reference(path, ctrl, 101)
+    with h5py.File(path, "r+") as f:
+        del f["episode"].attrs["station_offset"]
+    with pytest.raises(KeyError):
+        reference(path, ctrl, 101)
+
+
 def test_rates_and_actuator_bound():
     for cond, sub, replan, chunk, hold in (
         ("A", 4, 8, 16, 30),

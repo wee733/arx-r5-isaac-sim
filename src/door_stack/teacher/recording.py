@@ -1,4 +1,4 @@
-"""Per-step physics, pre-action images and expert labels for one fixed-base trial."""
+"""Per-step physics, pre-action images and expert labels for one arm trial."""
 import io
 import json
 

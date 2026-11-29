@@ -24,13 +24,13 @@ STATE_DROPOUT=0 VIDEO_HISTORY=2 TRAIN_STEPS=10000 \
 
 ## 金丝雀通过后的扩充训练集
 
-先封存已经完成 ACT 评估的初始集，继续仅在预注册训练区采集。用 05 将原始集和新增示范重新导出为完整扩充集。05 在数据旁写出本机原始 HDF5 索引 `<导出目录>.sources.json`，包内保存独立 PhysX 回执和 Parquet、双相机视频摘要。
+先封存已经完成 ACT 评估的初始集，继续仅在预注册训练区采集。用 05 将原始集和新增示范重新导出为完整扩充集。对于只作增广父源的示范，05 使用可重复的 `--parent-source PATH/episode.h5`，将父源原始 HDF5、动作、实验回执、独立回放回执与轨迹存放于 `provenance/parents/<SHA256>/`。父源不占训练片段。05 在数据旁写出本机原始 HDF5 索引 `<导出目录>.sources.json`，包内保存独立 PhysX 回执和 Parquet、双相机视频摘要。
 
 ```bash
 bash training/groot_n17/sync_submit.sh "$QUALIFIED" "$STATIONS" "$CANARY" --expanded-dataset "$EXPANDED"
 ```
 
-初始集继续绑定原金丝雀指纹。扩充验收核对初始片段的原始轨迹、监督区间、标签、双视角和父源。新增样本须扩展到已登记的训练站位，且使用同一 30 Hz B 控制。每条新增源在本机从原始 HDF5 和独立回放轨迹重新审计，并通过唯一导出器复现两路视频。移动实验目录后，可通过 `--expanded-sources FILE` 指定摘要到新本机路径的索引。服务器复核初始门控和 `expansion.json` 绑定的扩充数据字节，GR00T 使用 `dataset/` 下的扩充数据。扩充资格复用已封存的 ACT 分站位报告。
+初始集继续绑定原金丝雀指纹。扩充验收核对初始片段的原始轨迹、监督区间、标签、双视角和父源。新增样本须扩展到已登记的训练站位，且使用同一 30 Hz B 控制。每条新增源在本机从原始 HDF5 和独立回放轨迹重新审计，并通过唯一导出器复现两路视频。移动实验目录后，可通过 `--expanded-sources FILE` 指定摘要到新本机路径的索引。服务器通过官方 TorchCodec/FFmpeg 解码两个相机的真实帧，核对父源的文件摘要、站位、控制和严格物理回执，再复核初始门控和 `expansion.json` 绑定的扩充数据字节，GR00T 使用 `dataset/` 下的扩充数据。扩充资格复用已封存的 ACT 分站位报告。
 
 ## 独立仿真闭环
 

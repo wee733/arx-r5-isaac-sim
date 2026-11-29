@@ -180,6 +180,7 @@ def main(*, recovery=False):
         if args.batch_plan:
             from .batch import run_batch
             run_batch(args)
+            print(f"BATCH_COMPLETE {args.batch_phase} {args.batch_plan.name}", flush=True)
             code = 0
         else:
             code = 0 if run(args, policy=policy, embodiment=args.embodiment) else 2
@@ -187,5 +188,7 @@ def main(*, recovery=False):
         traceback.print_exc()
         raise
     finally:
-        app.close(exit_code=code)
+        # Each render is synchronous and run() has already closed HDF5 and its
+        # PhysX stage. There is no queued Replicator writer to wait for.
+        app.close(wait_for_replicator=False, exit_code=code)
     raise SystemExit(code)

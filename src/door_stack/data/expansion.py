@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 
 from .auditor import check_physics_receipt, file_digest
 from .fingerprint import fingerprint
-from .lineage import check_lineage, read_parent
+from .lineage import check_lineage, read_parent, verify_parent_bytes
 
 
 def read(path):
@@ -29,7 +29,7 @@ def clip_paths(root, i):
     }
 
 
-def inspect(root, stations, station_hash):
+def inspect(root, stations, station_hash, *, verify_parent_physics=False):
     info, audit, receipts = [
         read(root / "meta" / name) for name in ("info.json", "audit.json", "source_receipts.json")
     ]
@@ -102,12 +102,8 @@ def inspect(root, stations, station_hash):
         if len(parent) != 64 or any(c not in "0123456789abcdef" for c in parent):
             raise ValueError("invalid external parent digest")
         file = root / "provenance/parents" / parent / "episode.h5"
-        if (
-            evidence != read_parent(file, stations, "training")
-            or evidence["source_sha256"] != parent
-            or evidence["condition"] != "B"
-            or evidence["fps"] != info["fps"]
-        ):
+        verify_parent_bytes(file.parent, evidence, allowed, parent, info["fps"])
+        if verify_parent_physics and evidence != read_parent(file, stations, "training"):
             raise ValueError(
                 "external parent differs from its physical replay, controller or digest"
             )
@@ -175,9 +171,11 @@ def verify_raw(path, keys, clips, evidence, stations, fps):
 def check(qualified, expanded, stations_path, raw_index=None):
     stations, station_hash = read(stations_path), file_digest(stations_path)
     old_contract, old, old_clips, old_keys, old_parents = inspect(
-        qualified, stations, station_hash
+        qualified, stations, station_hash, verify_parent_physics=raw_index is not None
     )
-    contract, new, clips, new_keys, new_parents = inspect(expanded, stations, station_hash)
+    contract, new, clips, new_keys, new_parents = inspect(
+        expanded, stations, station_hash, verify_parent_physics=raw_index is not None
+    )
     if old_contract != contract or not set(old) < set(new):
         raise ValueError(
             "expansion needs a strict source superset with the same robot, camera and action contract"
