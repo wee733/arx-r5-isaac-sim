@@ -49,7 +49,9 @@ def run(args):
         )
         grasp_errors, premature_closures, open_at_target = [], [], []
         wrist, ego = deque(maxlen=2), deque(maxlen=2)
-        logs, latencies, physical = [], [], []
+        logs, physical = [], []
+        states, error_xyz = [], []
+        dispatch_seconds, rpc_seconds, rpc_frames = [], [], []
         safety = []
 
         def sample_safety(tick, state):
@@ -131,25 +133,29 @@ def run(args):
                         joints[6],
                         joints[:6],
                     ].astype("float32")
+                    states.append(state)
                     if i % ctrl.replan_steps == 0:
-                        chunk = rpc.infer(
-                            i / ctrl.policy_hz, state, np.stack(wrist), np.stack(ego)
-                        )
-                        latencies.append(time.monotonic() - t0)
+                        images = np.stack(wrist), np.stack(ego)
+                        rpc_start = time.monotonic()
+                        chunk = rpc.infer(i / ctrl.policy_hz, state, *images)
+                        rpc_seconds.append(time.monotonic() - rpc_start)
+                        rpc_frames.append(i)
                     target = chunk[i % ctrl.replan_steps].copy()
                     grip = float(target[6])
                     target[6] = np.clip(grip, 0, 0.044)
                     # Evaluation truth stays downstream of the policy request.
-                    error = float(
-                        np.linalg.norm(reference.in_mount(env, base)[:3, 3] - tool[:3, 3])
-                    )
+                    residual = reference.in_mount(env, base)[:3, 3] - tool[:3, 3]
+                    error_xyz.append(residual)
+                    error = float(np.linalg.norm(residual))
                     grasp_errors.append(error)
                     if strict.knob_grasp[0] < 0:
                         if target[6] <= 0.014 and error > 0.012:
                             premature_closures.append(i)
                         if target[6] > 0.014 and error < 0.004:
                             open_at_target.append(i)
-                    samples, post = arm.execute(decode(target[None])[0], substep_observer=sample_safety)
+                    action = decode(target[None])[0]
+                    dispatch_seconds.append(time.monotonic() - t0)
+                    samples, post = arm.execute(action, substep_observer=sample_safety)
                     strict.update(
                         [0],
                         post["door_joint_pos"],
@@ -219,7 +225,11 @@ def run(args):
             control=logs,
             arm_vel_120hz=physical,
             wrist_ego_frame_ids=np.asarray(camera_frames, dtype=np.int64),
-            capture_to_dispatch_seconds=latencies,
+            observation_state=states,
+            rpc_observation_frame=rpc_frames,
+            rpc_roundtrip_seconds=rpc_seconds,
+            capture_to_dispatch_seconds=dispatch_seconds,
+            pre_action_grasp_error_xyz_mount_m=error_xyz,
             pre_action_grasp_error_m=grasp_errors,
             safety_120hz=np.asarray(safety),
             safety_columns=np.asarray(["tick", "max_arm_contact_n", "camera_clearance_m",
@@ -243,7 +253,8 @@ def run(args):
             frames=len(logs),
             video=str(video_path),
             evidence_sha256=rollout_hashes(args.output),
-            latency_s=latencies,
+            capture_to_dispatch_s=dispatch_seconds,
+            rpc_roundtrip_s=rpc_seconds,
             gripper_saturation_frames=int(sum(row[1] != row[8] for row in logs)),
             camera_readiness=camera_readiness,
             approach_diagnostics=dict(
