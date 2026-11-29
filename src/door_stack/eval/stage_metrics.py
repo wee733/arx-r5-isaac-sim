@@ -1,6 +1,25 @@
-"""Count initial grasp attempts and recoveries from commands, geometry and contact."""
+"""Summarize grasp attempts and strict task events measured during a rollout."""
 
 import numpy as np
+
+
+def first_task_failure(physical, stop_event):
+    """Find the earliest failed strict prerequisite or the recorded evaluation stop.
+
+    The physical gate requires three distinct control frames. If two failures share a
+    frame, report the violated prerequisite and keep the stop event separately.
+    """
+    if stop_event is None:
+        return None
+    grasp = physical["knob_grasp_frame"]
+    unlock = physical["unlock_frame"]
+    gap = physical["gap_frame"]
+    failures = []
+    if unlock is not None and (grasp is None or grasp >= unlock):
+        failures.append(dict(frame=unlock, phase="grasp", reason="unlock_without_prior_grasp"))
+    if gap is not None and (unlock is None or unlock >= gap):
+        failures.append(dict(frame=gap, phase="unlock", reason="gap_without_prior_unlock"))
+    return min([*failures, stop_event], key=lambda event: event["frame"])
 
 
 def grasp_attempts(gripper_target, pre_error, first_contact):

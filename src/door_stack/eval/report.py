@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
+from door_stack.eval.stage_metrics import first_task_failure
 
 GROUPS = {
     "narrow": "窄覆盖（等量）",
@@ -55,7 +56,6 @@ def write_report(output, split, scores, trials):
                         "embodiment",
                         "checkpoint",
                         "strict",
-                        "first_failure",
                         "frames",
                         "peak_arm_rad_s",
                         "seconds_above_limit",
@@ -63,6 +63,8 @@ def write_report(output, split, scores, trials):
                         "evidence_sha256",
                     )
                 },
+                "first_failure": first_task_failure(row["physical"], row["first_failure"]),
+                "stop_event": row["first_failure"],
                 "physical": row["physical"],
                 "video": (base / "rollout.mp4").as_posix(),
                 "physical_trace": (base / "physical.npz").as_posix(),
@@ -108,7 +110,7 @@ def write_report(output, split, scores, trials):
             "",
             (
                 "括号内为该站位严格成功率的 95% Wilson 区间。失败按首次失败阶段计数。"
-                "点击种子可打开该次双相机录像。"
+                "先开缝后解锁计为解锁阶段失败。回合索引另列实际停机原因。点击种子可打开双相机录像。"
             ),
             "",
             table_row(["站位", *header]),

@@ -9,8 +9,53 @@ import numpy as np
 import pytest
 
 from door_stack.contracts.outcome import STRICT_THRESHOLDS
+from door_stack.eval.release import validate_rollout
 from door_stack.eval.runner import rollout_hashes
+from door_stack.eval.stage_metrics import first_task_failure
 from training.lerobot_dp_act import experiment
+
+
+@pytest.mark.parametrize("grasp,unlock,gap,frame,reason", [
+    (210, 1149, 557, 557, "gap_without_prior_unlock"),
+    (210, None, 557, 557, "gap_without_prior_unlock"),
+    (210, 557, 557, 557, "gap_without_prior_unlock"),
+    (210, 210, 557, 210, "unlock_without_prior_grasp"),
+    (None, 1149, 557, 557, "gap_without_prior_unlock"),
+    (210, 340, 532, 1287, "arm_speed"),
+    (None, None, None, 1287, "arm_speed"),
+])
+def test_first_failed_requirement_and_actual_stop(grasp, unlock, gap, frame, reason):
+    physical = dict(knob_grasp_frame=grasp, unlock_frame=unlock, gap_frame=gap)
+    stop = dict(frame=1287, reason="arm_speed", phase="hold")
+    failure = first_task_failure(physical, stop)
+    assert (failure["frame"], failure["reason"]) == (frame, reason)
+    assert stop == dict(frame=1287, reason="arm_speed", phase="hold")
+
+
+def test_report_counts_event_failure_separately_from_stop(report_args):
+    directory = report_args.output / "all/training"
+    matrix = experiment.load(directory / "matrix.json")
+    row = matrix[0]
+    row["physical"]["unlock_frame"] = 0
+    row["first_failure"]["phase"] = "hold"
+    trial = directory / row["station_id"] / str(row["reset_seed"])
+    experiment.write(trial / "result.json", row)
+    experiment.write(directory / "matrix.json", matrix)
+    scores = experiment.evaluate(report_args, "training")
+    assert scores["all"]["failures"] == {"grasp": 4}
+    records = experiment.load(report_args.output / "training-videos.json")["trials"]
+    recorded = next(r for r in records if r["group"] == "all" and r["station_id"] == row["station_id"]
+                    and r["reset_seed"] == row["reset_seed"])
+    assert recorded["first_failure"] == dict(frame=0, phase="grasp", reason="unlock_without_prior_grasp")
+    assert recorded["stop_event"] == row["first_failure"]
+
+
+@pytest.mark.parametrize("invalid", [-1, 1, 0.5, float("nan"), False])
+def test_rejected_physics_must_have_valid_event_frames(report_args, invalid):
+    row = experiment.load(report_args.output / "all/training/matrix.json")[0]
+    row["physical"]["unlock_frame"] = invalid
+    with pytest.raises(ValueError, match="unlock_frame"):
+        validate_rollout(row)
 
 
 @pytest.fixture

@@ -7,6 +7,7 @@ from pathlib import Path
 from math import hypot, sqrt
 from door_stack.contracts.outcome import validate_physics
 from door_stack.data.fingerprint import fingerprint
+from door_stack.eval.stage_metrics import first_task_failure
 
 
 def wilson(success, total):
@@ -25,6 +26,10 @@ def validate_rollout(row, embodiment="fixed"):
         raise ValueError("missing policy rollout video")
     validate_physics(row, 30)
     physical = row["physical"]
+    for key in ("knob_grasp_frame", "unlock_frame", "gap_frame"):
+        frame = physical[key]
+        if frame is not None and (type(frame) is not int or not 0 <= frame < row["frames"]):
+            raise ValueError(f"{key} falls outside the recorded rollout")
     samples = physical["knob_hold_120hz"]
     ticks = samples["samples"]
     gap, loss = samples["first_gap_tick"], samples["first_loss_tick"]
@@ -85,7 +90,7 @@ def score(rows, stations, split, checkpoint, *, embodiment="fixed"):
         bucket[0] += r["strict"]
         bucket[1] += 1
         if not r["strict"]:
-            reason = r["first_failure"]["phase"]
+            reason = first_task_failure(r["physical"], r["first_failure"])["phase"]
             reasons[reason] = reasons.get(reason, 0) + 1
     if observed != expected:
         raise ValueError(f"incomplete {split} matrix {len(observed)}/{len(expected)}")
