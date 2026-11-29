@@ -288,3 +288,41 @@ def test_capture_protocol_rejects_an_unavailable_camera_frame_counter():
     env.scene.sensors['wrist_camera'].update = lambda *args, **kwargs: None
     with pytest.raises(RuntimeError, match='frame counter'):
         capture_pre_step(env)
+
+
+def test_one_substep_grip_loss_after_transient_gap_rejects_later_retouch():
+    state = RuntimeAcceptance(1)
+    step(state)
+    step(state, handle=43.5, latch=.0154)
+    for tick, angle, left in ((1, 9.9, 0), (2, 10, 3), (3, 9.9, 2.999), (4, 10.1, 3)):
+        state.observe_knob_tick(0, tick, np.deg2rad(angle), [left, 3])
+    step(state, angle=10.1)
+    step(state, angle=30)
+    summary = state.summary(0)
+    assert not summary["accepted"]
+    assert summary["knob_hold_120hz"] == {"samples": 4, "first_gap_tick": 2, "first_loss_tick": 3}
+    assert summary["knob_hold_first_loss_frame"] == 2
+    assert summary["knob_hold_contact_fraction"] == .5
+    assert summary["knob_hold_min_finger_force_n"] == [2.999, 3]
+    state.reset([0])
+    assert state.summary(0)["knob_hold_120hz"] == {"samples": 0, "first_gap_tick": None, "first_loss_tick": None}
+
+
+@pytest.mark.parametrize("tick,angle,force", [(2, 10., [3., 3.]), (1, float("nan"), [3., 3.]),
+                                             (1, 10., [float("nan"), 3.]), (1, 10., [-1., 3.])])
+def test_rejects_missing_physics_ticks_and_nonfinite_hinge_or_finger_force(tick, angle, force):
+    state = RuntimeAcceptance(1)
+    with pytest.raises(ValueError, match="120 Hz"):
+        state.observe_knob_tick(0, tick, angle, force)
+
+
+def test_transient_preopening_slip_does_not_reject_a_valid_120hz_hold():
+    state = RuntimeAcceptance(1)
+    # Ordered grasp, unlock and gap on successive action frames.
+    for frame, angle in enumerate((0, 0, 10, 30)):
+        for index in range(4):
+            fingers = [0., 3.] if frame == 1 and index == 1 else [3., 3.]
+            state.observe_knob_tick(0, 4 * frame + index + 1, np.deg2rad(angle), fingers)
+        step(state, angle=angle, handle=43.5 if frame else 0, latch=.0154 if frame else 0)
+    assert state.accepted()[0]
+    assert state.summary(0)["knob_hold_120hz"] == {"samples": 16, "first_gap_tick": 9, "first_loss_tick": None}

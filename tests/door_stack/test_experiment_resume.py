@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+import numpy as np
 
 from door_stack.data.auditor import file_digest
 from door_stack.data.fingerprint import fingerprint
@@ -162,10 +163,12 @@ def test_matrix_keeps_interrupted_trial_and_rejects_different_checkpoint(tmp_pat
                 station_offset=site["offset"],
                 reset_seed=101,
                 split="sealed",
+                physical={"knob_hold_120hz": {"samples": 4, "first_gap_tick": 1, "first_loss_tick": None}},
             ),
         )
         (args.output / "rollout.mp4").write_bytes(b"completed")
-        (args.output / "physical.npz").write_bytes(b"trace")
+        np.savez(args.output / "physical.npz", safety_columns=["tick","left_knob_n","right_knob_n","hinge_rad"],
+                 safety_120hz=np.c_[np.arange(1, 5), np.tile([3, 3, 0.2], (4, 1))])
         receipt = args.output / "result.json"
         write(
             receipt,
@@ -186,3 +189,18 @@ def test_matrix_keeps_interrupted_trial_and_rejects_different_checkpoint(tmp_pat
     (trial.output / "physical.npz").write_bytes(b"different rollout")
     with pytest.raises(ValueError, match="rollout evidence"):
         runner.matrix_trial(trial, site)
+
+
+def test_policy_receipt_rechecks_measured_substep_loss_after_later_retouch(tmp_path):
+    (tmp_path / "rollout.mp4").write_bytes(b"test video")
+    np.savez(tmp_path / "physical.npz",
+             safety_columns=["tick", "left_knob_n", "right_knob_n", "hinge_rad"],
+             safety_120hz=[[1, 3., 3., .2], [2, 0., 3., .2], [3, 3., 3., .2], [4, 3., 3., .2]])
+    row = {"evidence_sha256": runner.rollout_hashes(tmp_path),
+           "physical": {"knob_hold_120hz": {"samples": 4, "first_gap_tick": 1, "first_loss_tick": None}}}
+    write(tmp_path / "result.json", row)
+    with pytest.raises(ValueError, match="120 Hz bilateral grip"):
+        runner.read_trial(tmp_path)
+    row["physical"]["knob_hold_120hz"]["first_loss_tick"] = 2
+    write(tmp_path / "result.json", row)
+    assert runner.read_trial(tmp_path) == row

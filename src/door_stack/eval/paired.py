@@ -72,8 +72,11 @@ def evaluate(args):
 
         def record_safety(tick, state):
             arm, clearance = state["arm_contacts"], state["camera_clearance"]
+            fingers = np.linalg.norm(state["finger_contacts"][0, :, 0], axis=-1)
+            hinge = state["door_joint_pos"][0, 0]
+            strict.observe_knob_tick(0, tick, hinge, fingers)
             safety.append([tick, np.linalg.norm(arm[0], axis=-1).max(), clearance[0, 0],
-                           *np.linalg.norm(state["finger_contacts"][0, :, 0], axis=-1)])
+                           *fingers, hinge])
             if tick % control.substeps:
                 strict.observe_safety([0], arm, clearance)
 
@@ -95,6 +98,8 @@ def evaluate(args):
                 shaped.append(limited)
                 velocities.append(vel)
                 frame.append(i)
+                if first is None and strict.loss_tick[0] == tick:
+                    first = dict(phase=names[phase], tick=tick, reason="grip_lost")
                 if first is None and np.max(np.abs(vel)) > control.speed_limit:
                     first = dict(phase=names[phase], tick=tick, reason="arm_speed")
                 if first is None and (measurement[1] > 2 or measurement[2] < .01):
@@ -159,7 +164,7 @@ def evaluate(args):
             shaped=shaped,
             arm_vel=velocities,
             safety_120hz=safety,
-            safety_columns=["tick", "max_arm_contact_n", "camera_clearance_m", "left_knob_n", "right_knob_n"],
+            safety_columns=["tick", "max_arm_contact_n", "camera_clearance_m", "left_knob_n", "right_knob_n", "hinge_rad"],
             door_contacts_clearance_arm_eef=signals,
         )
         (args.output / "result.json").write_text(json.dumps(row, indent=2, allow_nan=False))

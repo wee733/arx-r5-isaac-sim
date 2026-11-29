@@ -24,6 +24,21 @@ def validate_rollout(row, embodiment="fixed"):
     if not row["video"]:
         raise ValueError("missing policy rollout video")
     validate_physics(row, 30)
+    physical = row["physical"]
+    samples = physical["knob_hold_120hz"]
+    ticks = samples["samples"]
+    gap, loss = samples["first_gap_tick"], samples["first_loss_tick"]
+    if (
+        type(ticks) is not int or ticks != row["frames"] * 4
+        or (gap is None) != (physical["knob_hold_start_frame"] is None)
+        or (gap is not None and (type(gap) is not int or not 1 <= gap <= ticks
+                                or (gap - 1) // 4 != physical["knob_hold_start_frame"]))
+        or (loss is None) != (physical["knob_hold_first_loss_frame"] is None)
+        or (loss is not None and (type(loss) is not int or gap is None or not gap <= loss <= ticks
+                                 or (loss - 1) // 4 != physical["knob_hold_first_loss_frame"]))
+        or (row["strict"] and loss is not None)
+    ):
+        raise ValueError("policy outcome disagrees with 120 Hz bilateral grip evidence")
 
 
 def score(rows, stations, split, checkpoint, *, embodiment="fixed"):

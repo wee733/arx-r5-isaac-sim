@@ -57,6 +57,10 @@ class RuntimeAcceptance:
         self.hold_valid = np.zeros(self.num_envs, dtype=np.int64)
         self.first_loss = np.full(self.num_envs, -1, dtype=np.int64)
         self.hold_min = np.full((self.num_envs, 2), np.inf)
+        self.knob_ticks = np.zeros(self.num_envs, dtype=np.int64)
+        self.gap_tick = np.full(self.num_envs, -1, dtype=np.int64)
+        self.loss_tick = np.full(self.num_envs, -1, dtype=np.int64)
+        self.interval_knob_lost = np.zeros(self.num_envs, dtype=bool)
 
     def _ids(self, env_ids=None) -> np.ndarray:
         if env_ids is None:
@@ -84,6 +88,31 @@ class RuntimeAcceptance:
         self.hold_checked[ids] = 0
         self.hold_valid[ids] = 0
         self.hold_min[ids] = np.inf
+        self.knob_ticks[ids] = 0
+        self.gap_tick[ids] = self.loss_tick[ids] = -1
+        self.interval_knob_lost[ids] = False
+
+    def observe_knob_tick(self, env_id, tick, hinge_rad, knob_force_n):
+        """Latch the first 120 Hz opening gap and any later loss, including within an action."""
+        force = np.asarray(knob_force_n)
+        if (tick != self.knob_ticks[env_id] + 1 or force.shape != (2,)
+                or not np.isfinite(hinge_rad) or not np.isfinite(force).all() or np.any(force < 0)):
+            raise ValueError("missing or invalid 120 Hz finger contact or hinge observation")
+        self.knob_ticks[env_id] = tick
+        opens = hinge_rad >= np.deg2rad(STRICT_THRESHOLDS["knob_gap_angle_deg"])
+        held = bool((force >= STRICT_THRESHOLDS["finger_force_n"]).all())
+        if opens and self.gap_tick[env_id] < 0:
+            self.gap_tick[env_id] = tick
+            self.first_opening_gap[env_id] = self.frames[env_id]
+        if opens and held and self.gap[env_id] < 0:
+            self.gap[env_id] = self.frames[env_id]
+        if self.gap_tick[env_id] >= 0:
+            self.hold_min[env_id] = np.minimum(self.hold_min[env_id], force)
+            if not held:
+                self.interval_knob_lost[env_id] = True
+                if self.loss_tick[env_id] < 0:
+                    self.loss_tick[env_id] = tick
+                    self.first_loss[env_id] = self.frames[env_id]
 
     def observe_safety(self, env_ids, arm_forces, camera_clearance) -> None:
         """Include pre-action bounds without advancing post-action event indices."""
@@ -152,7 +181,8 @@ class RuntimeAcceptance:
             events[ids[rows]] = frame[rows]
         holding = self.first_opening_gap[ids] >= 0
         self.hold_checked[ids] += holding
-        self.hold_valid[ids] += holding & knob_ok
+        self.hold_valid[ids] += holding & knob_ok & ~self.interval_knob_lost[ids]
+        self.interval_knob_lost[ids] = False
         lost = holding & ~knob_ok & (self.first_loss[ids] < 0)
         self.first_loss[ids[lost]] = frame[lost]
         measured_hold = holding & finite
@@ -216,6 +246,9 @@ class RuntimeAcceptance:
             checked = int(self.hold_checked[index])
             result.update({
                 'knob_hold_start_frame': event(self.first_opening_gap),
+                'knob_hold_120hz': {'samples': int(self.knob_ticks[index]),
+                                    'first_gap_tick': event(self.gap_tick),
+                                    'first_loss_tick': event(self.loss_tick)},
                 'knob_hold_checked_frames': checked,
                 'knob_hold_contact_fraction': float(self.hold_valid[index] / checked) if checked else 0.,
                 'knob_hold_first_loss_frame': event(self.first_loss),

@@ -85,6 +85,7 @@ def valid_policy_rollout():
             unlock_frame=30,
             gap_frame=47,
             knob_hold_start_frame=47,
+            knob_hold_120hz={"samples": 360, "first_gap_tick": 189, "first_loss_tick": None},
             knob_hold_checked_frames=43,
             knob_hold_contact_fraction=1.0,
             knob_hold_first_loss_frame=None,

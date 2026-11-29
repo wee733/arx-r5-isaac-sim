@@ -55,6 +55,7 @@ def run(args):
         def sample_safety(tick, state):
             arms, clearance = state["arm_contacts"], state["camera_clearance"]
             fingers = np.linalg.norm(state["finger_contacts"][0, :, 0], axis=-1)
+            strict.observe_knob_tick(0, tick, state["door_joint_pos"][0, 0], fingers)
             safety.append([tick, np.linalg.norm(arms[0], axis=-1).max(),
                            clearance.reshape(-1)[0], *fingers, *state["door_joint_pos"][0]])
             # RuntimeAcceptance.update will consume the final substep below.
@@ -182,6 +183,8 @@ def run(args):
                             else "grip_lost"
                         )
                         failure = {"frame": i, "reason": reason}
+                        if reason == "grip_lost":
+                            failure["tick"] = int(strict.loss_tick[0])
                         break
                     hold = hold + 1 if strict.accepted()[0] else 0
                     if hold >= ctrl.hold_steps:
@@ -281,9 +284,20 @@ def rollout_hashes(output):
 
 
 def read_trial(output):
+    from door_stack.contracts.replay_substeps import raw_knob_hold
+
     row = json.loads((output / "result.json").read_text())
     if row["evidence_sha256"] != rollout_hashes(output):
         raise ValueError(f"rollout evidence differs from its receipt in {output}")
+    with np.load(output / "physical.npz", allow_pickle=False) as trace:
+        columns = trace["safety_columns"].tolist()
+        samples = trace["safety_120hz"]
+        if not np.array_equal(samples[:, columns.index("tick")], np.arange(1, len(samples) + 1)):
+            raise ValueError(f"missing 120 Hz policy physics tick in {output}")
+        raw = raw_knob_hold(samples[:, columns.index("hinge_rad")],
+                            samples[:, [columns.index("left_knob_n"), columns.index("right_knob_n")]])
+    if raw != row["physical"]["knob_hold_120hz"]:
+        raise ValueError(f"120 Hz bilateral grip differs from its policy receipt in {output}")
     return row
 
 
