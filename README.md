@@ -4,6 +4,10 @@
 
 [总设计 v2.2](docs/door/redesign_plan_20261128.md) · [首轮实测报告](docs/door/redesign_results_20261129.md) · [资产入口与来源](assets/README.md) · [English](README.en.md)
 
+![固定臂 0476 的策略抓偏与反馈专家接管](pictures/door_takeover_0476.jpg)
+
+图中为训练区一次真实仿真接管。策略提前闭爪，反馈专家重新对准、抓稳、解锁，末门角达到 32.0°。未见站位的策略成功率由独立闭环评估给出。
+
 ## 本地入口
 
 在 Python 3.12 环境中执行 `python -m pip install -e .` 安装主包。物理运行镜像和嵌套依赖版本见 `dependencies/autodata.lock.json`。数据导出环境需安装 `.[data]`，ACT 和 GR00T 各自使用训练环境。
