@@ -1,8 +1,10 @@
 import argparse
+import random
 from importlib import import_module
 from pathlib import Path
-import random
+
 import numpy as np
+
 from door_stack.contracts.policy_rpc import serve
 from door_stack.data.fingerprint import directory_digest
 
@@ -19,7 +21,9 @@ def main():
     p = argparse.ArgumentParser(
         description="Serve a mount-frame policy over a private Unix socket"
     )
-    p.add_argument("--backend", choices=("act", "groot", "dp", "wam"), required=True)
+    p.add_argument(
+        "--backend", choices=("act", "act-discrete-gripper", "groot", "dp", "wam"), required=True
+    )
     p.add_argument("--checkpoint", type=Path, required=True)
     p.add_argument("--socket", type=Path, required=True)
     p.add_argument("--horizon", type=int, required=True)
@@ -28,7 +32,13 @@ def main():
     )
     args = p.parse_args()
     if args.backend == "act":
+        from training.lerobot_dp_act.gripper import MANIFEST
+
+        if (args.checkpoint / MANIFEST).exists():
+            p.error("select act-discrete-gripper for a discrete-gripper checkpoint")
         from training.lerobot_dp_act.act import load as factory
+    elif args.backend == "act-discrete-gripper":
+        from training.lerobot_dp_act.gripper import load as factory
     elif args.backend == "groot":
         from door_stack.policy.groot import load as factory
     else:
