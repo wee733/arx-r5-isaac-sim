@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
+from door_stack.contracts.pose_codec import POSE_NAMES
 from door_stack.data.auditor import file_digest
 from door_stack.data.fingerprint import directory_digest, fingerprint
 
@@ -120,7 +121,6 @@ def label_counts(dataset, training, stations, group):
     import pyarrow.parquet as pq
 
     from door_stack.data.expansion import inspect
-    from door_stack.data.exporter import POSE_NAMES
 
     from .experiment import verify_source_files
 

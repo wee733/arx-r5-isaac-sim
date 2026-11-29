@@ -16,11 +16,11 @@ from PIL import Image
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from door_stack.contracts.pose_codec import POSE_NAMES
+
 from .auditor import columns, file_digest, require_substeps
 from .task import TASK
 from .lineage import SUBSTEP_FILES, archive_parents, check_lineage
-
-POSE_NAMES = ["x_m", "y_m", "z_m", "rx_rad", "ry_rad", "rz_rad", "finger_m"]
 
 
 def write_json(path, value):

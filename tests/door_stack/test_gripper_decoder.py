@@ -8,9 +8,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from door_stack.contracts.pose_codec import POSE_NAMES
 from door_stack.data import expansion
 from door_stack.data.auditor import file_digest
-from door_stack.data.exporter import POSE_NAMES
 from door_stack.data.fingerprint import directory_digest, fingerprint
 from training.lerobot_dp_act import gripper
 
