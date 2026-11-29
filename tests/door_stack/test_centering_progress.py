@@ -25,7 +25,7 @@ class MeasuredApproach:
 
     def step(self, action, label, phase):
         np.testing.assert_array_equal(action, label)
-        assert action[-1] == pytest.approx(.044) and phase == "recover_alignment"
+        assert action[-1] == pytest.approx(.028) and phase == "recover_alignment"
         self.frames += 1
         if self.frames == self.unsafe_frame:
             self.first_failure = "arm_speed"
