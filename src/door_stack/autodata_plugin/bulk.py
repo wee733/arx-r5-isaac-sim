@@ -77,7 +77,11 @@ def generate(args, project):
                 if json.loads((path / "result.json").read_text())["passed"]
             ]
         filename = "result.json" if phase == "collect" else "replay.json"
-        if all((path / filename).is_file() for path in targets):
+        complete = all((path / filename).is_file() for path in targets)
+        if phase == "replay" and complete:
+            complete = all(not json.loads((path / filename).read_text())["passed"]
+                           or (path / "replay_120hz.json").is_file() for path in targets)
+        if complete:
             # The normal resume branch validates all flags, lineage and file digests without starting Kit.
             resume = argparse.Namespace(
                 batch_plan=args.batch_plan,

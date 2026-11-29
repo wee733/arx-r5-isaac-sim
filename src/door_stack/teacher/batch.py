@@ -60,7 +60,13 @@ def run_batch(args):
             if (args.batch_phase == "replay" and (prior["source_hdf5_sha256"] != file_digest(output / "episode.h5")
                     or prior["exported_action_sha256"] != file_digest(output / "wire_actions.npy"))):
                 raise ValueError(f"completed replay is bound to a different artifact for {source}")
-            continue
+            if args.batch_phase == "collect" or not prior["passed"]:
+                continue
+            if (output / "replay_120hz.json").is_file():
+                from door_stack.contracts.replay_substeps import verify_sidecar
+                verify_sidecar(output, source_sha256=prior["source_hdf5_sha256"],
+                               wire_sha256=prior["exported_action_sha256"])
+                continue
         if args.batch_phase == "replay":
             if not json.loads((output / "result.json").read_text())["passed"]:
                 continue

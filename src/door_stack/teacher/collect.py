@@ -33,6 +33,21 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
         needs_recovery = bool(disturbance) or "policy_approach" in json.loads(episode.attrs["phase_names"])
         output = args.replay.parent
         receipt = output / "replay.json"
+        if receipt.exists():
+            from door_stack.data.auditor import file_digest
+            from door_stack.contracts.replay_substeps import verify_sidecar
+            existing = json.loads(receipt.read_text())
+            if (episode.attrs["env_name"] != environment_name
+                    or file_digest(args.replay) != existing["source_hdf5_sha256"]
+                    or file_digest(output / "wire_actions.npy") != existing["exported_action_sha256"]):
+                source.close()
+                raise ValueError("existing replay belongs to a different workcell or source/actions")
+            if (output / "replay_120hz.json").is_file():
+                source.close()
+                evidence = verify_sidecar(output, source_sha256=existing["source_hdf5_sha256"],
+                                          wire_sha256=existing["exported_action_sha256"])
+                return existing["passed"] and evidence["passed"]
+            substeps_only = True
     else:
         output, seed, condition, disturbance = args.output, args.seed, args.condition, args.disturbance_m
         needs_recovery = bool(disturbance) or policy is not None
