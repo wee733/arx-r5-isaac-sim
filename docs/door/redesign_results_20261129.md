@@ -91,6 +91,12 @@
 
 三次重复分别重新创建物理世界并重置随机种子，同站重复共享站位几何。每组 60 个回合覆盖 20 个独立留出位置。报告里的逐站 Wilson 区间按三个复位计数；同站种子的相关性限制了它对更广工作空间的解释。
 
+窄覆盖组的第 42 回合曾在推理请求间隔内中断。旧版 Unix 服务可独立复现空闲超时，客户端随后收到断管错误。该次留下 185 帧录像，没有物理终态。修订 `e32d16c` 允许已建立的连接等待下一次请求，仍对已开始传输的帧执行超时检查。相关 16 项用例在宿主和正式镜像分别通过。续跑仅替换宿主推理服务的通信模块，核对前 41 场的回执、录像和物理轨迹共 123 个摘要后，用原检查点和原种子重做第 42 场。重做得到 1,800 帧，在第 1,799 帧接近超时，已计入开发矩阵。[事故原始日志与部分录像](../../generated/redesign_20261129_172901/verification/eval-rpc-idle-incident/incident.json) · [复现、修复测试与续跑回执](../../generated/redesign_20261129_172901/verification/policy-rpc-idle/) · [续跑软件清单](../../generated/redesign_20261129_172901/canary-transport/manifest.json)
+
+逐帧复核了前两个开发站 seed 587 的窄覆盖策略。第 88 帧，训练专家已接近目标高度，两个策略回合仍分别下令再降 12.6、9.4 mm。第 136 帧两站首次闭爪时，末端已分别低于抓点 66.4、67.3 mm。训练区 200 站的 33,335 个有效自由空间和接近窗口中，第八目标相对当前实测高度最多上升 1.16 mm。该统计刻画早期下探后的监督缺口。较晚的接触恢复标签另行计数。[实际双视角、动作与分站时序](../../generated/redesign_20261129_172901/verification/dev-act-divergence/report.md) · [训练监督方向与相似状态对照](../../generated/redesign_20261129_172901/verification/training-phase-observability/report.md)
+
+另在原有 200 个训练站内部按固定站号顺序划出 160 个拟合站和 40 个诊断站。复位时各站抓点的安装座系 X、Y 跨度分别为 52.0、111.4 mm，Z 均为 298.0 mm。仅用第一帧外部相机图像跟踪匹配点，以 160 站的实际抓点标定线性回归。其余 40 站上，640×480 图像的抓点位置误差中位数为 2.06 mm、P95 为 4.18 mm；按 ACT 输入分辨率 128×96 重测，中位数为 2.72 mm、P95 为 8.48 mm。仅用训练站平均抓点时，两项为 21.23、44.64 mm。这说明同一门和相机构型下的复位画面包含站位信息，接触阶段的遮挡与开门泛化仍须通过策略闭环衡量。[逐站图像特征、预测、参考图和命令](../../generated/redesign_20261129_172901/verification/training-reset-vision/)
+
 已用真实通过审计的纠偏视频、状态和动作完成 ACT 单步更新及真实权重的 PolicyRPC 推理，输出 16×7 有限动作。这项检查只验证训练和推理接口。服务器实测可通过 SSH 访问，已核实 Slurm 23.11.4、rsync 与训练环境。训练提交脚本先校验数据和本机金丝雀回执，通过才执行同步与提交。[ACT 接口检查](../../generated/redesign_20261129_172901/verification/) · [服务器运行环境](../../generated/redesign_20261129_172901/training/server_runtime.json) · [Slurm 提交及训练后闭环回测](../../training/groot_n17/README.md) · [调度器状态读回](../../generated/redesign_20261129_172901/server/read-slurm.py)
 
 正式 ACT 环境由已锁定的依赖在空 Python 3.12 环境中安装，113 个包通过依赖一致性检查。用 0486 的真实监督片段做一次 CPU 更新，独立 GPU 服务读回该权重并输出有限的 16×7 动作。GR00T 另从 0499、0315 的三个真实导出片段验证了官方 processor 与 collator。双视角、两帧历史产生四张输入图，动作监督掩码中有效元素为 16×7。修正数据加载器的首帧 padding 后，历史不足时重复当前轨迹首帧，消除了误读轨迹尾帧带来的未来信息。服务器现有环境已用 10 月的历史数据包实际解码两路视频；本轮包将在提交入口另行核验。[ACT 环境、权重与推理](../../generated/redesign_20261129_172901/verification/locked-runtime.json) · [GR00T 训练输入与掩码](../../generated/redesign_20261129_172901/training/native_training_input/) · [服务器视频解码](../../generated/redesign_20261129_172901/training/server_video_verified.json)
