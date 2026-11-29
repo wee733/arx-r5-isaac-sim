@@ -1,8 +1,10 @@
 """Export paired expert labels and executed actions to a LeRobot v2.1 split."""
 
 import argparse
+import fcntl
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import tempfile
 
@@ -13,10 +15,10 @@ from PIL import Image
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .auditor import columns
+from .auditor import columns, file_digest
+from .task import TASK
+from .lineage import archive_parents, check_lineage
 
-
-TASK = "Unlock and open the door while holding the knob."
 POSE_NAMES = ["x_m", "y_m", "z_m", "rx_rad", "ry_rad", "rz_rad", "finger_m"]
 
 
@@ -70,7 +72,7 @@ def video(frames, path, fps, start, stop):
     }
 
 
-def export(paths, stations, split, output):
+def export(paths, stations, split, output, *, parent_sources=()):
     if len(set(p.resolve() for p in paths)) != len(paths) or not paths or output.exists():
         raise ValueError("unique inputs and a fresh output are required")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -79,15 +81,21 @@ def export(paths, stations, split, output):
         out = Path(scratch) / "dataset"
         meta = out / "meta"
         meta.mkdir(parents=True)
+        parents = archive_parents(out, parent_sources, manifest, split)
         episodes, audits, per_episode = [], [], []
         features = {}
         offset = 0
         values = {"action": [], "executed_action": [], "observation.state": []}
         known_sources = set()
+        source_receipts, local_sources, clip_files = {}, {}, []
         for path in paths:
             receipt = json.loads((path.parent / "replay.json").read_text())
             with h5py.File(path) as source, np.load(path.parent / "replay.npz") as replay:
                 ep = source["episode"]
+                if ep.attrs["env_name"] != "DoorStack-Fixed-v0":
+                    raise ValueError(
+                        "fixed-base training export requires a fixed workcell recording"
+                    )
                 state, supervised, executed, audit = columns(ep, manifest, receipt, replay)
                 fps, n = audit["fps"], len(state)
                 if audit["split"] != split or (audits and audits[0]["fps"] != fps):
@@ -96,6 +104,16 @@ def export(paths, stations, split, output):
                 if audithash in known_sources:
                     raise ValueError("duplicate source bytes")
                 known_sources.add(audithash)
+                local_sources[audithash] = str(path.resolve())
+                source_receipts[audithash] = {
+                    "condition": str(ep.attrs["condition"]),
+                    "source": json.loads((path.parent / "result.json").read_text()),
+                    "replay": receipt,
+                    "trace_sha256": file_digest(path.parent / "replay.npz"),
+                    "parent_sha256": str(ep.attrs["parent_episode_sha256"])
+                    if audit["parent_source_ids"]
+                    else None,
+                }
                 audit["source_sha256"] = audithash
                 labels = ep["expert_label_valid"][:]
                 changes = np.flatnonzero(np.diff(np.r_[False, labels, False]))
@@ -151,7 +169,21 @@ def export(paths, stations, split, output):
                     )
                     episodes.append(dict(episode_index=i, tasks=[TASK], length=n))
                     audits.append(dict(audit, source_interval=[start, stop]))
+                    chunk = f"chunk-{i // 1000:03d}"
+                    clip_files.append(
+                        {
+                            "parquet": file_digest(dest),
+                            "wrist": file_digest(
+                                out
+                                / f"videos/{chunk}/observation.images.wrist/episode_{i:06d}.mp4"
+                            ),
+                            "ego": file_digest(
+                                out / f"videos/{chunk}/observation.images.ego/episode_{i:06d}.mp4"
+                            ),
+                        }
+                    )
                     offset += n
+        check_lineage(audits, source_receipts, parents)
         for key in values:
             names = POSE_NAMES + (
                 [f"joint{i}_rad" for i in range(1, 7)] if key == "observation.state" else []
@@ -228,7 +260,28 @@ def export(paths, stations, split, output):
                 episodes=audits,
             ),
         )
-        out.rename(output)
+        write_json(
+            meta / "source_receipts.json",
+            {
+                "version": 2,
+                "parents": parents,
+                "stations_sha256": file_digest(stations),
+                "sources": source_receipts,
+                "clips": clip_files,
+            },
+        )
+        # Paths to the local raw experiments stay outside the portable dataset.
+        source_index = Path(scratch) / "sources.json"
+        write_json(source_index, local_sources)
+        parent_fd = os.open(output.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(parent_fd, fcntl.LOCK_EX)
+            if output.exists():
+                raise FileExistsError(output)
+            source_index.replace(output.with_name(output.name + ".sources.json"))
+            out.rename(output)
+        finally:
+            os.close(parent_fd)
 
 
 def main():
@@ -236,6 +289,15 @@ def main():
     parser.add_argument("--stations", type=Path, required=True)
     parser.add_argument("--split", choices=["training", "development", "sealed"], required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--parent-source",
+        type=Path,
+        action="append",
+        default=[],
+        help="retained physical parent HDF5, excluded from supervised clips",
+    )
     parser.add_argument("episodes", type=Path, nargs="+")
     args = parser.parse_args()
-    export(args.episodes, args.stations, args.split, args.output)
+    export(
+        args.episodes, args.stations, args.split, args.output, parent_sources=args.parent_source
+    )

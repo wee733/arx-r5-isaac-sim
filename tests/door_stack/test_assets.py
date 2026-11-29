@@ -38,3 +38,24 @@ def test_missing_internal_reference_is_rejected(tmp_path):
         '#usda 1.0\n(defaultPrim = "Asset")\ndef Xform "Asset" (references = </absent>) {}\n')
     with pytest.raises(ValueError, match="absent"):
         open_asset(AssetSpec.load(path))
+
+
+def test_declared_actuator_requires_finite_positive_gains():
+    pytest.importorskip("pxr.Usd")
+    from pxr import Usd, UsdGeom, UsdPhysics
+    from door_stack.sim.validate_asset import check_robot_drives
+
+    stage = Usd.Stage.CreateInMemory()
+    root = UsdGeom.Xform.Define(stage, "/R").GetPrim()
+    joint = UsdPhysics.RevoluteJoint.Define(stage, "/R/arm").GetPrim()
+    with pytest.raises(ValueError, match="missing positive-gain drive"):
+        check_robot_drives(root, {"arm": ["arm"]})
+    drive = UsdPhysics.DriveAPI.Apply(joint, "angular")
+    drive.CreateStiffnessAttr(0.)
+    drive.CreateDampingAttr(15.)
+    with pytest.raises(ValueError, match="invalid active drive gain"):
+        check_robot_drives(root, {"arm": ["arm"]})
+    drive.CreateStiffnessAttr(100.)
+    drive.CreateDampingAttr(float("nan"))
+    with pytest.raises(ValueError, match="invalid active drive gain"):
+        check_robot_drives(root, {"arm": ["arm"]})

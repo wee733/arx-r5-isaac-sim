@@ -1,4 +1,6 @@
 """Isaac Lab 3 tensor, PhysX contact sensor and actuator boundaries."""
+
+
 def as_torch(value):
     import torch
 
@@ -17,5 +19,7 @@ def net_contact_forces(data):
 
 def set_joint_position_target(asset, targets, *, joint_ids, env_ids=None):
     asset.actuators.target_command.set_position_index(
-        value=targets, joint_ids=joint_ids, env_ids=env_ids,
+        value=targets,
+        joint_ids=joint_ids,
+        env_ids=env_ids,
     )

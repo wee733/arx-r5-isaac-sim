@@ -21,17 +21,21 @@ def export_actions(episode, path):
         np.save(stream, encode(episode["executed_action"][:]), allow_pickle=False)
 
 
-def run(args, *, pregrasp_provider=None):
+def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed"):
+    floating = embodiment == "b2arx"
+    environment_name = {"fixed": "DoorStack-Fixed-v0", "b2arx": "DoorStack-Floating-v0"}[embodiment]
     if args.replay:
         source = h5py.File(args.replay, "r")
         episode = source["episode"]
         offset = episode.attrs["station_offset"]
         seed, condition = int(episode.attrs["reset_seed"]), episode.attrs["condition"]
         disturbance = float(episode.attrs["disturbance_m"])
+        needs_recovery = bool(disturbance) or "policy_approach" in json.loads(episode.attrs["phase_names"])
         output = args.replay.parent
         receipt = output / "replay.json"
     else:
         output, seed, condition, disturbance = args.output, args.seed, args.condition, args.disturbance_m
+        needs_recovery = bool(disturbance) or policy is not None
         output.mkdir(parents=True, exist_ok=False)
         receipt = output / "result.json"
         if args.source_id == "diagnostic_origin":
@@ -44,21 +48,31 @@ def run(args, *, pregrasp_provider=None):
         episode = source.create_group("episode")
         for key in ("obs_pre", "post_physics"):
             episode.create_group(key)
+        phases = PHASES if policy is None else (*PHASES, "policy_approach")
         episode.attrs.update(source_id=args.source_id, split=split, station_offset=offset, reset_seed=seed,
-                             condition=condition, phase_names=json.dumps(PHASES), disturbance_m=disturbance,
-                             env_name="DoorStack-Fixed-v0", station_offset_units="m,m,deg",
+                             condition=condition, phase_names=json.dumps(phases), disturbance_m=disturbance,
+                             env_name=environment_name, station_offset_units="m,m,deg",
                              diagnostic_only=args.physics_only, object_ref="door")
     result = {"passed": False, "reset_seed": seed, "condition": condition, "station_offset": list(offset)}
-    env = trial = None
+    env = trial = session = None
     try:
+        if episode.attrs["env_name"] != environment_name:
+            raise ValueError("source and independently reset replay workcells differ")
         if pregrasp_provider is not None:
             pregrasp_provider.bind(episode)
         control = Control.load(args.contract, condition)
-        env = build_fixed(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only)
-        session = FixedStep(env, control)
-        trial = Trial(env, session, episode, not args.physics_only, replay=bool(args.replay))
+        if floating:
+            from door_stack.sim.floating import build_floating, FloatingStep
+            env = build_floating(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only)
+            session = FloatingStep(env, control)
+            result["embodiment"] = embodiment
+            result["standing"] = session.settle(output, name="replay_standing" if args.replay else "standing")
+        else:
+            env = build_fixed(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only)
+            session = FixedStep(env, control)
+        trial = Trial(env, session, episode, not args.physics_only, replay=bool(args.replay), floating=floating)
         door_spec = yaml.safe_load((args.assets / "door/asset_spec.yaml").read_text())
-        teacher = FeedbackExpert(env, session, args.assets.parent, door_spec, trial)
+        teacher = FeedbackExpert(env, session, args.assets.parent, door_spec, trial, floating=floating)
         if trial.rgb and not trial.replay:
             trial.prepare_rgb()
         if args.replay:
@@ -76,12 +90,19 @@ def run(args, *, pregrasp_provider=None):
             phase_names = json.loads(episode.attrs["phase_names"])
             for i, (action, phase) in enumerate(zip(actions, episode["phase_id"], strict=True)):
                 trial.step(action, None, phase_names[phase])
-            np.savez_compressed(output / "replay.npz", input_action=trial.input,
-                                arm_velocity=trial.velocities, door_joint_pos=trial.joints)
+            trace = dict(input_action=trial.input, arm_velocity=trial.velocities, door_joint_pos=trial.joints)
+            if trial.policy_trace:
+                trace["policy_post_error_grip_min_knob_force"] = np.asarray(trial.policy_trace)
+            np.savez_compressed(output / "replay.npz", **trace)
         else:
             episode.attrs["fps"] = control.policy_hz
-            teacher.run(disturbance, pregrasp=pregrasp_provider(env) if pregrasp_provider else None)
-        result.update(trial.result(bool(disturbance)))
+            if policy is None:
+                teacher.run(disturbance, pregrasp=pregrasp_provider(env) if pregrasp_provider else None)
+            else:
+                from .sim_dagger import run_policy_takeover
+                episode.attrs["intervention_kind"] = "policy_takeover"
+                run_policy_takeover(teacher, *policy, seed)
+        result.update(trial.result(needs_recovery))
         if args.replay:
             recorded_success = bool(episode.attrs["strict"])
             if not recorded_success or len(trial.input) != len(actions):
@@ -90,11 +111,15 @@ def run(args, *, pregrasp_provider=None):
     except Exception as e:
         result["failure_type"] = type(e).__name__
         if trial is not None and trial.input:
-            result.update(trial.result(bool(disturbance)))
+            result.update(trial.result(needs_recovery))
         result.update(passed=False, strict=False, recovery_passed=False, error=str(e), traceback=traceback.format_exc())
         print(result["traceback"], flush=True)
         raise
     finally:
+        if floating and session is not None and session.trace:
+            result["floating_support"] = session.stability.summary()
+            prefix = "replay_floating_support" if args.replay else "floating_support"
+            np.savez_compressed(output / f"{prefix}.npz", **session.trace)
         if not args.replay:
             episode.attrs["strict"] = bool(result["passed"])
             if result["passed"]:
@@ -107,10 +132,11 @@ def run(args, *, pregrasp_provider=None):
 
 def main(*, recovery=False):
     from isaaclab.app import AppLauncher
-    parser = argparse.ArgumentParser(description="Run or independently replay the fixed-arm feedback expert.")
+    parser = argparse.ArgumentParser(description="Run or independently replay the door feedback expert.")
     root = Path(__file__).resolve().parents[3]
     parser.add_argument("--assets", type=Path, default=root / "assets")
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--embodiment", choices=("fixed", "b2arx"), default="fixed")
     parser.add_argument("--contract", type=Path, default=root / "configs/contracts/arx_fixed.yaml")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path)
@@ -125,12 +151,28 @@ def main(*, recovery=False):
     parser.add_argument("--condition", choices=list("ABC"), default="A")
     parser.add_argument("--seed", type=int, default=101)
     parser.add_argument("--physics-only", action="store_true", help="diagnostic, omit image observations")
+    policy = None
     if recovery:
-        parser.add_argument("--disturbance-m", type=float, default=.045)
+        intervention = parser.add_mutually_exclusive_group()
+        intervention.add_argument("--disturbance-m", type=float)
+        intervention.add_argument("--policy-socket", type=Path, help="learned approach and measured takeover")
+        parser.add_argument("--checkpoint-id")
+        parser.add_argument("--rpc-timeout", type=float, default=30.)
     else:
         parser.set_defaults(disturbance_m=0.)
     args = parser.parse_args()
-    if not np.isfinite(args.disturbance_m) or (recovery and args.disturbance_m <= 0):
+    if args.batch_plan and args.embodiment != "fixed":
+        parser.error("the frozen training campaign uses the fixed workcell")
+    if recovery and args.policy_socket is not None:
+        if (not args.output or args.physics_only or args.condition != "B" or args.stations is None
+                or args.source_id == "diagnostic_origin" or not args.checkpoint_id or not np.isfinite(args.rpc_timeout)
+                or args.rpc_timeout <= 0):
+            parser.error("learned takeover requires an RGB training station, controller B, checkpoint ID and timeout")
+        policy = (args.policy_socket, args.checkpoint_id, args.rpc_timeout)
+        args.disturbance_m = 0.
+    elif recovery and args.disturbance_m is None:
+        args.disturbance_m = .045
+    if not np.isfinite(args.disturbance_m) or (recovery and policy is None and args.disturbance_m <= 0):
         parser.error("expected a positive finite displacement for recovery")
     app = AppLauncher(headless=True, enable_cameras=not args.physics_only, device="cpu").app
     code = 1
@@ -140,7 +182,7 @@ def main(*, recovery=False):
             run_batch(args)
             code = 0
         else:
-            code = 0 if run(args) else 2
+            code = 0 if run(args, policy=policy, embodiment=args.embodiment) else 2
     except Exception:
         traceback.print_exc()
         raise

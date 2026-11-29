@@ -22,7 +22,7 @@ python="$runtime/venv-official-dac54b3/bin/python"
 [[ -z "$(git -C "$repo" status --porcelain -- gr00t)" ]]
 export PYTHONPATH="$bundle:$bundle/src:$repo"
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 NO_ALBUMENTATIONS_UPDATE=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2
-"$python" -m door_stack.eval.release --dataset dataset --stations stations.json --canary-report canary.json > /dev/null
+"$python" -m training.groot_n17.check_bundle --bundle "$bundle"
 args_json=$("$python" -c 'import json; d=json.load(open("training_args.json")); print(d["dropout"], d["history"], d["steps"])')
 read -r dropout history steps <<< "$args_json"
 modes=(frozen_vlm lora full)

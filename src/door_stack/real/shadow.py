@@ -19,6 +19,7 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--contract", type=Path, required=True)
     p.add_argument("--condition", choices=list("ABC"), required=True)
+    p.add_argument("--seed", type=int, required=True)
     a = p.parse_args()
     ctrl = Control.load(a.contract, a.condition)
     with np.load(a.observations, allow_pickle=False) as f:
@@ -32,7 +33,7 @@ def main():
         raise ValueError("missing/stale hardware observation")
     if len({len(t), len(state), len(wrist), len(ego)}) != 1:
         raise ValueError("incomplete hardware observation streams")
-    rpc = PolicyRPC(a.socket, ctrl.horizon_steps, 30)
+    rpc = PolicyRPC(a.socket, ctrl.horizon_steps, 30, a.seed)
     try:
         chunks = []
         for i in range(0, len(t), ctrl.replan_steps):

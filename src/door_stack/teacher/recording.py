@@ -1,13 +1,11 @@
 """Per-step physics, pre-action images and expert labels for one fixed-base trial."""
 import io
+import json
 
 import h5py
 import numpy as np
 from PIL import Image
 from scipy.spatial.transform import Rotation
-
-from .feedback_expert import PHASES
-
 
 def append(group, key, value):
     data = np.asarray(value)
@@ -37,13 +35,16 @@ def append_camera(group, key, pixels):
 
 
 class Trial:
-    def __init__(self, env, session, episode, rgb, replay=False):
+    def __init__(self, env, session, episode, rgb, replay=False, *, floating=False):
         from door_stack.sim.acceptance import acceptance_state
         self.env, self.session, self.episode = env, session, episode
         self.rgb, self.replay = rgb, replay
+        self.floating = floating
         self.strict = acceptance_state(env)
         self.events, self.phases, self.input, self.joints, self.velocities = {}, [], [], [], []
         self.recovery_rows = []
+        self.phase_names = json.loads(episode.attrs["phase_names"])
+        self.policy_trace = []
         self.first_failure = None
         self.hold_steps = 0
         self.last_phase = None
@@ -52,8 +53,7 @@ class Trial:
         from door_stack.sim.camera_rig import prepare_rgb
         self.events["camera_readiness"] = prepare_rgb(self.env, self.session)
 
-    def step(self, executed, expert, phase):
-        from door_stack.sim import mdp
+    def step(self, executed, expert, phase, *, policy=None):
         from door_stack.sim.acceptance import as_numpy
         from door_stack.sim.recorders import _body_pose, capture_pre_step
 
@@ -72,7 +72,7 @@ class Trial:
         if not self.replay:
             group = self.episode["obs_pre"]
             append(group, "grasp_target_mount", goal)
-            sensed = as_numpy(mdp.robot_state(self.env))[0]
+            sensed = as_numpy(self.env.cfg.observations.policy.joint_pos.func(self.env))[0]
             state = np.r_[tool[:3, 3], Rotation.from_matrix(tool[:3, :3]).as_rotvec(), sensed[6], sensed[:6]]
             append(group, "state", state.astype("float32"))
             append(group, "timestamp_s", step.tick / step.control.physics_hz)
@@ -83,10 +83,15 @@ class Trial:
                     append_camera(group, camera + "_rgb", as_numpy(obs[camera + "_rgb"])[0])
                     frame = as_numpy(self.env.scene.sensors[camera + "_camera"].frame)[0]
                     append(group, camera + "_frame_id", int(frame))
+                if policy is not None:
+                    executed = policy(step.tick / step.control.physics_hz, state.astype("float32"),
+                                      as_numpy(obs["wrist_rgb"])[0], as_numpy(obs["ego_rgb"])[0])
+                    append(self.episode["policy"], "frame", len(self.input))
+                    append(self.episode["policy"], "raw_action", policy.last_raw)
             append(self.episode, "executed_action", executed)
             valid = phase != "grasp_offset" and np.array_equal(executed, expert)
             append(self.episode, "expert_recovery_action", expert if valid else np.full(8, np.nan, dtype=np.float32))
-            append(self.episode, "phase_id", PHASES.index(phase))
+            append(self.episode, "phase_id", self.phase_names.index(phase))
             append(self.episode, "expert_label_valid", valid)
             append(self.episode, "recovery_label_valid", phase == "recover_alignment")
 
@@ -98,8 +103,20 @@ class Trial:
             fingers.append(np.linalg.norm(physical["finger_contacts"][0, :, 0], axis=-1))
 
         samples, post = step.execute(executed, substep_observer=observe)
+        if not self.replay and "policy" in self.episode:
+            group = self.episode["policy"]
+            append(group, "actuator_frame", len(self.input))
+            append(group, "ik_joint_target_rad", [sample[1] for sample in samples])
+            append(group, "position_target_rad", [sample[2] for sample in samples])
         self.door = np.asarray(doors[-1])
         self.knob_contact_n = fingers[-1]
+        if phase == "policy_approach":
+            tool = mount @ _body_pose(self.env, "robot", "link6")[0]
+            residual = float(np.linalg.norm(self.read_grasp_target()[:3, 3] - tool[:3, 3]))
+            grip = float(as_numpy(self.env.cfg.observations.policy.joint_pos.func(self.env))[0, 6])
+            self.policy_trace.append([residual, grip, float(min(self.knob_contact_n))])
+            if not self.replay:
+                append(self.episode["policy"], "post_error_grip_min_knob_force", self.policy_trace[-1])
         velocities = np.stack([row[3] for row in samples])
         peak = np.max(np.abs(velocities))
         self.velocities.append(velocities)
@@ -113,6 +130,11 @@ class Trial:
             for key, value in (("timestamp_s", np.array(ticks) / 120), ("arm_velocity", velocities),
                                ("door_joint_pos", doors), ("knob_contact_n", fingers)):
                 append(group, key, value)
+        if self.floating and step.first_support_failure is not None and self.first_failure is None:
+            self.first_failure = {"frame": len(self.input)-1, "phase": phase, "reason": "floating_support",
+                                  **step.first_support_failure}
+            from .feedback_expert import EpisodeRejected
+            raise EpisodeRejected(f"floating support failed at {step.first_support_failure}")
         if self.first_failure is None and (peak > step.control.speed_limit or self.strict.max_arm[0] > 2
                   or self.strict.min_clearance[0] < .01 or self.strict.first_loss[0] >= 0):
             self.first_failure = {"phase": phase, "tick": int(step.tick), "peak_arm_rad_s": float(peak),
@@ -135,6 +157,10 @@ class Trial:
                                  self.events["recovery_entry_error_m"] > .012 and
                                  self.events["recovery_exit_error_m"] < .004 and
                                  self.events["correction_points_toward_target"])
+        if self.policy_trace:
+            from .sim_dagger import failure_case
+            self.events["policy_failure"] = failure_case(self.policy_trace, self.session.control.policy_hz)
+            recovery_verified = recovery_verified and self.events["policy_failure"] is not None
         return {"passed": strict and (not needs_recovery or recovery_verified),
                 "recovery_passed": strict and recovery_verified, "strict": strict, "frames": len(self.input), "phases": self.phases,
                 "events": self.events, "first_failure": self.first_failure,

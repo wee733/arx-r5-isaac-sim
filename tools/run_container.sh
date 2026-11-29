@@ -124,7 +124,7 @@ if [[ -f "${venue_source}/Wurenyuan_Hybrid.usda" ]]; then
   fi
 fi
 run=(docker run --rm "${tty_args[@]}" --name "${container_name}" --gpus all --runtime nvidia
-  --ipc host --net host --ulimit memlock=-1 --ulimit stack=-1
+  --ipc private --shm-size=2g --net host --ulimit memlock=-1 --ulimit stack=-1
   # Keep the image's editable runtime writable: official entrypoint owns
   # chown and _isaac_sim symlinks there. The host source remains read-only.
   # The parent mount includes .git/modules, needed by the submodule gitfiles.

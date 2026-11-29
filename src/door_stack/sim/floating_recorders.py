@@ -1,4 +1,5 @@
 """Floating workcell recorders for the native AutoData generator."""
+
 import numpy as np
 import torch
 
@@ -32,7 +33,9 @@ class FloatingPhysicsRecorder(RecorderTerm):
     def _sample_completed_substep(self):
         env = self._env
         state = read_physical_state(env)
-        acceptance_state(env).observe_safety(None, state["arm_contacts"], state["camera_clearance"])
+        acceptance_state(env).observe_safety(
+            None, state["arm_contacts"], state["camera_clearance"]
+        )
         for monitor in env.support_monitors:
             monitor.observe(monitor.snapshot())
 
@@ -51,16 +54,26 @@ class FloatingPhysicsRecorder(RecorderTerm):
         env = self._env
         state = read_physical_state(env)
         acceptance = acceptance_state(env)
-        acceptance.update(None, state["door_joint_pos"], state["finger_contacts"], state["arm_contacts"],
-                          state["camera_clearance"], panel_normal=state["panel_pose"][:, :3, 1])
+        acceptance.update(
+            None,
+            state["door_joint_pos"],
+            state["finger_contacts"],
+            state["arm_contacts"],
+            state["camera_clearance"],
+            panel_normal=state["panel_pose"][:, :3, 1],
+        )
         summaries = [monitor.summary() for monitor in env.support_monitors]
-        evidence = {**state, "door_accepted": acceptance.accepted(),
-                    "support_accepted": [s["accepted"] for s in summaries],
-                    "support_samples": [s["samples"] for s in summaries]}
+        evidence = {
+            **state,
+            "door_accepted": acceptance.accepted(),
+            "support_accepted": [s["accepted"] for s in summaries],
+            "support_samples": [s["samples"] for s in summaries],
+        }
         for key in summaries[0]["metrics"]:
             evidence[key] = [s["metrics"][key] for s in summaries]
-        return "obs/floating_physics", {key: torch.as_tensor(np.asarray(v), device=env.device)
-                                        for key, v in evidence.items()}
+        return "obs/floating_physics", {
+            key: torch.as_tensor(np.asarray(v), device=env.device) for key, v in evidence.items()
+        }
 
 
 @configclass

@@ -7,8 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with:
-          lfs: true
+      - run: git lfs pull --include='assets/arx_r5a/**,assets/b2arx_robot/**,assets/door/**,assets/workcells/**'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

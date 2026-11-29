@@ -35,18 +35,22 @@ def alignment_command(measured, desired, travel_m):
     return command
 
 
-def pregrasp_plan(env, root, target, hz):
+def pregrasp_plan(env, root, target, hz, *, floating=False):
     import torch
     from autodata_core.pool import DataGenInfoPool
     from autodata_interfaces.datastream import Datastream
     from autodata_interfaces.embodiments import embodiment_adapter_from_yaml
     from autodata_interfaces.tasks.task_descriptor import TaskDescriptor
     from autodata_interfaces.motion_planners.curobo.curobo_planner import CuroboPlanner
-    from door_stack.sim.arx_planner import planner_profile
     from door_stack.sim.acceptance import as_numpy
 
     config = root / "configs/autodata"
-    emb = embodiment_adapter_from_yaml(config / "embodiments/arx_r5a.yaml")
+    if floating:
+        from door_stack.sim.b2_planner import planner_profile
+    else:
+        from door_stack.sim.arx_planner import planner_profile
+    embodiment = "b2arx" if floating else "arx_r5a"
+    emb = embodiment_adapter_from_yaml(config / "embodiments" / f"{embodiment}.yaml")
     task = TaskDescriptor.from_yaml(str(config / "tasks/arx_door_knob_hold_open.yaml"))
     pool = DataGenInfoPool(task, emb, env.device, False)
     stream = Datastream(env, task, emb, source_pool=pool)
@@ -65,34 +69,31 @@ def pregrasp_plan(env, root, target, hz):
 
 
 class FeedbackExpert:
-    def __init__(self, env, session, root, door_spec, recorder):
-        import omni.usd
-        from pxr import UsdGeom
+    def __init__(self, env, session, root, door_spec, recorder, *, floating=False):
+        from door_stack.sim.knob import KnobTarget
         from door_stack.sim.recorders import _body_pose
 
         self.body_pose = lambda name, body: _body_pose(env, name, body)[0]
-        self.mount_inverse = np.linalg.inv(self.body_pose("robot", "base_link"))
+        self.floating = floating
+        self.initial_mount_inverse = np.linalg.inv(self.body_pose("robot", "base_link"))
         self.spec = door_spec["semantics"]
-        self.handle_body, = self.spec["contact_groups"]["grasp_bodies"]
-        self.panel_body, = self.spec["contact_groups"]["panel_bodies"]
-        stage = omni.usd.get_context().get_stage()
-        handle_path = self.spec["frames"]["grasp_target"]
-        prim = stage.GetPrimAtPath("/World/envs/env_0/Door/" + handle_path)
-        self.grasp_local = np.asarray(UsdGeom.Xformable(prim).GetLocalTransformation()).T
+        self.knob = KnobTarget(self.spec)
+        self.panel_body = self.knob.panel
         self.env, self.session, self.root, self.record = env, session, root, recorder
         recorder.read_grasp_target = self.grasp
         self.hz = session.control.policy_hz
+
+    @property
+    def mount_inverse(self):
+        if self.floating:
+            return np.linalg.inv(self.body_pose("robot", "base_link"))
+        return self.initial_mount_inverse
 
     def tool(self):
         return self.mount_inverse @ self.body_pose("robot", "link6")
 
     def grasp(self):
-        panel = self.mount_inverse @ self.body_pose("door", self.panel_body)
-        knob = self.mount_inverse @ self.body_pose("door", self.handle_body) @ self.grasp_local
-        pose = np.eye(4)
-        pose[:3, :3] = panel[:3, :3] @ Rotation.from_euler("z", 90, degrees=True).as_matrix()
-        pose[:3, 3] = knob[:3, 3] - .145 * pose[:3, 0]
-        return pose
+        return self.knob.in_mount(self.env, self.mount_inverse)
 
     def move(self, goal, grip, phase, seconds, *, start=None):
         current = self.tool() if start is None else start
@@ -105,14 +106,17 @@ class FeedbackExpert:
         for _ in range(round(seconds * self.hz)):
             self.record.step(action, action, phase)
 
-    def run(self, disturbance, *, pregrasp=None):
+    def transit(self, pregrasp=None):
         pre = pregrasp
         if pre is None:
             pre = self.grasp()
             pre[:3, 3] -= .060 * pre[:3, 0]
-        for p in pregrasp_plan(self.env, self.root, pre, self.hz):
+        for p in pregrasp_plan(self.env, self.root, pre, self.hz, floating=self.floating):
             action = pose_action(p, .028)
             self.record.step(action, action, "transit_pregrasp")
+
+    def run(self, disturbance, *, pregrasp=None):
+        self.transit(pregrasp)
         goal = self.grasp()
         # Inject a smooth positional perturbation in the final approach.
         for k, p in enumerate(interpolate(self.tool(), goal, 4 * self.hz), start=1):
@@ -133,19 +137,25 @@ class FeedbackExpert:
             # Release a failed grasp before realignment. Every valid correction is
             # recomputed from the current tool and handle state.
             self.hold(misplaced, .028, "grasp_offset", .4)
-            settled = 0
-            for _ in range(6 * self.hz):
-                measured, desired = self.tool(), self.grasp()
-                cmd = alignment_command(measured, desired, .0025)
-                action = pose_action(cmd, .028)
-                self.record.step(action, action, "recover_alignment")
-                error = np.linalg.norm(self.tool()[:3, 3] - self.grasp()[:3, 3])
-                settled = settled + 1 if error < .004 else 0
-                if settled >= round(.25 * self.hz):
-                    break
-            else:
-                raise EpisodeRejected(f"grasp feedback did not realign, residual {error:.4f} m")
-            self.record.events["recovered_error_m"] = float(error)
+            self.realign()
+        self.finish_contact()
+
+    def realign(self):
+        settled = 0
+        for _ in range(6 * self.hz):
+            measured, desired = self.tool(), self.grasp()
+            cmd = alignment_command(measured, desired, .0025)
+            action = pose_action(cmd, .028)
+            self.record.step(action, action, "recover_alignment")
+            error = np.linalg.norm(self.tool()[:3, 3] - self.grasp()[:3, 3])
+            settled = settled + 1 if error < .004 else 0
+            if settled >= round(.25 * self.hz):
+                break
+        else:
+            raise EpisodeRejected(f"grasp feedback did not realign, residual {error:.4f} m")
+        self.record.events["recovered_error_m"] = float(error)
+
+    def finish_contact(self):
         grasp = self.grasp()
         self.hold(grasp, 0., "grasp_knob", 2.)
         if min(self.record.knob_contact_n) < 3.:

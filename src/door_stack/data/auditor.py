@@ -7,6 +7,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.pose_codec import encode
+from door_stack.contracts.outcome import validate_physics
 
 
 def file_digest(path):
@@ -14,7 +15,7 @@ def file_digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def check_physics_receipt(receipt, count):
+def check_physics_receipt(receipt, count, fps):
     if (
         receipt["passed"] is not True
         or receipt["strict"] is not True
@@ -27,6 +28,20 @@ def check_physics_receipt(receipt, count):
         or not receipt["hold_s"] >= 1
     ):
         raise ValueError("source or independent replay failed strict contact, speed or dwell")
+    validate_physics(receipt, fps)
+
+
+def verify_camera_clock(wrist, ego, count):
+    for ids in (wrist, ego):
+        if (
+            ids.shape != (count,)
+            or not np.issubdtype(ids.dtype, np.integer)
+            or ids[0] < 0
+            or np.any(np.diff(ids.astype(np.int64)) != 1)
+        ):
+            raise ValueError("invalid, missing or stale camera frame")
+    if not np.array_equal(wrist, ego):
+        raise ValueError("wrist and ego observations come from different capture ticks")
 
 
 def columns(episode, stations, replay, replay_trace):
@@ -52,11 +67,11 @@ def columns(episode, stations, replay, replay_trace):
     wire = np.load(wire_path, allow_pickle=False)
     count = len(episode["executed_action"])
     original = json.loads((Path(episode.file.filename).parent / "result.json").read_text())
-    check_physics_receipt(original, count)
-    check_physics_receipt(replay, count)
+    fps = int(episode.attrs["fps"])
+    check_physics_receipt(original, count, fps)
+    check_physics_receipt(replay, count, fps)
     if episode.attrs["diagnostic_only"] or not episode.attrs["strict"]:
         raise ValueError("training export requires qualified RGB supervision")
-    fps = int(episode.attrs["fps"])
     if fps not in (15, 30) or count < fps:
         raise ValueError("unknown action period or incomplete 1 s hold")
     if (
@@ -88,7 +103,22 @@ def columns(episode, stations, replay, replay_trace):
         recovery, phases == names.index("recover_alignment")
     ):
         raise ValueError("supervision mask disagrees with the executed recovery phases")
-    if episode.attrs["disturbance_m"] > 0:
+    policy_rows = (
+        np.flatnonzero(phases == names.index("policy_approach"))
+        if "policy_approach" in names
+        else np.array([], dtype=int)
+    )
+    is_takeover = (
+        "intervention_kind" in episode.attrs
+        and episode.attrs["intervention_kind"] == "policy_takeover"
+    )
+    if bool(len(policy_rows)) != is_takeover:
+        raise ValueError("misclassified live policy intervention")
+    if is_takeover:
+        from .takeover import verify
+
+        verify(episode, policy_rows, labels, original, replay, replay_trace, fps)
+    if is_takeover or episode.attrs["disturbance_m"] > 0:
         goals = episode["obs_pre/grasp_target_mount"][:][:, :3, 3]
         error = goals[recovery] - state[recovery, :3]
         correction = expert[recovery, :3] - state[recovery, :3]
@@ -191,8 +221,7 @@ def columns(episode, stations, replay, replay_trace):
         recovery_frames=int(np.sum(episode["recovery_label_valid"][:])),
         peak_arm_speed=float(abs(vel).max()),
     )
-    for camera in ("wrist", "ego"):
-        ids = episode[f"obs_pre/{camera}_frame_id"][:]
-        if ids.shape != (count,) or np.any(np.diff(ids) <= 0):
-            raise ValueError(f"stale {camera} frames")
+    verify_camera_clock(
+        episode["obs_pre/wrist_frame_id"][:], episode["obs_pre/ego_frame_id"][:], count
+    )
     return state.astype("float32"), action, executed, result

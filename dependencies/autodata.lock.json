@@ -19,7 +19,7 @@
     }
   },
   "runtime": {
-    "base_image": "nvcr.io/nvidia/isaac-sim:6.1.0",
+    "base_image": "nvcr.io/nvidia/isaac-sim:6.1.0@sha256:af1d2b4e75d553bfa27beb5a401198654aa8d607f3b7a6749196e9ce253def20",
     "image": "arx-autodata:a001a3eb1fa9-sim6.1-curobo",
     "container": "arx-autodata-sim61"
   }

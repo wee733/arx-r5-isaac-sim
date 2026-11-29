@@ -54,7 +54,7 @@ def test_pose_roundtrip_antipodal_and_bad_quaternion():
 
 def test_rpc_stale_and_nonfinite_ingress():
     obs = dict(
-        protocol=1,
+        protocol=2,
         timestamp_s=0.1,
         state=np.zeros(13),
         wrist=np.ones((2, 2, 3, 3), np.uint8),
@@ -100,3 +100,25 @@ def test_sysid_drops_stale_or_nan(tmp_path, times, number):
     )
     with pytest.raises(ValueError):
         load_capture(csv)
+
+
+def test_relative_act_preserves_absolute_command_across_rotation_branch():
+    from scipy.spatial.transform import Rotation
+    from training.lerobot_dp_act.relative import relative_chunks, absolute_chunk
+
+    state = np.zeros((3, 13), dtype=np.float32)
+    state[:, 0] = [0.1, 0.2, 0.3]
+    state[:, 3:6] = Rotation.from_euler(
+        "yz", [[11, 179], [12, -179], [13, -177]], degrees=True
+    ).as_rotvec()
+    targets = np.c_[state[:, :6], [0.028, 0.0, 0.0]].astype(np.float32)
+    relative, mask = relative_chunks(state, targets, 3)
+    for i in range(3):
+        absolute = absolute_chunk(state[i], relative[i, ~mask[i]])
+        np.testing.assert_allclose(absolute[:, :3], targets[i:, :3], atol=1e-7)
+        np.testing.assert_array_equal(absolute[:, 6], targets[i:, 6])
+        delta = Rotation.from_rotvec(absolute[:, 3:6]).inv() * Rotation.from_rotvec(
+            targets[i:, 3:6]
+        )
+        assert delta.magnitude().max() < 1e-6
+    assert np.linalg.norm(relative[0, 1, 3:6]) < 0.1

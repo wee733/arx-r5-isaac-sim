@@ -6,6 +6,7 @@ import struct
 from pathlib import Path
 import numpy as np
 
+PROTOCOL = 2
 LIMIT = 32 * 1024**2
 
 
@@ -39,7 +40,7 @@ def send(sock, arrays):
 
 def verify_observation(obs, previous):
     if (
-        int(obs["protocol"]) != 1
+        int(obs["protocol"]) != PROTOCOL
         or obs["state"].shape != (13,)
         or not np.isfinite(obs["state"]).all()
     ):
@@ -68,12 +69,17 @@ def verify_chunk(actions, steps):
 
 
 class PolicyRPC:
-    def __init__(self, path: Path, horizon: int, timeout: float):
+    def __init__(self, path: Path, horizon: int, timeout: float, reset_seed: int):
         self.socket = socket.socket(socket.AF_UNIX)
         self.socket.settimeout(timeout)
         self.socket.connect(str(path))
+        send(self.socket, dict(protocol=PROTOCOL, reset_seed=reset_seed))
         hello = receive(self.socket)
-        if int(hello["protocol"]) != 1 or int(hello["horizon"]) != horizon:
+        if (
+            int(hello["protocol"]) != PROTOCOL
+            or int(hello["horizon"]) != horizon
+            or int(hello["reset_seed"]) != reset_seed
+        ):
             self.socket.close()
             raise ValueError("policy protocol or horizon mismatch")
         self.checkpoint_id = str(hello["checkpoint"])
@@ -81,7 +87,7 @@ class PolicyRPC:
         self.horizon = horizon
 
     def infer(self, stamp, state, wrist, ego):
-        obs = dict(protocol=1, timestamp_s=stamp, state=state, wrist=wrist, ego=ego)
+        obs = dict(protocol=PROTOCOL, timestamp_s=stamp, state=state, wrist=wrist, ego=ego)
         self.previous = verify_observation(obs, self.previous)
         send(self.socket, obs)
         result = receive(self.socket)
@@ -93,7 +99,7 @@ class PolicyRPC:
         self.socket.close()
 
 
-def serve(path: Path, predictor, horizon, timeout, checkpoint_id):
+def serve(path: Path, predictor, horizon, timeout, checkpoint_id, seed_backend):
     with socket.socket(socket.AF_UNIX) as listener:
         listener.bind(str(path))
         try:
@@ -103,7 +109,24 @@ def serve(path: Path, predictor, horizon, timeout, checkpoint_id):
                 conn, _ = listener.accept()
                 with conn:
                     conn.settimeout(timeout)
-                    send(conn, dict(protocol=1, horizon=horizon, checkpoint=checkpoint_id))
+                    opening = receive(conn)
+                    seed = opening["reset_seed"].item()
+                    if (
+                        int(opening["protocol"]) != PROTOCOL
+                        or type(seed) is not int
+                        or not 0 <= seed < 2**32
+                    ):
+                        raise ValueError("invalid experiment seed or protocol")
+                    seed_backend(seed)
+                    send(
+                        conn,
+                        dict(
+                            protocol=PROTOCOL,
+                            horizon=horizon,
+                            checkpoint=checkpoint_id,
+                            reset_seed=seed,
+                        ),
+                    )
                     previous = -np.inf
                     while conn.recv(1, socket.MSG_PEEK):
                         obs = receive(conn)

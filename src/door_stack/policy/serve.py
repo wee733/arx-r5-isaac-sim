@@ -1,8 +1,18 @@
 import argparse
 from importlib import import_module
 from pathlib import Path
+import random
+import numpy as np
 from door_stack.contracts.policy_rpc import serve
 from door_stack.data.fingerprint import directory_digest
+
+
+def seed_backend(seed):
+    import torch
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
 
 
 def main():
@@ -28,4 +38,11 @@ def main():
         factory = getattr(import_module(module), name)
     digest = directory_digest(args.checkpoint)
     print(f"Loading {args.backend} checkpoint {digest}", flush=True)
-    serve(args.socket, factory(args.checkpoint, args.horizon), args.horizon, 60.0, digest)
+    serve(
+        args.socket,
+        factory(args.checkpoint, args.horizon),
+        args.horizon,
+        60.0,
+        digest,
+        seed_backend,
+    )

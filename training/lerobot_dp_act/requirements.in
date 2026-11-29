@@ -1,0 +1,12 @@
+# CPython 3.12 / Linux x86_64. Torch 2.9.0 Linux wheels use CUDA 12.8.
+lerobot==0.4.4
+torch==2.9.0
+torchvision==0.24.0
+torchcodec==0.8.0
+numpy==2.2.6
+scipy==1.15.3
+pyarrow==23.0.1
+av==15.1.0
+opencv-python-headless==4.11.0.86
+safetensors==0.8.0
+pyserial==3.5

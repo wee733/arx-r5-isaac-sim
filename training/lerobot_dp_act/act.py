@@ -9,6 +9,7 @@ from lerobot.configs.types import FeatureType, PolicyFeature
 from lerobot.policies.act.configuration_act import ACTConfig
 from lerobot.policies.act.modeling_act import ACTPolicy
 from safetensors.torch import load_file
+from .relative import absolute_chunk, REPRESENTATION
 
 
 HEIGHT, WIDTH = 96, 128
@@ -46,6 +47,8 @@ def load(checkpoint: Path, horizon):
     info = json.loads((checkpoint / "training.json").read_text())
     if info["horizon"] != horizon:
         raise ValueError("checkpoint and requested horizon differ")
+    if info["action_representation"] != REPRESENTATION:
+        raise ValueError("ACT checkpoint uses a different action representation")
     device = "cuda"
     policy = model(horizon, device).eval()
     policy.load_state_dict(load_file(checkpoint / "act.safetensors"))
@@ -61,6 +64,6 @@ def load(checkpoint: Path, horizon):
             batch["observation.images." + key] = tensor(pixels)[None] / 255
         with torch.inference_mode():
             chunk = policy.predict_action_chunk(batch)[0].cpu().numpy()
-        return (chunk * info["action_scale"] + info["action_mean"]).astype("float32")
+        return absolute_chunk(obs["state"], chunk * info["action_scale"] + info["action_mean"])
 
     return predict

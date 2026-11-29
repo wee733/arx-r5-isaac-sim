@@ -1,32 +1,80 @@
-"""Adapter for the official GR00T N1.7 checkpoint/processor."""
+"""Adapt the official N1.7 processor's batched observation and action format to PolicyRPC."""
 
 import numpy as np
 
 
-def load(checkpoint, horizon):
-    from gr00t.policy.gr00t_policy import Gr00tPolicy
-    from gr00t.data.embodiment_tags import EmbodimentTag
+def action_contract():
+    from gr00t.data.types import ActionConfig, ActionFormat, ActionRepresentation, ActionType
+
+    return {
+        "eef": ActionConfig(
+            ActionRepresentation.RELATIVE, ActionType.EEF, ActionFormat.XYZ_ROTVEC, "eef"
+        ),
+        "gripper": ActionConfig(
+            ActionRepresentation.ABSOLUTE, ActionType.NON_EEF, ActionFormat.DEFAULT, "gripper"
+        ),
+    }
+
+
+def validate_modalities(modalities, horizon):
+    offsets = list(modalities["video"].delta_indices)
+    if offsets not in ([0], [-1, 0]):
+        raise ValueError(f"unsupported GR00T camera history {offsets}")
+    expected = {
+        "video": {"ego", "wrist"},
+        "state": {"eef", "gripper", "joints"},
+        "action": {"eef", "gripper"},
+        "language": {"annotation.human.task_description"},
+    }
+    for name, keys in expected.items():
+        if set(modalities[name].modality_keys) != keys:
+            raise ValueError(f"checkpoint {name} keys differ from the door contract")
+    if list(modalities["state"].delta_indices) != [0] or list(
+        modalities["action"].delta_indices
+    ) != list(range(horizon)):
+        raise ValueError("checkpoint state timing or action horizon differs from PolicyRPC")
+    action = modalities["action"]
+    if (
+        action.action_configs is None
+        or dict(zip(action.modality_keys, action.action_configs, strict=True)) != action_contract()
+    ):
+        raise ValueError(
+            "checkpoint action semantics differ from mount-frame EEF and absolute gripper"
+        )
+
+
+def observation(obs, modalities):
     from gr00t.data.utils import parse_observation_gr00t
+    from door_stack.data.task import TASK
+
+    offsets = np.asarray(modalities["video"].delta_indices)
+    state = obs["state"]
+    values = {
+        "annotation.human.task_description": TASK,
+        "state.eef": state[None, :6],
+        "state.gripper": state[None, 6:7],
+        "state.joints": state[None, 7:],
+    }
+    for key in ("wrist", "ego"):
+        frames = obs[key]
+        if len(frames) < len(offsets):
+            raise ValueError("missing video history required by checkpoint")
+        values[f"video.{key}"] = frames[offsets + len(frames) - 1]
+    return parse_observation_gr00t(values, modalities)
+
+
+def load(checkpoint, horizon):
+    from gr00t.data.embodiment_tags import EmbodimentTag
+    from gr00t.policy.gr00t_policy import Gr00tPolicy
 
     policy = Gr00tPolicy(
         embodiment_tag=EmbodimentTag.NEW_EMBODIMENT, model_path=str(checkpoint), device="cuda"
     )
     modalities = policy.get_modality_config()
-    offsets = modalities["video"].delta_indices
+    validate_modalities(modalities, horizon)
 
     def predict(obs):
-        state = obs["state"]
-        if len(offsets) > obs["wrist"].shape[0]:
-            raise ValueError("missing video history required by checkpoint")
-        values = {
-            "annotation.human.task_description": "Unlock and open the door while holding the knob.",
-            "state.eef": state[None, :6],
-            "state.gripper": state[None, 6:7],
-            "state.joints": state[None, 7:],
-        }
-        for key in ("wrist", "ego"):
-            values[f"video.{key}"] = obs[key][np.asarray(offsets) + len(obs[key]) - 1]
-        result, _ = policy.get_action(parse_observation_gr00t(values, modalities))
+        result, _ = policy.get_action(observation(obs, modalities))
         return np.concatenate((result["eef"][0], result["gripper"][0]), axis=1)
 
     return predict

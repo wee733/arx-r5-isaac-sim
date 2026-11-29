@@ -7,10 +7,8 @@ from scipy.spatial.transform import Rotation
 from door_stack.control.position import PositionCommand
 
 
-def build_fixed(manifest_path, asset_root, control, seed, offset, *, with_cameras=True):
-    import gymnasium as gym
+def prepare_stage():
     import omni.usd
-    from door_stack.sim.env_door import build
     # env.close() closes Kit's stage. Arena seeds Replicator on the stage
     # before constructing the next SimulationContext.
     usd = omni.usd.get_context()
@@ -18,13 +16,17 @@ def build_fixed(manifest_path, asset_root, control, seed, offset, *, with_camera
         usd.new_stage()
         if usd.get_stage() is None:
             raise RuntimeError("failed to create a USD stage for the next workcell")
-    spec = assemble_workcell(manifest_path, asset_root, "fixed")
-    pose = spec["assets"]["robot"]["initial_pose"]
+
+
+def offset_pose(pose, offset):
     rot = Rotation.from_quat(pose["quaternion_xyzw"])
     pose["position"] = (pose["position"] + rot.apply([offset[0], offset[1], 0])).tolist()
     pose["quaternion_xyzw"] = (rot * Rotation.from_euler("z", offset[2], degrees=True)).as_quat().tolist()
-    env_id, cfg, kwargs = build(spec, 1, name="DoorStack-Fixed-v0", ego_camera={},
-                                policy_hz=control.policy_hz)
+
+
+def open_workcell(config, seed, with_cameras):
+    import gymnasium as gym
+    env_id, cfg, kwargs = config
     if not with_cameras:
         cfg.observations.camera_obs = None
         for name in ("wrist_camera", "ego_camera", "overview_camera"):
@@ -37,13 +39,24 @@ def build_fixed(manifest_path, asset_root, control, seed, offset, *, with_camera
     return env
 
 
+def build_fixed(manifest_path, asset_root, control, seed, offset, *, with_cameras=True):
+    from door_stack.sim.env_door import build
+    prepare_stage()
+    spec = assemble_workcell(manifest_path, asset_root, "fixed")
+    offset_pose(spec["assets"]["robot"]["initial_pose"], offset)
+    config = build(spec, 1, name="DoorStack-Fixed-v0", ego_camera={}, policy_hz=control.policy_hz)
+    return open_workcell(config, seed, with_cameras)
+
+
 class FixedStep:
     """Advance PhysX and sample sensed velocities after each scene-buffer update."""
-    def __init__(self, env, control):
+    def __init__(self, env, control, *, joint_names=tuple(f"joint{i}" for i in range(1, 7))):
         from door_stack.sim.acceptance import as_numpy
         self.env, self.control = env, control
         self.robot = env.scene["robot"]
-        self.ids, _ = self.robot.find_joints([f"joint{i}" for i in range(1, 7)], preserve_order=True)
+        self.ids, names = self.robot.find_joints(list(joint_names), preserve_order=True)
+        if names != list(joint_names):
+            raise ValueError(f"controlled arm joints differ from the workcell: {names}")
         self.shape = PositionCommand(control, as_numpy(self.robot.data.joint_pos)[0, self.ids])
         self.tick = 0
 

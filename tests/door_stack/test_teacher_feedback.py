@@ -87,3 +87,13 @@ def test_batch_resume_rejects_mismatched_injected_displacement(tmp_path):
     args.qualified_source = trial / "episode.h5"
     with pytest.raises(ValueError, match="supplied together"):
         run_batch(args)
+
+
+def test_takeover_is_triggered_only_by_measured_off_target_behavior():
+    from door_stack.teacher.sim_dagger import failure_case
+    assert failure_case([[.035, .012, .3]], 30)["reason"] == "closed_off_target"
+    assert failure_case([[.035, .012, 8.0]], 30) is None
+    assert failure_case([[.002, .011, 0.1]], 30) is None
+    assert failure_case([[.035, .03, 0.]]*14, 30) is None
+    assert failure_case([[.035, .03, 0.]]*15, 30)["reason"] == "stalled_off_target"
+    assert failure_case([[val, .03, 0.] for val in np.linspace(.04,.016,15)], 30) is None

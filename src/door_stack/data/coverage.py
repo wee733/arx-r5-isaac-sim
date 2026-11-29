@@ -10,6 +10,21 @@ import numpy as np
 from .auditor import columns
 
 
+def distribution(rows, bounds):
+    xyz = np.asarray([r["offset"] for r, _ in rows], dtype=float).reshape(-1, 3)
+    bins = np.histogramdd(xyz, bins=4, range=bounds)[0].astype(int)
+    return dict(
+        sources=len(rows),
+        distinct_geometry=len(np.unique(xyz, axis=0)),
+        occupied_cells=int(np.count_nonzero(bins)),
+        total_cells=int(bins.size),
+        counts_by_axis=[bins.sum(axis=axes).tolist() for axes in ((1, 2), (0, 2), (0, 1))],
+        offset_min=xyz.min(axis=0).tolist() if len(rows) else [],
+        offset_max=xyz.max(axis=0).tolist() if len(rows) else [],
+        bin_counts=bins.tolist(),
+    )
+
+
 def inventory(campaign, station_file, order_file):
     stations = json.loads(station_file.read_text())
     schedule = json.loads(order_file.read_text())
@@ -48,6 +63,7 @@ def inventory(campaign, station_file, order_file):
                             status="admitted",
                             supervised_frames=int(episode["expert_label_valid"][:].sum()),
                             recovery_frames=audit["recovery_frames"],
+                            parent_source_ids=audit["parent_source_ids"],
                         )
                     admitted.append((record, raw))
             else:
@@ -56,9 +72,8 @@ def inventory(campaign, station_file, order_file):
             record["status"] = "in_progress"
         rows.append(record)
     bounds = np.array(stations["config"]["bounds"]["training"])
-    hist = np.histogramdd(
-        np.array([r["offset"] for r, p in admitted]).reshape(-1, 3), bins=4, range=bounds
-    )[0]
+    combined = distribution(admitted, bounds)
+    augmented = [(r, p) for r, p in admitted if r["parent_source_ids"]]
     counts = {
         key: sum(row["status"] == key for row in rows)
         for key in (
@@ -72,12 +87,11 @@ def inventory(campaign, station_file, order_file):
     }
     report = dict(
         counts=counts,
-        attempted=len(rows) - counts["scheduled"],
-        rejected=counts["collection_rejected"] + counts["replay_rejected"],
-        occupied_cells=int(np.count_nonzero(hist)),
-        total_cells=hist.size,
+        attempted_sites=len(rows) - counts["scheduled"],
+        rejected_sites=counts["collection_rejected"] + counts["replay_rejected"],
+        **combined,
+        autodata=distribution(augmented, bounds),
         bounds=bounds.tolist(),
-        bin_counts=hist.astype(int).tolist(),
         attempts=rows,
     )
     return report, admitted
@@ -106,7 +120,7 @@ def select_pairs(admitted):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ("campaign", "stations", "order", "output"):
+    for key in ("campaign", "stations", "order", "output", "attempt-ledger"):
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument(
         "--train-lists",
@@ -116,9 +130,18 @@ def main():
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     report, admitted = inventory(args.campaign, args.stations, args.order)
+    ledger = json.loads(args.attempt_ledger.read_text())
+    prior_rejections = ledger["infrastructure_rejections"]
+    report["infrastructure_rejections"] = prior_rejections
+    report["attempted"] = report["attempted_sites"] + len(prior_rejections)
+    report["rejected"] = report["rejected_sites"] + len(prior_rejections)
     (args.output / "coverage.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     if args.train_lists:
-        if len(admitted) < 200 or report["occupied_cells"] <= 1:
+        # Pilot seed collections use a different transit-generation treatment.
+        admitted = [(r, p) for r, p in admitted if r["parent_source_ids"]]
+        geometry = report["autodata"]
+        if (len(admitted) < 200 or geometry["distinct_geometry"] != len(admitted)
+                or not np.all(np.array(geometry["counts_by_axis"]) > 0)):
             raise ValueError("insufficient independently admitted continuous training data")
         paired = select_pairs(admitted)
         common_budget = min(
@@ -129,6 +152,7 @@ def main():
             plans[key] = {
                 "sources": [str(path.resolve()) for r, path in rows],
                 "recovery_episodes": sum(bool(r["disturbance_m"]) for r, path in rows),
+                "distribution": distribution(rows, report["bounds"]),
             }
         (args.output / "train-lists.json").write_text(json.dumps(plans, indent=2))
 

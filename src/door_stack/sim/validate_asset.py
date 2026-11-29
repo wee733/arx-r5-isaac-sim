@@ -1,4 +1,5 @@
 """Check package dependencies, semantic bindings and independent CPU PhysX poses."""
+
 from __future__ import annotations
 
 import argparse
@@ -10,6 +11,24 @@ import traceback
 from pathlib import Path
 
 from door_stack.contracts.asset_spec import AssetSpec
+
+
+def check_robot_drives(root, bindings):
+    from pxr import UsdPhysics
+
+    for role, paths in bindings.items():
+        for path in [paths] if isinstance(paths, str) else paths:
+            joint = root.GetPrimAtPath(path)
+            if role == "mimic_finger":
+                continue
+            name = "angular" if joint.IsA(UsdPhysics.RevoluteJoint) else "linear"
+            drive = UsdPhysics.DriveAPI(joint, name)
+            if not drive:
+                raise ValueError(f"{joint.GetPath()}: missing positive-gain drive")
+            for attr in (drive.GetStiffnessAttr(), drive.GetDampingAttr()):
+                gain = attr.Get()
+                if gain is None or not math.isfinite(gain) or gain <= 0:
+                    raise ValueError(f"{attr.GetPath()}: invalid active drive gain {gain}")
 
 
 def inspect_asset(spec: AssetSpec, mdl_library: Path):
@@ -34,15 +53,25 @@ def inspect_asset(spec: AssetSpec, mdl_library: Path):
                     if Path(path).is_absolute() or ":" in path:
                         raise ValueError(f"{layer.identifier}: nonrelative asset {path}")
         for item in [layer.realPath for layer in layers] + list(resources):
-            resolved = Path(Ar.SplitPackageRelativePathOuter(item)[0] if Ar.IsPackageRelativePath(item) else item).resolve()
-            if not (resolved.is_relative_to(spec.path.parent)
-                    or (resolved.suffix == ".mdl" and resolved.is_relative_to(mdl_library.resolve()))):
+            resolved = Path(
+                Ar.SplitPackageRelativePathOuter(item)[0]
+                if Ar.IsPackageRelativePath(item)
+                else item
+            ).resolve()
+            if not (
+                resolved.is_relative_to(spec.path.parent)
+                or (resolved.suffix == ".mdl" and resolved.is_relative_to(mdl_library.resolve()))
+            ):
                 raise ValueError(f"resolved asset outside package: {item}")
 
         prims = list(stage.Traverse(Usd.TraverseInstanceProxies()))
         for prim in prims:
             for prop in prim.GetAuthoredProperties():
-                targets = prop.GetTargets() if isinstance(prop, Usd.Relationship) else prop.GetConnections()
+                targets = (
+                    prop.GetTargets()
+                    if isinstance(prop, Usd.Relationship)
+                    else prop.GetConnections()
+                )
                 for target in targets:
                     if not stage.GetObjectAtPath(target):
                         raise ValueError(f"{prop.GetPath()}: missing target {target}")
@@ -62,21 +91,20 @@ def inspect_asset(spec: AssetSpec, mdl_library: Path):
                     if not joint or not joint.IsA(UsdPhysics.Joint):
                         raise ValueError(f"invalid joint {path}")
         if spec.category == "robot":
-            for prim in prims:
-                drives = [a for a in prim.GetAuthoredAttributes() if a.GetName().startswith("drive:")
-                          and a.GetName().endswith((":stiffness", ":damping"))]
-                for attr in drives:
-                    gain = attr.Get()
-                    if gain is None or not math.isfinite(gain) or gain <= 0:
-                        raise ValueError(f"{attr.GetPath()}: invalid active drive gain {gain}")
+            check_robot_drives(root, spec.semantics["joints"])
         if UsdGeom.GetStageUpAxis(stage) != "Z" or UsdGeom.GetStageMetersPerUnit(stage) != 1.0:
             raise ValueError("asset units must be metres with Z up")
         bodies = [str(p.GetPath()) for p in prims if p.HasAPI(UsdPhysics.RigidBodyAPI)]
         collisions = sum(p.HasAPI(UsdPhysics.CollisionAPI) for p in prims)
         if not bodies or not collisions:
             raise ValueError("missing physics bodies or collision shapes")
-        return stage, dict(layers=len(layers), resolved_resources=len(resources), prims=len(prims),
-                           rigid_bodies=bodies, collisions=collisions)
+        return stage, dict(
+            layers=len(layers),
+            resolved_resources=len(resources),
+            prims=len(prims),
+            rigid_bodies=bodies,
+            collisions=collisions,
+        )
 
 
 def step_asset(stage, bodies, steps):
@@ -108,7 +136,10 @@ def step_asset(stage, bodies, steps):
                 if not pose["ret_val"]:
                     raise RuntimeError(f"PhysX did not instantiate {name}")
                 xyz, quat = list(pose["position"]), list(pose["rotation"])
-                if not all(math.isfinite(x) for x in xyz + quat) or abs(sum(x*x for x in quat) - 1) > 1e-3:
+                if (
+                    not all(math.isfinite(x) for x in xyz + quat)
+                    or abs(sum(x * x for x in quat) - 1) > 1e-3
+                ):
                     raise ValueError(f"{name}: invalid PhysX pose at step {step + 1}")
                 observed[name] = xyz + quat
     finally:
@@ -136,15 +167,33 @@ def main():
         if kit is None:
             parser.error("run physics validation with Isaac Sim python.sh")
         from isaacsim import SimulationApp
+
         sys.argv[1:] = []
         app = SimulationApp(
-            {"headless": True, "create_new_stage": False, "multi_gpu": False,
-             "disable_viewport_updates": True,
-             "extra_args": ["--ext-folder", str(kit / "exts"), "--ext-folder", str(kit / "extscache"),
-                            "--enable", "omni.usd", "--enable", "omni.kit.usd.layers",
-                            "--enable", "omni.kit.loop-isaac", "--enable", "omni.physx",
-                            "--/app/renderer/enabled=false", "--/app/window/enabled=false"]},
-            experience=str(kit / "kit/apps/omni.app.empty.kit"))
+            {
+                "headless": True,
+                "create_new_stage": False,
+                "multi_gpu": False,
+                "disable_viewport_updates": True,
+                "extra_args": [
+                    "--ext-folder",
+                    str(kit / "exts"),
+                    "--ext-folder",
+                    str(kit / "extscache"),
+                    "--enable",
+                    "omni.usd",
+                    "--enable",
+                    "omni.kit.usd.layers",
+                    "--enable",
+                    "omni.kit.loop-isaac",
+                    "--enable",
+                    "omni.physx",
+                    "--/app/renderer/enabled=false",
+                    "--/app/window/enabled=false",
+                ],
+            },
+            experience=str(kit / "kit/apps/omni.app.empty.kit"),
+        )
     records = []
     try:
         for path in args.specs:

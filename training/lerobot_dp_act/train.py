@@ -10,7 +10,9 @@ import pyarrow.parquet as pq
 import torch
 from safetensors.torch import save_file
 from training.lerobot_dp_act.act import HEIGHT, WIDTH, model, resize
+from door_stack.data.auditor import file_digest
 from door_stack.data.fingerprint import fingerprint
+from .relative import relative_chunks, REPRESENTATION
 
 
 def videos(path, relative, size, scratch):
@@ -45,6 +47,7 @@ def train(args, scratch):
     torch.manual_seed(args.seed)
     torch.set_num_threads(4)
     rng = np.random.default_rng(args.seed)
+    horizon = round(info["fps"] * 8 / 15)
     frames, episodes = [], []
     for i in range(info["total_episodes"]):
         context = dict(episode_chunk=i // 1000, episode_index=i)
@@ -63,13 +66,20 @@ def train(args, scratch):
             )
             for key in ("ego", "wrist")
         }
-        episodes.append((x, y, images))
-    state_mean, state_scale = scale(np.concatenate([e[0] for e in episodes]))
-    action_mean, action_scale = scale(np.concatenate([e[1] for e in episodes]))
+        relative, padded = relative_chunks(x, y, horizon)
+        episodes.append((x, relative, padded, images))
     if args.frame_budget:
         chosen = rng.choice(len(frames), args.frame_budget, replace=False)
         frames = [frames[k] for k in chosen]
-    horizon = round(info["fps"] * 8 / 15)
+    selected = np.asarray(frames)
+    states, targets = [], []
+    for i, (state, relative, padded, _) in enumerate(episodes):
+        anchors = selected[selected[:, 0] == i, 1]
+        states.append(state[anchors])
+        targets.append(relative[anchors][~padded[anchors]])
+    state_mean, state_scale = scale(np.concatenate(states))
+    action_mean, action_scale = scale(np.concatenate(targets))
+    del states, targets
     network = model(horizon, args.device)
     optimizer = torch.optim.AdamW(network.parameters(), lr=args.lr, weight_decay=1e-4)
     loss_log = []
@@ -78,11 +88,9 @@ def train(args, scratch):
         views = {"ego": [], "wrist": []}
         for k in rng.integers(len(frames), size=args.batch_size):
             i, j = frames[k]
-            x, y, images = episodes[i]
-            offsets = j + np.arange(horizon)
-            indices = offsets.clip(max=len(y) - 1)
-            labels.append((y[indices] - action_mean) / action_scale)
-            masks.append(offsets >= len(y))
+            x, relative, padded, images = episodes[i]
+            labels.append((relative[j] - action_mean) / action_scale)
+            masks.append(padded[j])
             state.append((x[j] - state_mean) / state_scale)
             for key in views:
                 views[key].append(images[key][j])
@@ -114,7 +122,9 @@ def train(args, scratch):
         for e in audit["episodes"]
     }
     result = dict(
+        action_representation=REPRESENTATION,
         training_sources=sources,
+        weights_sha256=file_digest(args.output / "act.safetensors"),
         backend="lerobot_act",
         seed=args.seed,
         steps=args.steps,
@@ -134,7 +144,9 @@ def train(args, scratch):
         action_mean=action_mean.tolist(),
         action_scale=action_scale.tolist(),
     )
-    (args.output / "training.json").write_text(json.dumps(result, indent=2, allow_nan=False))
+    partial = args.output / "training.partial"
+    partial.write_text(json.dumps(result, indent=2, allow_nan=False))
+    partial.replace(args.output / "training.json")
 
 
 def main():

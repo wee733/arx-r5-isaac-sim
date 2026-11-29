@@ -1,21 +1,45 @@
 #!/usr/bin/env bash
-# Usage: sync_submit.sh DATASET STATIONS_JSON CANARY_JSON
+# Usage: sync_submit.sh QUALIFIED STATIONS CANARY [--expanded-dataset DATASET [--expanded-sources JSON]]
 set -euo pipefail
-[[ $# == 3 ]] || { echo "usage: $0 DATASET STATIONS_JSON CANARY_JSON" >&2; exit 2; }
+usage() { echo "usage: $0 QUALIFIED STATIONS CANARY [--expanded-dataset DATASET [--expanded-sources JSON]]" >&2; exit 2; }
+(( $# >= 3 )) || usage
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-dataset=$(realpath -e -- "$1")
+qualified=$(realpath -e -- "$1")
 stations=$(realpath -e -- "$2")
 canary=$(realpath -e -- "$3")
-python=${PYTHON:-python3}
+shift 3
+expanded=
+raw_index=
+while (($#)); do
+  (($# >= 2)) || usage
+  case $1 in
+    --expanded-dataset) expanded=$(realpath -e -- "$2");;
+    --expanded-sources) raw_index=$(realpath -e -- "$2");;
+    *) usage;;
+  esac
+  shift 2
+done
+[[ -z $raw_index || -n $expanded ]] || usage
+python=$(realpath -se -- "$(command -v -- "${PYTHON:-python3}")")
 export PYTHONPATH="$repo/src:$repo"
 transfer=$(mktemp -d)
 trap 'rm -rf -- "$transfer"' EXIT
-"$python" -m door_stack.eval.release --dataset "$dataset" --stations "$stations" --canary-report "$canary" > "$transfer/release.json"
+"$python" -m door_stack.eval.release --dataset "$qualified" --stations "$stations" --canary-report "$canary" > "$transfer/release.json"
 mkdir "$transfer/src"
 cp -a "$repo/src/door_stack" "$transfer/src/"
 mkdir -p "$transfer/training"
 cp -a "$repo/training/__init__.py" "$repo/training/common" "$repo/training/groot_n17" "$transfer/training/"
-cp --reflink=auto -aL "$dataset" "$transfer/dataset"
+if [[ -n $expanded ]]; then
+  raw_index=${raw_index:-"${expanded}.sources.json"}
+  "$python" -m door_stack.data.expansion --qualified "$qualified" --expanded "$expanded" --stations "$stations" \
+      --raw-source-index "$raw_index" > "$transfer/expansion.json"
+  cp --reflink=auto -aL "$qualified" "$transfer/qualified"
+  cp --reflink=auto -aL "$expanded" "$transfer/dataset"
+  echo '{"expanded":true}' > "$transfer/training_input.json"
+else
+  cp --reflink=auto -aL "$qualified" "$transfer/dataset"
+  echo '{"expanded":false}' > "$transfer/training_input.json"
+fi
 cp -- "$stations" "$transfer/stations.json"
 cp -- "$canary" "$transfer/canary.json"
 "$python" - "${STATE_DROPOUT:-0}" "${VIDEO_HISTORY:-2}" "${TRAIN_STEPS:-10000}" "$transfer/training_args.json" <<'PYARGS'
@@ -23,13 +47,12 @@ import json
 from pathlib import Path
 import sys
 dropout, history, steps = float(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
-if not 0 <= dropout <= 1 or min(history, steps) <= 0:
+if not 0 <= dropout <= 1 or history not in (1, 2) or steps <= 0:
     raise ValueError("invalid state dropout, camera history or training budget")
 Path(sys.argv[4]).write_text(json.dumps(dict(dropout=dropout, history=history, steps=steps)) + "\n")
 PYARGS
 cd "$transfer"
-"$python" -m door_stack.eval.release --dataset dataset --stations stations.json --canary-report canary.json > copied-release.json
-cmp release.json copied-release.json
+"$python" -m training.groot_n17.check_bundle --bundle "$transfer"
 find . -name __pycache__ -type d -prune -exec rm -rf -- {} +
 find . -type f ! -name MANIFEST.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFEST.sha256
 ssh_config=${DOOR_SSH_CONFIG:-"$HOME/.ssh/arx_gr00t_monitor.conf"}
@@ -38,6 +61,8 @@ ssh=(ssh -o BatchMode=yes -F "$ssh_config")
 release_id=$(sha256sum MANIFEST.sha256 | cut -d' ' -f1)
 parent=/data2/buaalibozhao/gr00t-n1.7/tasks
 remote="$parent/door_stack_$release_id"
+transfer_bytes=$(du -sb . | cut -f1)
+"${ssh[@]}" "$host" python3 - --directory "$parent" --transfer-bytes "$transfer_bytes" < training/groot_n17/storage.py
 stage=$("${ssh[@]}" "$host" "mktemp -d '$parent/.door_stack_transfer_XXXXXXXX'")
 [[ $stage =~ ^/data2/buaalibozhao/gr00t-n1\.7/tasks/\.door_stack_transfer_[A-Za-z0-9]+$ ]]
 printf -v ssh_command '%q ' "${ssh[@]}"
@@ -67,7 +92,8 @@ REMOTE
 [[ $job =~ ^[0-9]+([\;][A-Za-z0-9._-]+)?$ ]]
 local_receipt="$repo/generated/server_submissions/$release_id"
 mkdir -p -- "$local_receipt"
-cp release.json training_args.json MANIFEST.sha256 "$local_receipt/"
+cp release.json training_input.json training_args.json MANIFEST.sha256 "$local_receipt/"
+if [[ -n $expanded ]]; then cp expansion.json "$local_receipt/"; fi
 "$python" - "$host" "$remote" "$job" "$local_receipt/submission.json" <<'RECEIPT'
 import json
 from pathlib import Path

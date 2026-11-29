@@ -17,15 +17,7 @@ import numpy as np
 from door_stack.contracts.behavior import EDGE_REGRASP, KNOB_HOLD_OPEN, normalize_behavior_family
 
 
-STRICT_THRESHOLDS = {
-    'final_door_angle_deg_exclusive': 29.0,
-    'finger_force_n': 3.0,
-    'unlock_handle_angle_deg': 43.5,
-    'unlock_latch_m': .0154,
-    'knob_gap_angle_deg': 10.0,
-    'min_camera_clearance_m': .01,
-    'max_arm_contact_n': 2.0,
-}
+from door_stack.contracts.outcome import STRICT_THRESHOLDS
 
 
 def as_numpy(value) -> np.ndarray:

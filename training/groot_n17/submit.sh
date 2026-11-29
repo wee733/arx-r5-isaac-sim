@@ -8,9 +8,9 @@ export PYTHONPATH="$bundle:$bundle/src"
 exec 9> .submission.lock
 flock -x 9
 sha256sum --quiet -c MANIFEST.sha256
-"$python" -m door_stack.eval.release --dataset dataset --stations stations.json --canary-report canary.json > .remote-release.json
-cmp -- release.json .remote-release.json
+"$python" -m training.groot_n17.check_bundle --bundle "$bundle"
 if [[ ! -f submission.txt ]]; then
+  "$python" -m training.groot_n17.storage --directory "$bundle"
   receipt=$(sbatch --parsable training/groot_n17/train.sbatch)
   [[ $receipt =~ ^[0-9]+([\;][A-Za-z0-9._-]+)?$ ]]
   printf '%s\n' "$receipt" > .submission.tmp

@@ -1,4 +1,4 @@
-"""Closed-loop fixed-arm evaluation from wrist/ego pixels and proprioception."""
+"""Closed-loop fixed and floating arm evaluation from wrist/ego pixels and proprioception."""
 
 import argparse
 from collections import deque
@@ -7,21 +7,26 @@ from pathlib import Path
 import subprocess
 import time
 import traceback
+from uuid import uuid4
 
 import numpy as np
+import yaml
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.control import Control
+from door_stack.contracts.outputs import resume_output
 from door_stack.contracts.policy_rpc import PolicyRPC
 from door_stack.contracts.pose_codec import decode
+from door_stack.data.auditor import file_digest
+from door_stack.eval.stage_metrics import grasp_attempts
 from door_stack.sim.fixed import build_fixed, FixedStep
 
 
 def run(args):
-    from door_stack.sim import mdp
     from door_stack.sim.acceptance import acceptance_state, as_numpy
     from door_stack.sim.recorders import capture_pre_step, _body_pose
     from door_stack.sim.camera_rig import prepare_rgb
+    from door_stack.sim.knob import KnobTarget
 
     stations = json.loads(args.stations.read_text())
     (point,) = [s for s in stations["stations"][args.split] if s["source"] == args.station_id]
@@ -29,15 +34,35 @@ def run(args):
         raise ValueError("reset seed is outside frozen evaluation protocol")
     ctrl = Control.load(args.contract, args.condition)
     args.output.mkdir(parents=True, exist_ok=False)
-    env = build_fixed(args.manifest, args.assets, ctrl, args.seed, point["offset"])
+    floating = args.embodiment == "b2arx"
+    if floating:
+        from door_stack.sim.floating import build_floating, FloatingStep
+    build = build_floating if floating else build_fixed
+    env = build(args.manifest, args.assets, ctrl, args.seed, point["offset"])
     try:
-        arm = FixedStep(env, ctrl)
+        arm = FloatingStep(env, ctrl) if floating else FixedStep(env, ctrl)
+        standing = arm.settle(args.output) if floating else None
         camera_readiness = prepare_rgb(env, arm)
         strict = acceptance_state(env)
+        reference = KnobTarget(
+            yaml.safe_load((args.assets / "door/asset_spec.yaml").read_text())["semantics"]
+        )
+        grasp_errors, premature_closures, open_at_target = [], [], []
         wrist, ego = deque(maxlen=2), deque(maxlen=2)
         logs, latencies, physical = [], [], []
+        safety = []
+
+        def sample_safety(tick, state):
+            arms, clearance = state["arm_contacts"], state["camera_clearance"]
+            fingers = np.linalg.norm(state["finger_contacts"][0, :, 0], axis=-1)
+            safety.append([tick, np.linalg.norm(arms[0], axis=-1).max(),
+                           clearance.reshape(-1)[0], *fingers, *state["door_joint_pos"][0]])
+            # RuntimeAcceptance.update will consume the final substep below.
+            if tick % ctrl.substeps:
+                strict.observe_safety([0], arms, clearance)
+
         failure, hold = None, 0
-        rpc = PolicyRPC(args.socket, ctrl.horizon_steps, args.timeout)
+        rpc = PolicyRPC(args.socket, ctrl.horizon_steps, args.timeout, args.seed)
         if args.checkpoint_id != rpc.checkpoint_id:
             rpc.close()
             raise ValueError("served checkpoint differs from registered checkpoint digest")
@@ -93,7 +118,7 @@ def run(args):
                     video.stdin.write(np.concatenate([wrist[-1], ego[-1]], axis=1).tobytes())
                     base = np.linalg.inv(_body_pose(env, "robot", "base_link")[0])
                     tool = base @ _body_pose(env, "robot", "link6")[0]
-                    joints = as_numpy(mdp.robot_state(env))[0]
+                    joints = as_numpy(observation["joint_pos"])[0]
                     state = np.r_[
                         tool[:3, 3],
                         Rotation.from_matrix(tool[:3, :3]).as_rotvec(),
@@ -108,7 +133,17 @@ def run(args):
                     target = chunk[i % ctrl.replan_steps].copy()
                     grip = float(target[6])
                     target[6] = np.clip(grip, 0, 0.044)
-                    samples, post = arm.execute(decode(target[None])[0])
+                    # Evaluation truth stays downstream of the policy request.
+                    error = float(
+                        np.linalg.norm(reference.in_mount(env, base)[:3, 3] - tool[:3, 3])
+                    )
+                    grasp_errors.append(error)
+                    if strict.knob_grasp[0] < 0:
+                        if target[6] <= 0.014 and error > 0.012:
+                            premature_closures.append(i)
+                        if target[6] > 0.014 and error < 0.004:
+                            open_at_target.append(i)
+                    samples, post = arm.execute(decode(target[None])[0], substep_observer=sample_safety)
                     strict.update(
                         [0],
                         post["door_joint_pos"],
@@ -123,6 +158,9 @@ def run(args):
                     logs.append([i, grip, *target, *post["door_joint_pos"][0], peak])
                     if not strict.finite[0]:
                         raise ValueError("nonfinite PhysX contact or clearance sample")
+                    if floating and arm.first_support_failure is not None:
+                        failure = {"frame": i, "reason": "floating_support", **arm.first_support_failure}
+                        break
                     if (
                         peak > ctrl.speed_limit
                         or strict.max_arm[0] > 2
@@ -154,10 +192,12 @@ def run(args):
             if failure is None:
                 failure = dict(reason="timeout", frame=len(logs) - 1)
             failure["phase"] = (
-                "slip"
+                "support"
+                if failure["reason"] == "floating_support"
+                else "slip"
                 if strict.first_loss[0] >= 0
                 else "approach"
-                if all(row[2 + 6] > 0.014 for row in logs)
+                if min(grasp_errors) > 0.012 and strict.knob_grasp[0] < 0
                 else "grasp"
                 if strict.knob_grasp[0] < 0
                 else "unlock"
@@ -171,9 +211,15 @@ def run(args):
             control=logs,
             arm_vel_120hz=physical,
             capture_to_dispatch_seconds=latencies,
+            pre_action_grasp_error_m=grasp_errors,
+            safety_120hz=np.asarray(safety),
+            safety_columns=np.asarray(["tick", "max_arm_contact_n", "camera_clearance_m",
+                                       "left_knob_n", "right_knob_n", "hinge_rad", "handle_rad", "latch_m"]),
+            **({f"b2_{k}": v for k, v in arm.trace.items()} if floating else {}),
         )
         result = dict(
             station_id=args.station_id,
+            embodiment=args.embodiment,
             station_offset=point["offset"],
             split=args.split,
             reset_seed=args.seed,
@@ -187,14 +233,71 @@ def run(args):
             hold_s=hold / ctrl.policy_hz,
             frames=len(logs),
             video=str(video_path),
+            evidence_sha256=rollout_hashes(args.output),
             latency_s=latencies,
             gripper_saturation_frames=int(sum(row[1] != row[8] for row in logs)),
             camera_readiness=camera_readiness,
+            approach_diagnostics=dict(
+                min_error_m=min(grasp_errors),
+                premature_close_frames=premature_closures,
+                open_at_target_frames=open_at_target,
+                off_target_threshold_m=0.012,
+                aligned_threshold_m=0.004,
+                closed_threshold_m=0.014,
+            ),
         )
-        (args.output / "result.json").write_text(json.dumps(result, indent=2, allow_nan=False))
+        if floating:
+            from door_stack.data.auditor import file_digest
+            result["floating_support"] = dict(
+                standing=standing, execution=arm.stability.summary(),
+                standing_trace_sha256=file_digest(args.output / "standing.npz"),
+                first_support_failure=arm.first_support_failure,
+            )
+        result["grasp_attempts"] = grasp_attempts(
+            np.asarray(logs)[:, 8], grasp_errors, summary["knob_grasp_frame"]
+        )
+        partial = args.output / "result.partial"
+        partial.write_text(json.dumps(result, indent=2, allow_nan=False))
+        partial.replace(args.output / "result.json")
         return success
     finally:
         env.close()
+
+
+def rollout_hashes(output):
+    products = {}
+    for name in ("rollout.mp4", "physical.npz"):
+        path = output / name
+        if path.stat().st_size == 0:
+            raise ValueError(f"empty rollout artifact: {path}")
+        products[name] = file_digest(path)
+    return products
+
+
+def read_trial(output):
+    row = json.loads((output / "result.json").read_text())
+    if row["evidence_sha256"] != rollout_hashes(output):
+        raise ValueError(f"rollout evidence differs from its receipt in {output}")
+    return row
+
+
+def matrix_trial(trial, site):
+    with resume_output(trial.output, "result.json") as complete:
+        if not complete:
+            run(trial)
+        row = read_trial(trial.output)
+        expected = dict(
+            checkpoint=trial.checkpoint_id,
+            embodiment=trial.embodiment,
+            condition=trial.condition,
+            station_id=site["source"],
+            station_offset=site["offset"],
+            reset_seed=trial.seed,
+            split=trial.split,
+        )
+        if any(row[key] != value for key, value in expected.items()):
+            raise ValueError(f"evaluation resume binding failed in {trial.output}")
+        return row
 
 
 def main():
@@ -204,7 +307,8 @@ def main():
     p = argparse.ArgumentParser(__doc__)
     for key in ("output", "stations", "socket"):
         p.add_argument("--" + key, type=Path, required=True)
-    p.add_argument("--manifest", type=Path, default=root / "assets/workcells/fixed/manifest.json")
+    p.add_argument("--embodiment", choices=("fixed", "b2arx"), default="fixed")
+    p.add_argument("--manifest", type=Path)
     p.add_argument("--assets", type=Path, default=root / "assets")
     p.add_argument("--contract", type=Path, default=root / "configs/contracts/arx_fixed.yaml")
     p.add_argument("--condition", choices=list("ABC"), required=True)
@@ -219,6 +323,9 @@ def main():
     p.add_argument("--seconds", type=int, default=60)
     p.add_argument("--timeout", type=float, default=30.0)
     args = p.parse_args()
+    if args.manifest is None:
+        workcell = {"fixed": "fixed", "b2arx": "floating"}[args.embodiment]
+        args.manifest = args.assets / "workcells" / workcell / "manifest.json"
     if args.matrix and args.split == "training":
         p.error("use a single training station for diagnostic rollouts")
     if args.matrix == (args.seed is not None):
@@ -234,21 +341,11 @@ def main():
                     trial = argparse.Namespace(**vars(args))
                     trial.station_id, trial.seed = site["source"], seed
                     trial.output = args.output / trial.station_id / str(seed)
-                    receipt = trial.output / "result.json"
-                    if not receipt.exists():
-                        run(trial)
-                    row = json.loads(receipt.read_text())
-                    if (
-                        row["checkpoint"] != args.checkpoint_id
-                        or row["condition"] != args.condition
-                        or row["station_id"] != trial.station_id
-                        or row["reset_seed"] != seed
-                    ):
-                        raise ValueError(f"evaluation resume binding failed in {receipt}")
+                    row = matrix_trial(trial, site)
                     results.append(row)
-            (args.output / "matrix.json").write_text(
-                json.dumps(results, indent=2, allow_nan=False)
-            )
+            partial = args.output / f".matrix-{uuid4().hex}.partial"
+            partial.write_text(json.dumps(results, indent=2, allow_nan=False))
+            partial.replace(args.output / "matrix.json")
             status = 0
         else:
             status = 0 if run(args) else 2

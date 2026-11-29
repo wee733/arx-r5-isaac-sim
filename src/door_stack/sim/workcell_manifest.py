@@ -1,6 +1,7 @@
 # Copyright 2026 wee733
 # SPDX-License-Identifier: Apache-2.0
 """Prepare portable, relocatable USD copies without starting Isaac Sim."""
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -9,7 +10,7 @@ import json
 from pathlib import Path
 
 
-SCHEMA = 'arx-autodata-assets-v1'
+SCHEMA = "arx-autodata-assets-v1"
 
 
 def load_asset_manifest(manifest: str | Path | dict) -> dict:
@@ -21,28 +22,28 @@ def load_asset_manifest(manifest: str | Path | dict) -> dict:
     """
     if isinstance(manifest, dict):
         result = deepcopy(manifest)
-        root_value = result.get('asset_root')
+        root_value = result.get("asset_root")
         if root_value is None:
-            raise ValueError('in-memory asset manifest requires asset_root')
+            raise ValueError("in-memory asset manifest requires asset_root")
         root = Path(root_value).resolve()
     else:
         path = Path(manifest).resolve()
         result = json.loads(path.read_text())
         root = path.parent
-    if result.get('schema') != SCHEMA:
-        raise ValueError(f'unsupported asset manifest schema: {result.get("schema")}')
-    for entry in result.get('assets', {}).values():
-        value = Path(entry['usd_path'])
-        if (value.is_absolute() and not result.get('asset_paths_resolved')) or '..' in value.parts:
-            raise ValueError('asset USD paths must be relative to the mounted manifest')
+    if result.get("schema") != SCHEMA:
+        raise ValueError(f"unsupported asset manifest schema: {result.get('schema')}")
+    for entry in result.get("assets", {}).values():
+        value = Path(entry["usd_path"])
+        if (value.is_absolute() and not result.get("asset_paths_resolved")) or ".." in value.parts:
+            raise ValueError("asset USD paths must be relative to the mounted manifest")
         path = (root / value).resolve()
         if not path.is_relative_to(root):
-            raise ValueError('asset USD path escapes the mounted manifest')
+            raise ValueError("asset USD path escapes the mounted manifest")
         if not path.is_file():
             raise FileNotFoundError(path)
-        entry['usd_path'] = str(path)
-    result['asset_root'] = str(root)
-    result['asset_paths_resolved'] = True
+        entry["usd_path"] = str(path)
+    result["asset_root"] = str(root)
+    result["asset_paths_resolved"] = True
     return result
 
 

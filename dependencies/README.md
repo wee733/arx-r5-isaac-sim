@@ -30,4 +30,6 @@ bash tools/run_container.sh --output "$OUTPUT_ROOT" --exec /isaac-sim/python.sh 
 
 03 保存在 `source.json` 中的源审计、`source.hdf5` 中的数值注释与 `commands.json` 中的子进程参数。目标 `candidate/episode.h5` 中 `source_id` 和 `station_offset` 是目标身份与实测配置，`parent_sources_json` 和 `parent_episode_sha256` 对应原始示范。生成后新进程执行七维模型输入解码并独立物理回放。输出和失败诊断均保留。只有严格回放通过且经数据审计的片段才能进入 LeRobot 导出。
 
-本次本机验证命令、Junit、离线恢复日志与真实 RTX 探针在 `generated/redesign_20261129_172901/autodata/`。
+批采在输出根缓存一份已验证的数值源。每个新进程从原始文件重新核对控制、父源和两类独立回放，随后校验数值注释的 SHA。多环境官方生成器读取 cuRobo profile 的 `shared_pool_size`，按环境绑定世界障碍和安装基座，并在工作空间交还前复制该环境的轨迹。B2 共享场馆回调用四对 RTX 产品为 24 个工位分时采集 wrist/ego 图像，记录每行的预期位姿、渲染器位姿和实际归属于该环境的像素数。
+
+本次本机使用已有锁定的 Sim 6.1、CUDA、Arena 与 Lab 基础镜像，在构建阶段应用 cuRobo 兼容补丁并完整替换 Fork 源码，生成 `arx-autodata:a001a3eb1fa9-sim6.1-curobo`。该镜像通过全新进程导入注册、双环境单池规划和 24 工位双相机验证。完整 Dockerfile 可供从头构建。目前实测覆盖锁定基础镜像的派生构建。验证命令、JUnit、离线恢复日志和原始证据见 `generated/redesign_20261129_172901/autodata/result.json` 与同目录 `commands.json`。

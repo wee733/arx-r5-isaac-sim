@@ -3,14 +3,20 @@
 import argparse
 from contextlib import contextmanager
 import hashlib
+from functools import lru_cache
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import time
+from uuid import uuid4
 
-from door_stack.data.fingerprint import directory_digest
+from door_stack.contracts.outputs import resume_output
+from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import directory_digest, fingerprint
 from door_stack.eval.release import score
+from door_stack.eval.runner import read_trial
 
 
 CONDITIONS = ("narrow", "continuous", "all")
@@ -22,7 +28,7 @@ def load(path):
 
 
 def write(path, value):
-    tmp = path.with_suffix(".partial")
+    tmp = path.with_name(f".{path.name}-{uuid4().hex}.partial")
     tmp.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
     tmp.replace(path)
 
@@ -39,19 +45,26 @@ def policy(args, name, socket):
     destination = args.output / name
     cmd = [
         str(args.act_python),
-        "scripts/06_serve_policy.py",
+        str(ROOT / "scripts/06_serve_policy.py"),
         "--backend",
         "act",
         "--checkpoint",
         str(destination / "checkpoint"),
         "--socket",
-        str(socket),
+        socket.name,
         "--horizon",
         "16",
     ]
     write(destination / "policy.cmd.json", cmd)
     with (destination / "server.log").open("a") as log:
-        server = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+        env = os.environ.copy()
+        path = [str(ROOT / "src"), str(ROOT)]
+        if "PYTHONPATH" in env:
+            path.extend(str(Path(p).resolve()) for p in env["PYTHONPATH"].split(os.pathsep))
+        env["PYTHONPATH"] = os.pathsep.join(path)
+        server = subprocess.Popen(
+            cmd, cwd=socket.parent, env=env, stdout=log, stderr=subprocess.STDOUT
+        )
         try:
             limit = time.monotonic() + 90
             while not socket.is_socket():
@@ -67,60 +80,114 @@ def policy(args, name, socket):
 
 def train(args):
     plan = load(args.train_lists)
+    source_digest = lru_cache(maxsize=None)(file_digest)
+    stations_digest = file_digest(args.stations)
+    parents = {source_digest(path) for path in args.parent_source}
+    parent_flags = [item for path in args.parent_source for item in ("--parent-source", path)]
     for name in CONDITIONS:
         destination = args.output / name
         destination.mkdir(exist_ok=True)
         dataset = destination / "dataset"
-        if not dataset.exists():
-            command(
-                destination / "export.log",
-                [
-                    sys.executable,
-                    "scripts/05_export_and_audit.py",
-                    "--stations",
-                    args.stations,
-                    "--split",
-                    "training",
-                    "--output",
-                    dataset,
-                    *plan[name]["sources"],
-                ],
+        sources = plan[name]["sources"]
+        requested = [source_digest(Path(path)) for path in sources]
+        with resume_output(dataset, "meta/audit.json") as complete:
+            if not complete:
+                command(
+                    destination / "export.log",
+                    [
+                        sys.executable,
+                        "scripts/05_export_and_audit.py",
+                        "--stations",
+                        args.stations,
+                        "--split",
+                        "training",
+                        "--output",
+                        dataset,
+                        *parent_flags,
+                        *sources,
+                    ],
+                )
+            audit = load(dataset / "meta/audit.json")
+            receipts = load(dataset / "meta/source_receipts.json")
+            packaged_parents = {
+                path.parent.name: file_digest(path)
+                for path in (dataset / "provenance/parents").glob("*/episode.h5")
+            }
+            if packaged_parents != {sha: sha for sha in parents}:
+                raise ValueError(f"{name} parent demonstration differs from the requested provenance")
+            exported = {
+                e["source_sha256"]: dict(
+                    source_id=e["source_id"],
+                    station_offset=e["station_offset"],
+                    recovery=e["recovery_frames"] > 0,
+                )
+                for e in audit["episodes"]
+            }
+            if (
+                requested != list(exported)
+                or audit["split"] != "training"
+                or receipts["stations_sha256"] != stations_digest
+            ):
+                raise ValueError(
+                    f"{name} export differs from the requested sources or station manifest"
+                )
+            recoveries = sum(site["recovery"] for site in exported.values())
+            if recoveries != plan[name]["recovery_episodes"]:
+                raise ValueError(f"{name} recovery source count differs from the requested plan")
+            info = load(dataset / "meta/info.json")
+            expected = dict(
+                seed=args.seed,
+                steps=args.steps,
+                batch_size=args.batch_size,
+                training_sources=exported,
+                training_dataset_fingerprint=fingerprint(dataset),
+                frames=info["total_frames"] if name == "all" else plan["frame_budget"],
             )
+
         checkpoint = destination / "checkpoint"
-        if not (checkpoint / "training.json").is_file():
-            cmd = [
-                args.act_python,
-                "-m",
-                "training.lerobot_dp_act.train",
-                "--dataset",
-                dataset,
-                "--output",
-                checkpoint,
-                "--steps",
-                args.steps,
-                "--batch-size",
-                args.batch_size,
-                "--seed",
-                args.seed,
-            ]
-            if name != "all":
-                cmd.extend(["--frame-budget", plan["frame_budget"]])
-            command(destination / "training.log", cmd)
-        write(
-            destination / "identity.json",
-            dict(
+        identity_path = destination / "identity.json"
+        with resume_output(checkpoint, "training.json") as complete:
+            if not complete:
+                if identity_path.exists():
+                    raise ValueError(f"{name} published checkpoint is incomplete")
+                cmd = [
+                    args.act_python,
+                    "-m",
+                    "training.lerobot_dp_act.train",
+                    "--dataset",
+                    dataset,
+                    "--output",
+                    checkpoint,
+                    "--steps",
+                    args.steps,
+                    "--batch-size",
+                    args.batch_size,
+                    "--seed",
+                    args.seed,
+                ]
+                if name != "all":
+                    cmd.extend(["--frame-budget", plan["frame_budget"]])
+                command(destination / "training.log", cmd)
+            meta = load(checkpoint / "training.json")
+            expected["weights_sha256"] = file_digest(checkpoint / "act.safetensors")
+            for key, value in expected.items():
+                if meta[key] != value:
+                    raise ValueError(
+                        f"{name} checkpoint differs from request or recorded bytes: {key}"
+                    )
+            identity = dict(
                 checkpoint=directory_digest(checkpoint),
-                recovery_episodes=plan[name]["recovery_episodes"],
-                training=load(checkpoint / "training.json"),
-            ),
-        )
+                recovery_episodes=recoveries,
+                training=meta,
+            )
+            if identity_path.exists() and load(identity_path) != identity:
+                raise ValueError(f"{name} checkpoint differs from its published identity")
+            write(identity_path, identity)
 
 
 def evaluate(args, split):
     frozen = load(args.stations)
-    socket = args.output / "policy.sock"
-    if socket.exists():
-        raise FileExistsError(f"policy socket is already in use: {socket}")
+    socket = args.output / f"policy-{uuid4().hex}.sock"
     summary = {}
     for name in CONDITIONS:
         dest = args.output / name
@@ -141,7 +208,7 @@ def evaluate(args, split):
                         "scripts/07_eval_sim.py",
                         "--matrix",
                         "--socket",
-                        "/outputs/policy.sock",
+                        f"/outputs/{socket.name}",
                         "--output",
                         f"/outputs/{name}/{split}",
                         "--split",
@@ -156,9 +223,9 @@ def evaluate(args, split):
                 )
         results = load(dest / split / "matrix.json")
         for row in results:
-            video = dest / split / row["station_id"] / str(row["reset_seed"]) / "rollout.mp4"
-            if not video.is_file() or video.stat().st_size == 0:
-                raise ValueError(f"missing evaluation video: {video}")
+            trial = dest / split / row["station_id"] / str(row["reset_seed"])
+            if read_trial(trial) != row:
+                raise ValueError(f"matrix differs from the measured rollout in {trial}")
         summary[name] = score(results, frozen, split, digest)
     write(args.output / (split + "-scores.json"), summary)
     return summary
@@ -168,6 +235,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("stations", "train-lists", "act-python", "output"):
         parser.add_argument("--" + key, type=lambda s: Path(s).resolve(), required=True)
+    parser.add_argument("--parent-source", action="append", type=lambda s: Path(s).resolve(),
+                        default=[], help="qualified demonstrations referenced only as provenance")
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch-size", type=int, default=24)
     parser.add_argument("--seed", type=int, default=8453)

@@ -18,9 +18,19 @@ STATE_DROPOUT=0 VIDEO_HISTORY=2 TRAIN_STEPS=10000 \
   bash training/groot_n17/sync_submit.sh "$DATASET" "$STATIONS" "$CANARY"
 ```
 
-同步脚本在执行任何 SSH 和 rsync 之前核验数据指纹、冻结站位和 ACT 每个站位的闭环记录。远端登录节点重新核对传输与金丝雀验收，再申请资源。若同一份清单已提交，重试会返回其现有作业号。远端 `submission.txt` 与本机 `generated/server_submissions/<清单摘要>/submission.json` 保存 Slurm job ID。手动从已同步的目录运行 `bash training/groot_n17/submit.sh` 可复用相同门控。数组任务在训练开始前重复核验。脚本默认使用已有的 `arx-gr00t-server` SSH 配置、`gpu` 分区和 2 张 GPU。训练预算包括全局 batch 8 和每次优化更新累积 8 个 microbatch。改变 `VIDEO_HISTORY=1` 或 `STATE_DROPOUT=0.2` 可以生成独立、带参数指纹的对照任务。
+同步脚本在执行任何 SSH 和 rsync 之前核验数据指纹、冻结站位和 ACT 每个站位的闭环记录。远端登录节点重新核对传输与金丝雀验收，再申请资源。若同一份清单已提交，重试会返回其现有作业号。远端 `submission.txt` 与本机 `generated/server_submissions/<清单摘要>/submission.json` 保存 Slurm job ID。手动从已同步的目录运行 `bash training/groot_n17/submit.sh` 可复用相同门控。数组任务在训练开始前重复核验。脚本默认使用已有的 `arx-gr00t-server` SSH 配置、`gpu` 分区和 2 张 GPU。训练预算包括全局 batch 8 和每次优化更新累积 8 个 microbatch。三组均保留一份滚动模型 checkpoint、最终模型和推理导出，使用 model-only 保存以控制磁盘占用；滚动 checkpoint 可用于回测，精确续训所需的优化器状态未保存。提交脚本按服务器现有基础权重文件大小预算空间。改变 `VIDEO_HISTORY=1` 或 `STATE_DROPOUT=0.2` 可以生成独立、带参数指纹的对照任务。
 
 训练器以 `--mix mix.json --base PATH --backbone PATH --mode {frozen_vlm,lora,full} --output DIR` 启动。添加 `--config-only` 时，`--output` 指向保存配置的 YAML 文件。训练工作目录需含 `nvidia/Cosmos-Reason2-2B` 指向离线 backbone 的链接；sbatch 会创建该链接。上游与训练器均通过 PYTHONPATH 或对应的可编辑安装进入同一训练环境。
+
+## 金丝雀通过后的扩充训练集
+
+先封存已经完成 ACT 评估的初始集，继续仅在预注册训练区采集。用 05 将原始集和新增示范重新导出为完整扩充集。05 在数据旁写出本机原始 HDF5 索引 `<导出目录>.sources.json`，包内保存独立 PhysX 回执和 Parquet、双相机视频摘要。
+
+```bash
+bash training/groot_n17/sync_submit.sh "$QUALIFIED" "$STATIONS" "$CANARY" --expanded-dataset "$EXPANDED"
+```
+
+初始集继续绑定原金丝雀指纹。扩充验收核对初始片段的原始轨迹、监督区间、标签、双视角和父源。新增样本须扩展到已登记的训练站位，且使用同一 30 Hz B 控制。每条新增源在本机从原始 HDF5 和独立回放轨迹重新审计，并通过唯一导出器复现两路视频。移动实验目录后，可通过 `--expanded-sources FILE` 指定摘要到新本机路径的索引。服务器复核初始门控和 `expansion.json` 绑定的扩充数据字节，GR00T 使用 `dataset/` 下的扩充数据。扩充资格复用已封存的 ACT 分站位报告。
 
 ## 独立仿真闭环
 
@@ -34,3 +44,5 @@ python scripts/07_eval_sim.py --socket "$SOCKET" --stations "$STATIONS" \
 ```
 
 每次实验按冻结站位清单和 reset seed 逐组运行并保留分子、分母与首次失败阶段。单个开发站位仅用于检查接线。
+
+固定基座闭环达到门槛后，使用同一个 checkpoint、站位、复位种子和条件 B，将 07 的输出目录换到独立位置并加入 `--embodiment b2arx`。每次浮动复位先检测四足支撑，记录原始 120 Hz 站稳和执行轨迹、安装座与固定基座目标的配准残差、足端滑移与首次失稳时刻。对浮动专家和独立回放使用 02 的 `--embodiment b2arx --manifest assets/workcells/floating/manifest.json`。

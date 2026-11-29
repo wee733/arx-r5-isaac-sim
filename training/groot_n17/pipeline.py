@@ -1,4 +1,5 @@
 """A distinct NVIDIA-registered pipeline adds PEFT to the language projections."""
+
 from dataclasses import dataclass
 from pathlib import Path
 import json
@@ -22,8 +23,13 @@ def configure_model(model, config):
     if mode != "full":
         model.backbone.requires_grad_(False)
     if mode == "lora":
-        adapter = LoraConfig(r=config.lora_rank, lora_alpha=config.lora_alpha,
-                             target_modules=["q_proj","k_proj","v_proj","o_proj"], bias="none", lora_dropout=0)
+        adapter = LoraConfig(
+            r=config.lora_rank,
+            lora_alpha=config.lora_alpha,
+            target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+            bias="none",
+            lora_dropout=0,
+        )
         inject_adapter_in_model(adapter, model.backbone.model.language_model)
     counts = {"backbone": 0, "adapter": 0, "action_head": 0}
     for name, param in model.named_parameters():
@@ -33,7 +39,9 @@ def configure_model(model, config):
         if bool(param.requires_grad) != expected:
             raise RuntimeError(f"inconsistent {mode} trainability for {name}")
         if expected:
-            counts["adapter" if is_adapter else "backbone" if backbone else "action_head"] += param.numel()
+            counts["adapter" if is_adapter else "backbone" if backbone else "action_head"] += (
+                param.numel()
+            )
     if counts["action_head"] <= 0 or (mode == "lora" and counts["adapter"] <= 0):
         raise RuntimeError(f"empty trainable group: {counts}")
     return counts
@@ -43,9 +51,13 @@ class DoorTrainingPipeline(Gr00tN1d7Pipeline):
     def setup(self):
         super().setup()
         counts = configure_model(self.model, self.model_config)
-        audit = {"mode": self.model_config.training_mode, "trainable_parameters": counts,
-                 "lora_rank": self.model_config.lora_rank, "lora_alpha": self.model_config.lora_alpha,
-                 "official_state_dropout_probability": self.model_config.state_dropout_prob}
+        audit = {
+            "mode": self.model_config.training_mode,
+            "trainable_parameters": counts,
+            "lora_rank": self.model_config.lora_rank,
+            "lora_alpha": self.model_config.lora_alpha,
+            "official_state_dropout_probability": self.model_config.state_dropout_prob,
+        }
         path = Path(self.save_cfg_dir) / "door_training.json"
         run_on_rank0(path.write_text, json.dumps(audit, indent=2), label="door_training.json")
 

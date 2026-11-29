@@ -1,4 +1,5 @@
 """Validate source-isolated LeRobot exports before constructing a training mixture."""
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -16,7 +17,11 @@ def load_mixture(manifest: Path):
     for entry in entries:
         path = (manifest.parent / entry["path"]).resolve(strict=True)
         weight = entry["weight"]
-        if entry["domain"] not in {"sim", "dagger", "real"} or not math.isfinite(weight) or weight <= 0:
+        if (
+            entry["domain"] not in {"sim", "dagger", "real"}
+            or not math.isfinite(weight)
+            or weight <= 0
+        ):
             raise ValueError(f"invalid domain or sampling weight for {path}")
         if path in roots:
             raise ValueError(f"repeated dataset: {path}")
@@ -24,14 +29,21 @@ def load_mixture(manifest: Path):
         info = json.loads((path / "meta/info.json").read_text())
         audit = json.loads((path / "meta/audit.json").read_text())
         clips = audit["episodes"]
-        if (info["codebase_version"] != "v2.1" or set(info["splits"]) != {"train"}
-                or audit["split"] != "training" or audit["clips"] != info["total_episodes"]
-                or audit["clips"] != len(clips) or not clips):
+        if (
+            info["codebase_version"] != "v2.1"
+            or set(info["splits"]) != {"train"}
+            or audit["split"] != "training"
+            or audit["clips"] != info["total_episodes"]
+            or audit["clips"] != len(clips)
+            or not clips
+        ):
             raise ValueError(f"training-only audited LeRobot v2.1 required: {path}")
         intervals = defaultdict(list)
         for clip in clips:
             start, stop = clip["source_interval"]
-            if not (type(start) is int and type(stop) is int and 0 <= start < stop <= clip["frames"]):
+            if not (
+                type(start) is int and type(stop) is int and 0 <= start < stop <= clip["frames"]
+            ):
                 raise ValueError(f"invalid source interval in {path}: {start}, {stop}")
             intervals[clip["source_sha256"]].append((start, stop))
         if len(intervals) != audit["accepted"] or sources.intersection(intervals):
@@ -44,7 +56,11 @@ def load_mixture(manifest: Path):
         modalities = json.loads((path / "meta/modality.json").read_text())
         signature = (info["fps"], info["features"], modalities)
         if mixtures and contract != signature:
-            raise ValueError(f"dataset observation, video, action or timing contract differs: {path}")
+            raise ValueError(
+                f"dataset observation, video, action or timing contract differs: {path}"
+            )
         contract = signature
-        mixtures.append({"dataset_paths": [str(path)], "embodiment_tag": "new_embodiment", "mix_ratio": weight})
+        mixtures.append(
+            {"dataset_paths": [str(path)], "embodiment_tag": "new_embodiment", "mix_ratio": weight}
+        )
     return mixtures

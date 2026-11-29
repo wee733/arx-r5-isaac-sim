@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 from math import hypot, sqrt
+from door_stack.contracts.outcome import validate_physics
 from door_stack.data.fingerprint import fingerprint
 
 
@@ -17,6 +18,14 @@ def wilson(success, total):
     return [max(0.0, mid - radius), min(1.0, mid + radius)]
 
 
+def validate_rollout(row):
+    if row["embodiment"] != "fixed":
+        raise ValueError("fixed-arm canary requires a fixed-base rollout")
+    if not row["video"]:
+        raise ValueError("missing policy rollout video")
+    validate_physics(row, 30)
+
+
 def score(rows, stations, split, checkpoint):
     sites = {s["source"]: s["offset"] for s in stations["stations"][split]}
     expected = {
@@ -25,7 +34,8 @@ def score(rows, stations, split, checkpoint):
     observed = set()
     per_site = {s: [0, 0] for s in sites}
     reasons = {}
-    stages = dict(grasp=0, unlock=0, gap=0, any_overspeed=0)
+    stages = dict(grasp=0, unlock=0, gap=0, open_above_29=0, any_overspeed=0,
+                  first_close_succeeded=0, missed_off_target=0, recovered_after_off_target_close=0)
     for r in rows:
         key = (r["station_id"], r["reset_seed"])
         if key in observed or key not in expected or r["station_offset"] != sites[key[0]]:
@@ -33,15 +43,7 @@ def score(rows, stations, split, checkpoint):
         observed.add(key)
         if r["split"] != split or r["checkpoint"] != checkpoint or r["condition"] != "B":
             raise ValueError("mismatched run, control contract or checkpoint")
-        if type(r["strict"]) is not bool or not r["video"] or not r["frames"]:
-            raise ValueError("incomplete closed-loop evidence")
-        if r["strict"] and (
-            r["first_failure"] is not None
-            or not r["physical"]["accepted"]
-            or r["peak_arm_rad_s"] > 1.0
-            or r["hold_s"] < 1.0
-        ):
-            raise ValueError("strict label disagrees with physics")
+        validate_rollout(r)
         for name, field in (
             ("grasp", "knob_grasp_frame"),
             ("unlock", "unlock_frame"),
@@ -49,6 +51,9 @@ def score(rows, stations, split, checkpoint):
         ):
             stages[name] += r["physical"][field] is not None
         stages["any_overspeed"] += r["seconds_above_limit"] > 0
+        stages["open_above_29"] += r["physical"]["final_door_angle_deg"] > 29.0
+        for metric in ("first_close_succeeded", "missed_off_target", "recovered_after_off_target_close"):
+            stages[metric] += r["grasp_attempts"][metric]
         bucket = per_site[key[0]]
         bucket[0] += r["strict"]
         bucket[1] += 1
@@ -70,6 +75,8 @@ def score(rows, stations, split, checkpoint):
 
 
 def check(dataset, stations_path, report_path):
+    from door_stack.data.expansion import inspect
+
     s = json.loads(stations_path.read_text())
     c = json.loads(report_path.read_text())
     if c["stations_sha256"] != hashlib.sha256(stations_path.read_bytes()).hexdigest():
@@ -91,14 +98,16 @@ def check(dataset, stations_path, report_path):
             or any(k not in allowed for k in e["parent_source_ids"])
         ):
             raise ValueError("unregistered geometry or source leakage in training export")
-    digest = fingerprint(dataset)
-    if c["all"]["training"]["training_dataset_fingerprint"] != digest:
+    inspect(dataset, s, c["stations_sha256"])
+    dataset_digest = fingerprint(dataset)
+    if c["all"]["training"]["training_dataset_fingerprint"] != dataset_digest:
         raise ValueError("full-data canary did not train on this dataset")
     matched = [c[key]["training"] for key in ("narrow", "continuous")]
     if matched[0]["training_dataset_fingerprint"] == matched[1]["training_dataset_fingerprint"]:
         raise ValueError("coverage controls used identical training packages")
     for key in (
         "backend",
+        "action_representation",
         "seed",
         "steps",
         "batch_size",
@@ -125,8 +134,8 @@ def check(dataset, stations_path, report_path):
         sources = meta["training_sources"]
         if len(sources) != meta["sources"]:
             raise ValueError("coverage comparison contains repeated sources")
-        for digest, site in sources.items():
-            if digest not in full or full[digest] != site:
+        for source_digest, site in sources.items():
+            if source_digest not in full or full[source_digest] != site:
                 raise ValueError("comparison uses a source outside the full training cohort")
             in_narrow = (
                 hypot(*site["station_offset"][:2]) <= s["config"]["narrow_training_radius_m"]
@@ -149,7 +158,7 @@ def check(dataset, stations_path, report_path):
             "continuous full-data ACT did not clear the development and sealed strict gates"
         )
     return dict(
-        dataset_sha256=digest,
+        dataset_sha256=dataset_digest,
         stations_sha256=c["stations_sha256"],
         scores=scores,
         gate_fraction=limit,
