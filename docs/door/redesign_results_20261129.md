@@ -28,6 +28,8 @@
 
 规划器随后在修订 `879131e` 从工作站读取地面与共享场馆根，并按 USD 碰撞属性枚举障碍。同名物体、名称带 `CameraExtra` 的邻居和具有真实碰撞的相机外壳均被保留。默认固定工位新旧各有相同的 63 个障碍，浮动配置的 105 个工位障碍、1 个地面与 24 个场馆障碍也逐路径吻合；两套 cuRobo 机器人 YAML 各自逐字节相同。宿主、交付镜像和专用训练环境按 ID 去重，合计 **195/195** 个测试通过。[障碍与规划模型原始对照](../../generated/redesign_20261129_172901/verification/semantic-planner-world/result.json) · [测试分母与执行环境](../../generated/redesign_20261129_172901/verification/semantic-planner-world/regression.json)
 
+加入带符号抓偏和 ACT 夹爪译码后，整合提交 `e3a47a2` 在宿主通过 253 项、跳过 8 项，正式交付镜像通过 255 项、跳过 6 项，专用 GR00T 环境通过另外 6 项。按测试 ID 去重 **261/261**。上一个提交因视频依赖 PyAV 在镜像收集测试时失败，其回执单独保留。修复将七维动作名称移到共享位姿契约。AutoData Fork 的 353 个引擎和 5 个插件测试沿用同一 Fork 与镜像的独立回执。[261 项的逐条 ID、JUnit 和命令](../../generated/redesign_20261129_172901/verification/integrated-regression-e3a47a2/README.md) · [上版镜像失败](../../generated/redesign_20261129_172901/verification/integrated-regression-1fb32dd/regression.json)
+
 ## 实机位置响应对照
 
 真实链路按 50 Hz 下发位置目标，1 kHz EMA 的 α 为 0.05，日志以 100 Hz 保存平滑后命令和关节位置。在 PhysX 各子步使用最近的已记录平滑命令。6 月 5 日 6 条 chirp 拟合每关节有效时延；6 月 11 日的 6 条 chirp、12 条 step 独立验证。表中是每关节三条验证轨迹 RMSE 的等权平均，单位 rad。[运行命令](../../generated/redesign_20261129_172901/sysid/run.sh) · [分文件指标与 24 条时序](../../generated/redesign_20261129_172901/sysid/replay/)
@@ -102,6 +104,16 @@
 在已经偏离的两个开发站，同样的逐分量实验得到不同结果。窄组 3,514 个有效预接触帧的夹爪命令均为 28 mm，实测最大 28.0004 mm。两个开发回合在控制帧 2 和 1 就超过该上界 0.25 mm，第 88 帧实测为 32.81、32.41 mm。固定两张图和其余 12 维观测，仅换回训练帧的夹爪实测值，第八步高度从 −12.64、−9.45 mm 变为 +1.59、+1.80 mm。第 136 帧同一替换使首步夹爪命令从 13.71、5.75 mm 变为 21.90、21.49 mm。交叉输入给出了模型响应；物理对照须将命令真的下发后再判定。[逐分量反事实、原始录像和代码](../../generated/redesign_20261129_172901/verification/development-input-interventions/report.md)
 
 40 条正式人为抓偏都从抓点上方 43.61–43.92 mm 开始纠偏，水平误差仅 0.13–0.22 mm。完全落在纠偏相位的 1,138 个八步窗口中，全部指令向下，实测位移也全部向下。训练区 0476 的独立接管有 157 个纯恢复窗口，起点低于目标超过 5 mm 的为 0 个。原采集入口拒绝反方向偏移；在真实 0315 文件副本中只翻转偏移声明并重新绑定 HDF5 摘要，旧数据审计仍然准入。修订 `ca6983a` 让两个方向均核对错抓命令、实测方向、纠偏标签和独立回放，复核通过原 160 条正常源与 40 条正向源，拒绝上述伪造样本。[逐窗口方向与有效分母](../../generated/redesign_20261129_172901/verification/recovery-design-audit/recovery-axes.md) · [旧问题复现与修复验证](../../generated/redesign_20261129_172901/verification/signed-recovery/result.json)
+
+### 开发结果与训练站物理诊断
+
+窄覆盖 ACT 的完整开发结果为 **0/60**，20 个站位各复位 3 次，60 次均在接近阶段超时。60 次都在抓点外闭爪，没有一次双指抓稳、解锁或超速。[逐站分子、分母和阶段](../../generated/redesign_20261129_172901/verification/development-diagnostics/narrow-complete.json) · [60 份正式录像与原始物理轨迹](../../generated/redesign_20261129_172901/canary/narrow/development/)
+
+原 200 条训练源的有效夹爪命令只有 0 和 28 mm，共 154,800 和 36,153 帧。单独的 ACT 译码对照保留原网络权重、连续的实际夹爪读数和前六维位姿预测，将第七维回归预测译为最近的已示范开度。三个候选各自绑定训练数据和检查点；这个处理没有增加训练更新。[三组夹爪标签、权重和候选身份](../../generated/redesign_20261129_172901/verification/gripper-decoder/verification.json)
+
+在实际参与窄组训练的 0414 站，以原 HDF5 的种子 9145 分别新建两个物理世界；两组以及源示范的首帧 13 维观测逐值相同。第 88 帧，原网络执行后的末端比抓点低 44.95 mm，双档执行低 3.39 mm，源专家低 1.29 mm。原网络在 1,800 帧内未抓住。双档执行于第 210 帧双指抓稳、第 557 帧开过 10°、第 996 帧开过 29°，最终门角 32.253°。**两组严格成功均为 0/1**。[逐帧对照与原命令](../../generated/redesign_20261129_172901/verification/paired-training-decoder/paired.json) · [连续输出录像](../../generated/redesign_20261129_172901/verification/paired-training-decoder/raw/trial/rollout.mp4) · [双档输出录像](../../generated/redesign_20261129_172901/verification/paired-training-decoder/discrete/trial/rollout.mp4)
+
+双档运行中，门首次开过 10° 时把手角 36.224°、锁舌行程 12.884 mm。首次同时满足 43.5° 和 15.4 mm 的严格解锁事件迟至第 1,149 帧。开缝前曾在 0.40 s 内出现把手从 35.06° 回弹到 29.40°，同期末端继续转动。第 1,287 帧的第二个物理子步，第六关节实测速率 1.000000596 rad/s，超限共 1/5,152 个子步（0.00833 s），触发停止。从首次开过 10° 至停止两指持续有力。相同训练站专家在第 340 帧达到严格解锁，第 532 帧开过 10°。[动作、门机构和实测臂速时序](../../generated/redesign_20261129_172901/verification/decoded-hold-diagnosis/report.md)
 
 已用真实通过审计的纠偏视频、状态和动作完成 ACT 单步更新及真实权重的 PolicyRPC 推理，输出 16×7 有限动作。这项检查只验证训练和推理接口。服务器实测可通过 SSH 访问，已核实 Slurm 23.11.4、rsync 与训练环境。训练提交脚本先校验数据和本机金丝雀回执，通过才执行同步与提交。[ACT 接口检查](../../generated/redesign_20261129_172901/verification/) · [服务器运行环境](../../generated/redesign_20261129_172901/training/server_runtime.json) · [Slurm 提交及训练后闭环回测](../../training/groot_n17/README.md) · [调度器状态读回](../../generated/redesign_20261129_172901/server/read-slurm.py)
 
