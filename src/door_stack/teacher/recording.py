@@ -95,7 +95,7 @@ class Trial:
             append(self.episode, "expert_recovery_action", expert if valid else np.full(8, np.nan, dtype=np.float32))
             append(self.episode, "phase_id", self.phase_names.index(phase))
             append(self.episode, "expert_label_valid", valid)
-            append(self.episode, "recovery_label_valid", phase == "recover_alignment")
+            append(self.episode, "recovery_label_valid", phase in ("recover_alignment", "loaded_unlock"))
 
         ticks, doors, fingers = [], [], []
 
@@ -106,7 +106,7 @@ class Trial:
             self.strict.observe_knob_tick(0, tick, doors[-1][0], fingers[-1])
             if tick % step.control.substeps:
                 self.strict.observe_safety([0], physical["arm_contacts"], physical["camera_clearance"])
-            if self.replay:
+            if self.replay or phase == "policy_prefix":
                 self.replay_substeps["tick"].append(tick)
                 self.replay_substeps["door_joint_pos"].append(doors[-1])
                 self.replay_substeps["finger_contacts"].append(physical["finger_contacts"][0].copy())
@@ -121,6 +121,7 @@ class Trial:
             append(group, "position_target_rad", [sample[2] for sample in samples])
         self.door = np.asarray(doors[-1])
         self.knob_contact_n = fingers[-1]
+        self.frame_finger_forces = np.asarray(fingers)
         if phase == "policy_approach":
             tool = mount @ _body_pose(self.env, "robot", "end_effector")[0]
             residual = float(np.linalg.norm(self.read_grasp_target()[:3, 3] - tool[:3, 3]))

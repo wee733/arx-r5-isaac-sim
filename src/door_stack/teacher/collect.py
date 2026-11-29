@@ -12,25 +12,29 @@ from door_stack.contracts.disturbance import displacement_m, recovery_displaceme
 from door_stack.contracts.pose_codec import decode, encode
 from door_stack.sim.fixed import build_fixed, FixedStep
 from .feedback_expert import FeedbackExpert, PHASES
+from .loaded_takeover import LOADED_PHASES, LoadedPrefix, LoadedTrial, run_loaded_takeover
 from .recording import Trial
 
 
 def export_actions(episode, path):
     """Persist the model-facing 7D float32 action sequence before independent replay."""
     with path.open("xb") as stream:
-        np.save(stream, encode(episode["executed_action"][:]), allow_pickle=False)
+        wire = episode["loaded/wire_action"][:] if "loaded" in episode else encode(episode["executed_action"][:])
+        np.save(stream, wire, allow_pickle=False)
 
 
-def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", substeps_only=False):
+def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodiment="fixed", substeps_only=False):
     floating = embodiment == "b2arx"
     environment_name = {"fixed": "DoorStack-Fixed-v0", "b2arx": "DoorStack-Floating-v0"}[embodiment]
+    loaded = loaded_prefix is not None
     if args.replay:
         source = h5py.File(args.replay, "r")
         episode = source["episode"]
+        loaded = "intervention_kind" in episode.attrs and episode.attrs["intervention_kind"] == "loaded_takeover"
         offset = episode.attrs["station_offset"]
         seed, condition = int(episode.attrs["reset_seed"]), episode.attrs["condition"]
         disturbance = displacement_m(episode.attrs["disturbance_m"])
-        needs_recovery = bool(disturbance) or "policy_approach" in json.loads(episode.attrs["phase_names"])
+        needs_recovery = loaded or bool(disturbance) or "policy_approach" in json.loads(episode.attrs["phase_names"])
         output = args.replay.parent
         receipt = output / "replay.json"
         if receipt.exists():
@@ -50,7 +54,7 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
             substeps_only = True
     else:
         output, seed, condition, disturbance = args.output, args.seed, args.condition, args.disturbance_m
-        needs_recovery = bool(disturbance) or policy is not None
+        needs_recovery = loaded or bool(disturbance) or policy is not None
         output.mkdir(parents=True, exist_ok=False)
         receipt = output / "result.json"
         if args.source_id == "diagnostic_origin":
@@ -64,6 +68,10 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
         for key in ("obs_pre", "post_physics"):
             episode.create_group(key)
         phases = PHASES if policy is None else (*PHASES, "policy_approach")
+        if loaded:
+            phases = (*PHASES, *LOADED_PHASES)
+            episode.attrs["intervention_kind"] = "loaded_takeover"
+            loaded_prefix.bind(episode)
         episode.attrs.update(source_id=args.source_id, split=split, station_offset=offset, reset_seed=seed,
                              condition=condition, phase_names=json.dumps(phases), disturbance_m=disturbance,
                              env_name=environment_name, station_offset_units="m,m,deg",
@@ -97,14 +105,18 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
         else:
             env = build_fixed(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only)
             session = FixedStep(env, control)
-        trial = Trial(env, session, episode, not args.physics_only, replay=bool(args.replay), floating=floating)
+        recorder = LoadedTrial if loaded else Trial
+        trial = recorder(env, session, episode, not args.physics_only, replay=bool(args.replay), floating=floating)
         teacher = FeedbackExpert(env, session, Path(__file__).resolve().parents[3], trial, floating=floating)
         if trial.rgb and not trial.replay:
             trial.prepare_rgb()
         if args.replay:
             phase_names = json.loads(episode.attrs["phase_names"])
             for i, (action, phase) in enumerate(zip(actions, episode["phase_id"], strict=True)):
-                trial.step(action, None, phase_names[phase])
+                if loaded:
+                    trial.send(exported[i], phase_names[phase])
+                else:
+                    trial.step(action, None, phase_names[phase])
             trace = dict(input_action=trial.input, arm_velocity=trial.velocities, door_joint_pos=trial.joints)
             if trial.policy_trace:
                 trace["policy_post_error_grip_min_knob_force"] = np.asarray(trial.policy_trace)
@@ -112,7 +124,9 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
                 np.savez_compressed(output / "replay.npz", **trace)
         else:
             episode.attrs["fps"] = control.policy_hz
-            if policy is None:
+            if loaded:
+                run_loaded_takeover(teacher, loaded_prefix)
+            elif policy is None:
                 teacher.run(disturbance, pregrasp=pregrasp_provider(env) if pregrasp_provider else None)
             else:
                 from .sim_dagger import run_policy_takeover
@@ -170,24 +184,46 @@ def main(*, recovery=False):
     parser.add_argument("--qualified-source", type=Path, help="independently replayed parent training episode")
     parser.add_argument("--control-gate", type=Path, help="controller and recovery qualification for the parent")
     parser.add_argument("--stations", type=Path)
-    parser.add_argument("--source-id", default="diagnostic_origin")
-    parser.add_argument("--condition", choices=list("ABC"), default="A")
-    parser.add_argument("--seed", type=int, default=101)
+    parser.add_argument("--source-id")
+    parser.add_argument("--condition", choices=list("ABC"))
+    parser.add_argument("--seed", type=int)
     parser.add_argument("--physics-only", action="store_true", help="diagnostic, omit image observations")
-    policy = None
+    policy = loaded_prefix = None
     intervention = parser.add_mutually_exclusive_group()
     intervention.add_argument("--disturbance-m", type=recovery_displacement_m if recovery else displacement_m,
                               help="signed displacement along arm-mount Z, in metres")
     if recovery:
         intervention.add_argument("--policy-socket", type=Path, help="learned approach and measured takeover")
+        intervention.add_argument("--loaded-prefix", type=Path, help="qualified recorded policy-prefix attempt directory")
+        parser.add_argument("--policy-origin", type=Path, help="original RGB training-policy trial directory")
         parser.add_argument("--checkpoint-id")
         parser.add_argument("--rpc-timeout", type=float, default=30.)
     args = parser.parse_args()
+    if not (recovery and args.loaded_prefix is not None):
+        args.source_id = args.source_id if args.source_id is not None else "diagnostic_origin"
+        args.seed = args.seed if args.seed is not None else 101
+        args.condition = args.condition if args.condition is not None else "A"
     if (args.replay or args.batch_plan) and args.disturbance_m is not None:
         parser.error("replay and batch displacements must come from their source recording or plan")
     if args.batch_plan and args.embodiment != "fixed":
         parser.error("the frozen training campaign uses the fixed workcell")
-    if recovery and args.policy_socket is not None:
+    if recovery and ((args.loaded_prefix is None) != (args.policy_origin is None)):
+        parser.error("--loaded-prefix and --policy-origin must be supplied together")
+    if recovery and args.loaded_prefix is not None:
+        if (not args.output or args.physics_only or args.stations is None or args.embodiment != "fixed"
+                or args.checkpoint_id is not None):
+            parser.error("recorded loaded takeover requires an RGB fixed training station and bound policy origin")
+        loaded_prefix = LoadedPrefix.load(args.loaded_prefix, args.policy_origin, args.stations)
+        identity = tuple(loaded_prefix.inputs[k] for k in ("station", "seed", "condition"))
+        if any(arg is not None and arg != expected for arg, expected in
+               zip((args.source_id, args.seed, args.condition), identity, strict=True)):
+            parser.error("requested station, reset seed or controller differs from the recorded policy source")
+        args.source_id, args.seed, args.condition = identity
+        control = Control.load(args.contract, args.condition)
+        if control.policy_hz != loaded_prefix.inputs["control_hz"] or control.physics_hz != loaded_prefix.inputs["physics_hz"]:
+            parser.error("loaded takeover control rate differs from its qualified source")
+        args.disturbance_m = 0.
+    elif recovery and args.policy_socket is not None:
         if (not args.output or args.physics_only or args.condition != "B" or args.stations is None
                 or args.source_id == "diagnostic_origin" or not args.checkpoint_id or not np.isfinite(args.rpc_timeout)
                 or args.rpc_timeout <= 0):
@@ -198,7 +234,7 @@ def main(*, recovery=False):
         with h5py.File(args.replay) as f:
             ep = f["episode"]
             disturbance = displacement_m(ep.attrs["disturbance_m"])
-            if recovery and not ("intervention_kind" in ep.attrs and ep.attrs["intervention_kind"] == "policy_takeover"):
+            if recovery and not ("intervention_kind" in ep.attrs and ep.attrs["intervention_kind"] in ("policy_takeover", "loaded_takeover")):
                 recovery_displacement_m(disturbance)
     elif args.batch_plan:
         from .batch import read_plan
@@ -215,7 +251,7 @@ def main(*, recovery=False):
             print(f"BATCH_COMPLETE {args.batch_phase} {args.batch_plan.name}", flush=True)
             code = 0
         else:
-            code = 0 if run(args, policy=policy, embodiment=args.embodiment) else 2
+            code = 0 if run(args, policy=policy, loaded_prefix=loaded_prefix, embodiment=args.embodiment) else 2
     except Exception:
         traceback.print_exc()
         raise

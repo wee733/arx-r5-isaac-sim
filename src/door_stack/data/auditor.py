@@ -177,36 +177,51 @@ def columns(episode, stations, replay, replay_trace):
     phases = episode["phase_id"][:]
     if np.any((phases < 0) | (phases >= len(names))) or phases.shape != (count,):
         raise ValueError("invalid feedback phase timeline")
-    if np.any(labels & (phases == names.index("grasp_offset"))) or not np.array_equal(
-        recovery, phases == names.index("recover_alignment")
-    ):
-        raise ValueError("supervision mask disagrees with the executed recovery phases")
-    policy_rows = (
-        np.flatnonzero(phases == names.index("policy_approach"))
-        if "policy_approach" in names
-        else np.array([], dtype=int)
-    )
-    is_takeover = (
+    loaded = (
         "intervention_kind" in episode.attrs
-        and episode.attrs["intervention_kind"] == "policy_takeover"
+        and episode.attrs["intervention_kind"] == "loaded_takeover"
     )
-    if bool(len(policy_rows)) != is_takeover:
-        raise ValueError("misclassified live policy intervention")
-    distance = verify_injected_grasp(episode, names, phases)
-    if is_takeover:
-        from .takeover import verify
-
-        verify(episode, policy_rows, labels, original, replay, replay_trace, fps)
-    if is_takeover or distance != 0:
-        verify_recovery_alignment(episode, recovery, original, replay)
-    elif original["recovery_passed"] is not False or replay["recovery_passed"] is not False:
-        raise ValueError("normal episode has a mismatched recovery receipt")
-    action = np.full((count, 7), np.nan, dtype=np.float32)
-    action[labels] = encode(expert[labels])
-    executed = encode(actual)
+    if loaded != ("policy_prefix" in names or "loaded" in episode):
+        raise ValueError("misclassified recorded policy prefix")
     if wire.dtype != np.float32:
         raise ValueError("wire actions require float32")
-    np.testing.assert_array_equal(wire, executed)
+    action = np.full((count, 7), np.nan, dtype=np.float32)
+    if loaded:
+        from .loaded_takeover import verify
+
+        provenance = verify(
+            episode, wire, names, phases, labels, recovery, original, replay, replay_trace
+        )
+        executed = wire
+        action[labels] = wire[labels]
+    else:
+        if np.any(labels & (phases == names.index("grasp_offset"))) or not np.array_equal(
+            recovery, phases == names.index("recover_alignment")
+        ):
+            raise ValueError("supervision mask disagrees with the executed recovery phases")
+        policy_rows = (
+            np.flatnonzero(phases == names.index("policy_approach"))
+            if "policy_approach" in names
+            else np.array([], dtype=int)
+        )
+        is_takeover = (
+            "intervention_kind" in episode.attrs
+            and episode.attrs["intervention_kind"] == "policy_takeover"
+        )
+        if bool(len(policy_rows)) != is_takeover:
+            raise ValueError("misclassified live policy intervention")
+        distance = verify_injected_grasp(episode, names, phases)
+        if is_takeover:
+            from .takeover import verify
+
+            verify(episode, policy_rows, labels, original, replay, replay_trace, fps)
+        if is_takeover or distance != 0:
+            verify_recovery_alignment(episode, recovery, original, replay)
+        elif original["recovery_passed"] is not False or replay["recovery_passed"] is not False:
+            raise ValueError("normal episode has a mismatched recovery receipt")
+        action[labels] = encode(expert[labels])
+        executed = encode(actual)
+        np.testing.assert_array_equal(wire, executed)
     if np.any(np.abs(action[:, 6] - 0.022) > 0.022001) or np.any(
         np.abs(executed[:, 6] - 0.022) > 0.022001
     ):
@@ -291,6 +306,8 @@ def columns(episode, stations, replay, replay_trace):
         recovery_frames=int(np.sum(episode["recovery_label_valid"][:])),
         peak_arm_speed=float(abs(vel).max()),
     )
+    if loaded:
+        result["loaded_takeover"] = provenance
     verify_camera_clock(
         episode["obs_pre/wrist_frame_id"][:], episode["obs_pre/ego_frame_id"][:], count
     )

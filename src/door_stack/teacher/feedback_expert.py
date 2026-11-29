@@ -178,6 +178,9 @@ class FeedbackExpert:
                 break
         else:
             raise EpisodeRejected("loaded twist failed to retract latch")
+        self.pull_and_hold(command)
+
+    def pull_and_hold(self, command, *, pull_phase="pull", hold_phase="hold", use_sent_pose=False):
         for _ in range(20):
             angle = np.degrees(self.record.door[0])
             delta = min(3., 32. - angle)
@@ -188,8 +191,8 @@ class FeedbackExpert:
             target = command.copy()
             target[:3, 3] = center + rot @ (command[:3, 3] - center)
             target[:3, :3] = rot @ command[:3, :3]
-            self.move(target, 0., "pull", 1.8, start=command)
-            command = target
+            self.move(target, 0., pull_phase, 1.8, start=command)
+            command = self.record.command_pose() if use_sent_pose else target
             if min(self.record.knob_contact_n) < 3. or np.degrees(self.record.door[0]) < angle + .1:
                 raise EpisodeRejected("lost knob contact or hinge did not advance under load")
-        self.hold(command, 0., "hold", self.session.control.hold_steps / self.hz)
+        self.hold(command, 0., hold_phase, self.session.control.hold_steps / self.hz)
