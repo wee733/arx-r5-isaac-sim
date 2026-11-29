@@ -1,14 +1,17 @@
 {
-  "schema": "arx-autodata-assets-v1",
+  "schema": "door-workcell/v2",
   "embodiment": "b2arx",
   "paired_standing_reset": {
-    "measured_horizontal_settling_shift_m": [-0.030298699920930403, 0.0002937660543809129],
+    "measured_horizontal_settling_shift_m": [
+      -0.030298699920930403,
+      0.0002937660543809129
+    ],
     "frame": "requested_arm_mount",
-    "reference": "fixed_train_0486, reset 587, 120 Hz PhysX, after 4 seconds of free standing"
+    "reference": "fixed_train_0486, reset 587, 120 Hz PhysX, after 4 seconds of free standing",
+    "reference_workcell": "workcells/fixed/manifest.json"
   },
   "camera": {
     "mount_source_prim": "/R5a/link6/TeachingWristCamera",
-    "mount_link": "link6",
     "mount_convention": "opengl",
     "mount_transform": [
       [
@@ -36,7 +39,6 @@
         1.0
       ]
     ],
-    "prim_path": "{ENV_REGEX_NS}/WristCamera",
     "width": 640,
     "height": 480,
     "attributes": {
@@ -52,7 +54,9 @@
       "focusDistance": 0.0
     },
     "update_period_s": 0.0,
-    "use_tiled_camera": false
+    "use_tiled_camera": false,
+    "parent_frame": "end_effector",
+    "instance_name": "WristCamera"
   },
   "overview_camera": {
     "prim_path": "{ENV_REGEX_NS}/OverviewCamera",
@@ -167,7 +171,9 @@
           1,
           1
         ]
-      }
+      },
+      "instance_path": "{ENV_REGEX_NS}/R5a",
+      "spec_path": "b2arx_robot/asset_spec.yaml"
     },
     "door": {
       "initial_pose": {
@@ -187,7 +193,9 @@
           1.0,
           1.0
         ]
-      }
+      },
+      "instance_path": "{ENV_REGEX_NS}/Door",
+      "spec_path": "door/asset_spec.yaml"
     },
     "workcell": {
       "usd_path": "workcell.usda",
@@ -208,7 +216,8 @@
           1.0,
           1.0
         ]
-      }
+      },
+      "instance_path": "{ENV_REGEX_NS}/Workcell"
     },
     "ground": {
       "usd_path": "ground.usda",
@@ -229,7 +238,32 @@
           5.0,
           0.10000000149011612
         ]
-      }
+      },
+      "instance_path": "/World/ground",
+      "collision_prim": "geometry"
     }
-  }
+  },
+  "asset_catalog_root": "../..",
+  "ego_camera": {
+    "parent_frame": "chassis",
+    "instance_name": "EgoCamera",
+    "mount": {
+      "position_base_m": [
+        0.42,
+        0,
+        0.14
+      ],
+      "yaw_deg": -60.0,
+      "pitch_up_deg": 30.0,
+      "horizontal_fov_deg": 110.0
+    }
+  },
+  "initial_arm_state_rad": [
+    -7.822022212167212e-07,
+    1.0002118349075317,
+    1.49851655960083,
+    -0.0019079649355262518,
+    -4.5365965206656256e-07,
+    -1.1146544238727074e-06
+  ]
 }

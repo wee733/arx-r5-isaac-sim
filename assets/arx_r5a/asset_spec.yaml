@@ -11,11 +11,14 @@ semantics:
     end_effector: link6
     wrist_camera: link6/TeachingWristCamera
   contact_groups:
+    arm_chain: [link1, link2, link3, link4, link5, link6]
+    arm_contact_extra: []
     grasp_bodies: [link7, link8]
   joints:
     arm: [joints/joint1, joints/joint2, joints/joint3, joints/joint4, joints/joint5, joints/joint6]
-    active_finger: joints/joint7
-    mimic_finger: joints/joint8
+    fingers: [joints/joint7, joints/joint8]
+  passive_joints: [joints/joint8]
+  planning_files: {urdf: urdf/r5a_cumotion.urdf, xrdf: xrdf/r5a.xrdf}
   articulation_root: root_joint
   fixed_base: true
 tunables:

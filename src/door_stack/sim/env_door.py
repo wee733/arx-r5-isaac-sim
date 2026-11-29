@@ -15,6 +15,7 @@ import math
 from pathlib import Path
 
 from .workcell_manifest import load_asset_manifest
+from .asset_loader import sensor_group_path, sensor_mount_path
 from .physics import CFG_FIELDS, SOURCE_CPU_SCENE, configure_physics_profile
 
 ENV_NAME = 'Arx-Door-KnobHoldOpen-v0'
@@ -23,8 +24,6 @@ ACTION_MODES = ('ik_abs', 'joint_pos')
 # then the mirrored gripper command. configs/autodata/embodiments/arx_r5a.yaml mirrors it.
 IK_ABS_ACTION_DIM = 8
 JOINT_POS_ACTION_DIM = 7
-DEFAULT_ARM_STATE = (-7.822022212167212e-7, 1.0002118349075317, 1.49851655960083,
-                     -0.0019079649355262518, -4.5365965206656256e-7, -1.1146544238727074e-6)
 
 
 def reset_domain(env, env_ids) -> None:
@@ -88,7 +87,15 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
     if physics not in ('source_cpu', 'lab_default'):
         raise ValueError(f'unknown physics profile: {physics}')
     manifest = load_asset_manifest(asset_manifest)
-    initial_arm = manifest.get('initial_arm_state_rad', DEFAULT_ARM_STATE)
+    bindings = manifest["bindings"]
+    robot, door = bindings["robot"], bindings["door"]
+    arm_joints, fingers = robot["joints"]["arm"], robot["joints"]["fingers"]
+    robot_path, door_path = robot["instance_path"], door["instance_path"]
+    arm_contact_path = sensor_group_path(robot, 'arm_bodies')
+    grasp_paths = robot["semantics"]["contact_groups"]["grasp_bodies"]
+    contact_filters = [door_path + "/" + door["semantics"]["contact_groups"][group][0]
+                       for group in ("panel_bodies", "grasp_bodies")]
+    initial_arm = manifest['initial_arm_state_rad']
     if len(initial_arm) != 6 or not all(math.isfinite(float(value)) for value in initial_arm):
         raise ValueError('initial_arm_state_rad must contain six finite joint angles')
     for asset in ('robot', 'door', 'workcell'):
@@ -135,23 +142,22 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
             clipping_range=tuple(attrs['clippingRange']), focus_distance=attrs['focusDistance'])
 
     robot_cfg = ArticulationCfg(
-        prim_path='{ENV_REGEX_NS}/R5a', spawn=spawn('robot', contact=True),
+        prim_path=robot_path, spawn=spawn('robot', contact=True),
         init_state=init_state('robot', ArticulationCfg,
-            joint_pos={**{f'joint{i + 1}': value for i, value in enumerate(initial_arm)},
-                       'joint7': 0.028, 'joint8': 0.028}, joint_vel={'.*': 0.0}),
+            joint_pos={**dict(zip(arm_joints, initial_arm, strict=True)), **dict.fromkeys(fingers, 0.028)}, joint_vel={'.*': 0.0}),
         actuators={
-            'arm': ImplicitActuatorCfg(joint_names_expr=['joint[1-6]'], effort_limit_sim=100.0,
+            'arm': ImplicitActuatorCfg(joint_names_expr=arm_joints, effort_limit_sim=100.0,
                                       stiffness=None, damping=None),
             # USD preserves the joint7 drive and joint8 passive zero gains.
-            'gripper': ImplicitActuatorCfg(joint_names_expr=['joint[78]'], effort_limit_sim=60.0,
+            'gripper': ImplicitActuatorCfg(joint_names_expr=fingers, effort_limit_sim=60.0,
                                           stiffness=None, damping=None),
         })
     door_cfg = ArticulationCfg(
-        prim_path='{ENV_REGEX_NS}/Door', spawn=spawn('door', contact=True),
+        prim_path=door_path, spawn=spawn('door', contact=True),
         init_state=init_state('door', ArticulationCfg,
-            joint_pos={'hinge_joint': 0.0, 'handle_joint': 0.0, 'latch_joint': 0.0},
+            joint_pos=dict.fromkeys(door['joints'].values(), 0.0),
             joint_vel={'.*': 0.0}), actuators={})
-    background_cfg = AssetBaseCfg(prim_path='{ENV_REGEX_NS}/Workcell', spawn=spawn('workcell'),
+    background_cfg = AssetBaseCfg(prim_path=manifest['assets']['workcell']['instance_path'], spawn=spawn('workcell'),
                                   init_state=init_state('workcell', AssetBaseCfg))
 
     @configclass
@@ -166,19 +172,19 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         # coverage for larger grids. A -1 collision group is global in Lab.
         coverage = max(1, math.ceil(math.sqrt(num_envs)))
         workcell_config.ground = AssetBaseCfg(
-            prim_path='/World/ground', spawn=spawn('ground', scale_multiplier=coverage),
+            prim_path=manifest['assets']['ground']['instance_path'], spawn=spawn('ground', scale_multiplier=coverage),
             init_state=init_state('ground', AssetBaseCfg), collision_group=-1)
 
     @configclass
     class RobotSceneCfg:
         robot = robot_cfg
         left_panel_contact = ContactSensorCfg(
-            prim_path='{ENV_REGEX_NS}/R5a/link7', update_period=0.0, history_length=1,
-            filter_prim_paths_expr=['{ENV_REGEX_NS}/Door/door_panel', '{ENV_REGEX_NS}/Door/door_handle'])
+            prim_path=robot_path + '/' + grasp_paths[0], update_period=0.0, history_length=1,
+            filter_prim_paths_expr=contact_filters)
         right_panel_contact = ContactSensorCfg(
-            prim_path='{ENV_REGEX_NS}/R5a/link8', update_period=0.0, history_length=1,
-            filter_prim_paths_expr=['{ENV_REGEX_NS}/Door/door_panel', '{ENV_REGEX_NS}/Door/door_handle'])
-        arm_contacts = ContactSensorCfg(prim_path='{ENV_REGEX_NS}/R5a/link[1-6]',
+            prim_path=robot_path + '/' + grasp_paths[1], update_period=0.0, history_length=1,
+            filter_prim_paths_expr=contact_filters)
+        arm_contacts = ContactSensorCfg(prim_path=arm_contact_path,
                                         update_period=0.0, history_length=1)
 
     wrist = manifest['camera']
@@ -187,7 +193,7 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
     @configclass
     class CameraRig(ArenaCameraCfg):
         wrist_camera = CameraCfg(
-            prim_path=wrist['prim_path'], width=wrist['width'], height=wrist['height'],
+            prim_path=sensor_mount_path(wrist, robot), width=wrist['width'], height=wrist['height'],
             data_types=['rgb'], update_period=0.0, update_latest_camera_pose=True,
             spawn=pinhole(wrist['attributes']))
         overview_camera = None if overview is None else CameraCfg(
@@ -200,17 +206,19 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
 
     camera_rig = CameraRig()
     from .ego_camera import ego_camera_cfg, ego_mount
-    base = manifest['assets']['robot']['initial_pose']
-    camera_rig.ego_camera = ego_camera_cfg(
-        base, {**ego_mount(ego_camera), 'prim_path': '{ENV_REGEX_NS}/EgoCamera'})
+    ego = manifest['ego_camera']
+    base = (manifest['assets']['robot']['initial_pose'] if ego['parent_frame'] == 'environment'
+            else {'position': [0, 0, 0], 'quaternion_xyzw': [0, 0, 0, 1]})
+    mount = ego['mount'] if ego_camera is None else {**ego['mount'], **ego_camera}
+    camera_rig.ego_camera = ego_camera_cfg(base, {**ego_mount(mount), 'prim_path': sensor_mount_path(ego, robot)})
 
-    gripper = mdp.MirroredGripperActionCfg(asset_name='robot')
+    gripper = mdp.MirroredGripperActionCfg(asset_name='robot', joint_names=tuple(fingers))
     if action == 'ik_abs':
         @configclass
         class ActionsCfg:
             arm_action = DifferentialInverseKinematicsActionCfg(
-                asset_name='robot', joint_names=[f'joint{i}' for i in range(1, 7)],
-                body_name='link6', scale=1.0,
+                asset_name='robot', joint_names=arm_joints,
+                body_name=robot['bodies']['end_effector'], scale=1.0,
                 controller=DifferentialIKControllerCfg(command_type='pose', use_relative_mode=False,
                                                        ik_method='dls'))
             gripper_action = gripper
@@ -218,7 +226,7 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         @configclass
         class ActionsCfg:
             arm_action = JointPositionActionCfg(asset_name='robot',
-                joint_names=[f'joint{i}' for i in range(1, 7)], scale=1.0,
+                joint_names=arm_joints, scale=1.0,
                 use_default_offset=False, preserve_order=True)
             gripper_action = gripper
 
@@ -257,7 +265,7 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         subtask_terms = SubtaskTermsCfg()
         diagnostics = DiagnosticsCfg()
 
-    from .recorders import ARM_STATE_NAMES, initialize_recording
+    from .recorders import initialize_recording
 
     @configclass
     class ResetEventsCfg:
@@ -303,8 +311,7 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         cfg.sim.render_interval = cfg.decimation
         cfg.scene.replicate_physics = False
         cfg.scene.filter_collisions = True
-        cfg.robot_body_names = {'base_link': 'base_link', 'link6': 'link6'}
-        cfg.arm_state_names = list(ARM_STATE_NAMES)
+        cfg.asset_bindings = bindings
         cfg.arx_wrist_mount = wrist['mount_transform']
         cfg.arx_asset_manifest = manifest
         cfg.behavior_family = 'knob_hold_open'

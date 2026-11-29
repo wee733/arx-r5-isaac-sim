@@ -16,6 +16,7 @@ semantics:
     grasp_bodies: [door_handle]
     panel_bodies: [door_panel]
     frame_bodies: [root]
+  panel_box: {center_m: [0.3795, 0.0228, 0.915], half_size_m: [0.3625, 0.019, 0.395]}
   mechanism_constraints:
     handle_limit_attr: /Door/handle_joint.physics:upperLimit
     latch_limit_attr: /Door/latch_joint.physics:upperLimit
