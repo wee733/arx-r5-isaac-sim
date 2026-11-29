@@ -21,7 +21,7 @@ def export_actions(episode, path):
         np.save(stream, encode(episode["executed_action"][:]), allow_pickle=False)
 
 
-def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed"):
+def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", substeps_only=False):
     floating = embodiment == "b2arx"
     environment_name = {"fixed": "DoorStack-Fixed-v0", "b2arx": "DoorStack-Floating-v0"}[embodiment]
     if args.replay:
@@ -93,7 +93,8 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed"):
             trace = dict(input_action=trial.input, arm_velocity=trial.velocities, door_joint_pos=trial.joints)
             if trial.policy_trace:
                 trace["policy_post_error_grip_min_knob_force"] = np.asarray(trial.policy_trace)
-            np.savez_compressed(output / "replay.npz", **trace)
+            if not substeps_only:
+                np.savez_compressed(output / "replay.npz", **trace)
         else:
             episode.attrs["fps"] = control.policy_hz
             if policy is None:
@@ -107,6 +108,13 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed"):
             recorded_success = bool(episode.attrs["strict"])
             if not recorded_success or len(trial.input) != len(actions):
                 result["passed"] = False
+            from door_stack.contracts.replay_substeps import write_sidecar
+            data = {key: np.asarray(values) for key, values in trial.replay_substeps.items()}
+            data.update(wire_action=exported, input_action=np.asarray(trial.input),
+                        arm_velocity=np.concatenate(trial.velocities))
+            detail = write_sidecar(output, data, int(episode.attrs["fps"]), result["source_hdf5_sha256"],
+                                   result["exported_action_sha256"], result)
+            result["passed"] = detail["passed"]
         return result["passed"]
     except Exception as e:
         result["failure_type"] = type(e).__name__
@@ -125,7 +133,8 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed"):
             if result["passed"]:
                 export_actions(episode, output / "wire_actions.npy")
         source.close()
-        receipt.write_text(json.dumps(result, allow_nan=False, indent=2) + "\n")
+        if not substeps_only:
+            receipt.write_text(json.dumps(result, allow_nan=False, indent=2) + "\n")
         if env is not None:
             env.close()
 

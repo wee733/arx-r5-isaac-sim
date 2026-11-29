@@ -1,4 +1,5 @@
 """Per-step physics, pre-action images and expert labels for one arm trial."""
+from collections import defaultdict
 import io
 import json
 
@@ -43,6 +44,7 @@ class Trial:
         self.strict = acceptance_state(env)
         self.events, self.phases, self.input, self.joints, self.velocities = {}, [], [], [], []
         self.recovery_rows = []
+        self.replay_substeps = defaultdict(list)
         self.phase_names = json.loads(episode.attrs["phase_names"])
         self.policy_trace = []
         self.first_failure = None
@@ -101,6 +103,15 @@ class Trial:
             ticks.append(tick)
             doors.append(physical["door_joint_pos"][0].copy())
             fingers.append(np.linalg.norm(physical["finger_contacts"][0, :, 0], axis=-1))
+            self.strict.observe_knob_tick(0, tick, doors[-1][0], fingers[-1])
+            if tick % step.control.substeps:
+                self.strict.observe_safety([0], physical["arm_contacts"], physical["camera_clearance"])
+            if self.replay:
+                self.replay_substeps["tick"].append(tick)
+                self.replay_substeps["door_joint_pos"].append(doors[-1])
+                self.replay_substeps["finger_contacts"].append(physical["finger_contacts"][0].copy())
+                self.replay_substeps["arm_contacts"].append(physical["arm_contacts"][0].copy())
+                self.replay_substeps["camera_clearance"].append(float(physical["camera_clearance"].reshape(-1)[0]))
 
         samples, post = step.execute(executed, substep_observer=observe)
         if not self.replay and "policy" in self.episode:
