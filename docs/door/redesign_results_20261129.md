@@ -111,6 +111,8 @@
 
 窄覆盖 ACT 的完整开发结果为 **0/60**，20 个站位各复位 3 次，60 次均在接近阶段超时。60 次都在抓点外闭爪，没有一次双指抓稳、解锁或超速。[逐站分子、分母和阶段](../../generated/redesign_20261129_172901/verification/development-diagnostics/narrow-complete.json) · [60 份正式录像与原始物理轨迹](../../generated/redesign_20261129_172901/canary/narrow/development/)
 
+等量连续覆盖组也完成了 **0/60**，60 次均在接近阶段超时。两组的 120 份录像和物理回执组成 60 对实测复位，同一站的三个种子产生了相同的物理序列。按 20 个不同站位等权，连续覆盖把首次闭爪时的三维残差从 81.5 降到 69.1 mm，17/20 站改善。工具低于目标的高度差从 66.8 降到 41.4 mm，20/20 站改善；水平误差从 44.7 增至 53.2 mm，只有 4/20 站改善。两组双指抓稳、解锁、严格成功、超速均为 0/60。全程最近距离均值从 76.6 降至 68.3 mm。[逐站配对表及代表录像](../../generated/redesign_20261129_172901/verification/matched-coverage-readout/report.md) · [逐种子原始数值](../../generated/redesign_20261129_172901/verification/matched-coverage-readout/seed-pairs.csv)
+
 原 200 条训练源的有效夹爪命令只有 0 和 28 mm，共 154,800 和 36,153 帧。单独的 ACT 译码对照保留原网络权重、连续的实际夹爪读数和前六维位姿预测，将第七维回归预测译为最近的已示范开度。三个候选各自绑定训练数据和检查点；这个处理没有增加训练更新。[三组夹爪标签、权重和候选身份](../../generated/redesign_20261129_172901/verification/gripper-decoder/verification.json)
 
 在实际参与窄组训练的 0414 站，以原 HDF5 的种子 9145 分别新建两个物理世界；两组以及源示范的首帧 13 维观测逐值相同。第 88 帧，原网络执行后的末端比抓点低 44.95 mm，双档执行低 3.39 mm，源专家低 1.29 mm。原网络在 1,800 帧内未抓住。双档执行于第 210 帧双指抓稳、第 557 帧开过 10°、第 996 帧开过 29°，最终门角 32.253°。**两组严格成功均为 0/1**。[逐帧对照与原命令](../../generated/redesign_20261129_172901/verification/paired-training-decoder/paired.json) · [连续输出录像](../../generated/redesign_20261129_172901/verification/paired-training-decoder/raw/trial/rollout.mp4) · [双档输出录像](../../generated/redesign_20261129_172901/verification/paired-training-decoder/discrete/trial/rollout.mp4)
