@@ -2,7 +2,7 @@
   "schema_version": 2,
   "source": {
     "path": "third_party/AutoData",
-    "commit": "a001a3eb1fa90a85624ba20874092ee0b458964a",
+    "commit": "983434ebb6807146c8d69339e1829ad83bdf49a6",
     "branch": "codex/generation-contracts-20261129",
     "upstream_commit": "953cd37778abd79f1c4621aa20183b0c5f9096a9",
     "bundle": "dependencies/autodata-fork.bundle",
@@ -20,7 +20,7 @@
   },
   "runtime": {
     "base_image": "nvcr.io/nvidia/isaac-sim:6.1.0@sha256:af1d2b4e75d553bfa27beb5a401198654aa8d607f3b7a6749196e9ce253def20",
-    "image": "arx-autodata:a001a3eb1fa9-sim6.1-curobo",
+    "image": "arx-autodata:983434ebb680-sim6.1-curobo",
     "container": "arx-autodata-sim61"
   }
 }

@@ -32,7 +32,7 @@ bash tools/run_container.sh --output "$OUTPUT_ROOT" --exec /isaac-sim/python.sh 
 
 批采在输出根缓存一份已验证的数值源。每个新进程从原始文件重新核对控制、父源和两类独立回放，随后校验数值注释的 SHA。多环境官方生成器读取 cuRobo profile 的 `shared_pool_size`，按环境绑定世界障碍和安装基座，并在工作空间交还前复制该环境的轨迹。B2 共享场馆回调用四对 RTX 产品为 24 个工位分时采集 wrist/ego 图像，记录每行的预期位姿、渲染器位姿和实际归属于该环境的像素数。
 
-本次本机使用已有锁定的 Sim 6.1、CUDA、Arena 与 Lab 基础镜像，在构建阶段应用 cuRobo 兼容补丁并完整替换 Fork 源码，生成 `arx-autodata:a001a3eb1fa9-sim6.1-curobo`。该镜像通过全新进程导入注册、双环境单池规划和 24 工位双相机验证。完整 Dockerfile 可供从头构建。目前实测覆盖锁定基础镜像的派生构建。验证命令、JUnit、离线恢复日志和原始证据见 `generated/redesign_20261129_172901/autodata/result.json` 与同目录 `commands.json`。
+正式采集使用冻结镜像 `arx-autodata:a001a3eb1fa9-sim6.1-curobo`。交付镜像 `arx-autodata:983434ebb680-sim6.1-curobo` 由 Fork Dockerfile 从锁定的 NVIDIA Isaac Sim 6.1 基础镜像构建。CUDA 工具链与 cuRobo 原生编译层复用 BuildKit 缓存。镜像内通过 353 项 Fork 测试和 5 项插件测试，并完成双工位共享 cuRobo 工作空间规划、24 工位 56 次像素读回，以及对既有合格七维动作的独立物理回放。具体镜像 ID、加载的 GPU 动态库、两个运行环境的逐轴误差及原始收据见 `generated/redesign_20261129_172901/autodata/source_image_result.json`，完整命令见同目录的 `commands.json`。
 
 ## 按冻结批表生成训练轨迹
 
