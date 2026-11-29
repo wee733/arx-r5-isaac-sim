@@ -77,15 +77,10 @@ def planner_profile(bindings, *, shared_venue=False):
     fingers = robot["joints"]["fingers"]
     end_effector = robot["bodies"]["end_effector"]
     # Keep body and leg colliders in the world. cuRobo owns the arm's self collision.
-    ignore = [f"{prefix}/{name}/" for name in arms] + [
-        "/curobo",
-        "WristCamera",
-        "EgoCamera",
-        "OverviewCamera",
-    ]
-    roots = ["/World/ground"]
+    ignore = [f"{prefix}/{name}/" for name in arms] + ["/curobo"]
+    roots = [bindings["ground"]["instance_path"]]
     if shared_venue:
-        roots.append("/World/SharedReconstruction")
+        roots.append(bindings["shared_venue"]["instance_path"])
     cfg_path = robot_config_file(bindings, tempfile.mkdtemp(prefix="door_b2_kinematics_"))
     return CuroboPlannerCfg(
         robot_config_file=str(cfg_path),

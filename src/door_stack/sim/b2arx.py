@@ -109,8 +109,7 @@ def build(
     if action == "ik_abs":
         cfg.actions.arm_action.class_type = MountFrameIK
     cfg.scene.feet_contact = ContactSensorCfg(prim_path=sensor_group_path(robot, "feet"), history_length=1)
-    ground = cfg.arx_asset_manifest["assets"]["ground"]
-    ground_collider = ground["instance_path"] + "/" + ground["collision_prim"]
+    ground_collider = cfg.asset_bindings["ground"]["collision_path"]
     for leg, foot in zip(("FL", "FR", "RL", "RR"), contact["feet"], strict=True):
         setattr(cfg.scene, "foot_ground_" + leg, ContactSensorCfg(
             prim_path=robot_path + "/" + foot, history_length=1, filter_prim_paths_expr=[ground_collider]))

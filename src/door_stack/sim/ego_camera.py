@@ -26,7 +26,6 @@ DEFAULT_EGO_MOUNT = {
     'horizontal_fov_deg': 87.0,
     'width': 640,
     'height': 480,
-    'prim_path': '/World/SkillGenEgoCamera',
 }
 HORIZONTAL_APERTURE_MM = 20.955
 

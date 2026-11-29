@@ -160,7 +160,7 @@ def attach_shared_venue(env, env_ids, *, layout):
     """Mount one physical and visual venue for all agents in the registered grid."""
     install_rectangular_layout(env, env_ids, origins=layout["env_origins"])
     stage = env.scene.stage
-    root = "/World/SharedReconstruction"
+    root = env.cfg.asset_bindings["shared_venue"]["instance_path"]
     spec = venue_spec()
     embed(stage, root + "/Aligned", spec, placement(layout, spec.semantics["coordinate_frame"]), visual_only=False)
     for env_root in env.scene.env_prim_paths:

@@ -15,7 +15,7 @@ import math
 from pathlib import Path
 
 from .workcell_manifest import load_asset_manifest
-from .asset_loader import sensor_group_path, sensor_mount_path
+from .asset_loader import sensor_group_path
 from .physics import CFG_FIELDS, SOURCE_CPU_SCENE, configure_physics_profile
 
 ENV_NAME = 'Arx-Door-KnobHoldOpen-v0'
@@ -167,13 +167,11 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         ground = None
 
     workcell_config = WorkcellCfg()
-    if 'ground' in manifest['assets']:
-        # One shared collider with its original material; expand only its X/Y
-        # coverage for larger grids. A -1 collision group is global in Lab.
-        coverage = max(1, math.ceil(math.sqrt(num_envs)))
-        workcell_config.ground = AssetBaseCfg(
-            prim_path=manifest['assets']['ground']['instance_path'], spawn=spawn('ground', scale_multiplier=coverage),
-            init_state=init_state('ground', AssetBaseCfg), collision_group=-1)
+    # A -1 collision group shares the scaled ground across the grid.
+    coverage = math.ceil(math.sqrt(num_envs))
+    workcell_config.ground = AssetBaseCfg(
+        prim_path=bindings['ground']['instance_path'], spawn=spawn('ground', scale_multiplier=coverage),
+        init_state=init_state('ground', AssetBaseCfg), collision_group=-1)
 
     @configclass
     class RobotSceneCfg:
@@ -193,11 +191,11 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
     @configclass
     class CameraRig(ArenaCameraCfg):
         wrist_camera = CameraCfg(
-            prim_path=sensor_mount_path(wrist, robot), width=wrist['width'], height=wrist['height'],
+            prim_path=bindings['cameras']['wrist'], width=wrist['width'], height=wrist['height'],
             data_types=['rgb'], update_period=0.0, update_latest_camera_pose=True,
             spawn=pinhole(wrist['attributes']))
         overview_camera = None if overview is None else CameraCfg(
-            prim_path=overview['prim_path'], width=overview['width'], height=overview['height'],
+            prim_path=bindings['cameras']['overview'], width=overview['width'], height=overview['height'],
             data_types=['rgb'], update_period=0.0, update_latest_camera_pose=True,
             spawn=pinhole(overview['attributes']),
             offset=CameraCfg.OffsetCfg(pos=tuple(overview['position']),
@@ -210,7 +208,7 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
     base = (manifest['assets']['robot']['initial_pose'] if ego['parent_frame'] == 'environment'
             else {'position': [0, 0, 0], 'quaternion_xyzw': [0, 0, 0, 1]})
     mount = ego['mount'] if ego_camera is None else {**ego['mount'], **ego_camera}
-    camera_rig.ego_camera = ego_camera_cfg(base, {**ego_mount(mount), 'prim_path': sensor_mount_path(ego, robot)})
+    camera_rig.ego_camera = ego_camera_cfg(base, {**ego_mount(mount), 'prim_path': bindings['cameras']['ego']})
 
     gripper = mdp.MirroredGripperActionCfg(asset_name='robot', joint_names=tuple(fingers))
     if action == 'ik_abs':

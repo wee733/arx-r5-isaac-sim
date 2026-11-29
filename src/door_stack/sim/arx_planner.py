@@ -9,10 +9,6 @@ import tempfile
 
 PROFILE_NAME = 'arx_r5a_door'
 GRIPPER_OPEN_M = 0.044  # URDF upper limit of both mirrored fingers
-# Prims that are not obstacles for the arm: shared ground, cameras, cuRobo debug.
-# A custom list replaces cuRobo's defaults, including its robot-root exclusion.
-# Self-collision is handled by the robot model, not by static world meshes.
-WORLD_IGNORE = ['/World/ground', '/curobo', 'WristCamera', 'OverviewCamera', 'EgoCamera']
 
 
 def robot_config_file(robot, output_dir: str | Path | None = None) -> Path:
@@ -69,7 +65,9 @@ def planner_profile(bindings, shared_collision_roots=()):
         linkwise_sync=True,
         base_body_path=instance.replace("{ENV_REGEX_NS}", "{env}") + "/" + robot["semantics"]["frames"]["arm_mount"],
         shared_collision_roots=list(shared_collision_roots),
-        world_ignore_substrings=[instance.removeprefix("{ENV_REGEX_NS}") + "/", *WORLD_IGNORE],
+        # Linkwise extraction admits enabled colliders only. Render cameras have no
+        # collision API, and the fixed workcell does not include the global ground in its roots.
+        world_ignore_substrings=[instance.removeprefix("{ENV_REGEX_NS}") + "/", "/curobo"],
         # SkillGen replays the recorded approach/grasp; the planner only bridges to it.
         approach_distance=0.0,
         retreat_distance=0.0,

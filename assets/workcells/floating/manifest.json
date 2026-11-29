@@ -1,6 +1,7 @@
 {
   "schema": "door-workcell/v2",
   "embodiment": "b2arx",
+  "shared_venue_instance_path": "/World/SharedReconstruction",
   "paired_standing_reset": {
     "measured_horizontal_settling_shift_m": [
       -0.030298699920930403,

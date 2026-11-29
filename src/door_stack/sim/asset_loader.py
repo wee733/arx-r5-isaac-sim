@@ -118,8 +118,13 @@ def sensor_group_path(robot: dict, role: str) -> str:
 
 
 def sensor_mount_path(camera: dict, robot: dict) -> str:
+    from pxr import Sdf
+
     parent = camera["parent_frame"]
+    name = camera["instance_name"]
+    if not Sdf.Path.IsValidIdentifier(name):
+        raise ValueError(f"invalid camera instance name {name!r}")
     namespace = robot["instance_path"].split("/", 1)[0]
     if parent != "environment":
         namespace = robot["instance_path"] + "/" + robot["semantics"]["frames"][parent]
-    return namespace + "/" + camera["instance_name"]
+    return namespace + "/" + name

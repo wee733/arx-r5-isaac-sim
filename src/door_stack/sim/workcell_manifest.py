@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from door_stack.contracts.asset_spec import AssetSpec
-from .asset_loader import bind_asset
+from .asset_loader import bind_asset, sensor_mount_path
 
 SCHEMA = "door-workcell/v2"
 
@@ -45,7 +45,16 @@ def _resolve_workcell(raw: dict, directory: Path, assets: Path) -> dict:
     for name in ("workcell", "ground"):
         entry = entries[name]
         entry["usd_path"] = str(AssetSpec.resolve_entry(directory, entry["usd_path"]))
+
+    def shared_root(value):
+        path = Sdf.Path(value)
+        envs = Sdf.Path("/World/envs")
+        if not path.IsAbsoluteRootOrPrimPath() or path.HasPrefix(envs) or envs.HasPrefix(path):
+            raise ValueError(f"invalid shared scene root {value!r}")
+        return path
+
     ground = entries["ground"]
+    ground_path = shared_root(ground["instance_path"])
     stage = Usd.Stage.Open(ground["usd_path"])
     root = stage.GetDefaultPrim()
     collider_path = Sdf.Path(ground["collision_prim"])
@@ -53,7 +62,25 @@ def _resolve_workcell(raw: dict, directory: Path, assets: Path) -> dict:
     if (collider_path.IsAbsolutePath() or ".." in ground["collision_prim"].split("/")
             or not collider or not collider.HasAPI(UsdPhysics.CollisionAPI)):
         raise ValueError(f"invalid ground collision prim: {ground['collision_prim']}")
+    bindings["ground"] = dict(instance_path=str(ground_path), collision_path=str(ground_path.AppendPath(collider_path)))
+    cameras = {
+        view: sensor_mount_path(raw[key], bindings["robot"])
+        for view, key in (("wrist", "camera"), ("ego", "ego_camera"))
+    }
+    if raw.get("overview_camera") is not None:
+        cameras["overview"] = raw["overview_camera"]["prim_path"]
+    for path in cameras.values():
+        if (not path.startswith("{ENV_REGEX_NS}/")
+                or not Sdf.Path(path.replace("{ENV_REGEX_NS}", "/env")).IsPrimPath()):
+            raise ValueError(f"invalid camera instance path {path!r}")
+    if len(set(cameras.values())) != len(cameras):
+        raise ValueError("camera instance paths must be distinct")
+    bindings["cameras"] = cameras
     if raw["embodiment"] == "b2arx":
+        venue_path = shared_root(raw["shared_venue_instance_path"])
+        if ground_path.HasPrefix(venue_path) or venue_path.HasPrefix(ground_path):
+            raise ValueError("shared venue and ground roots must be disjoint")
+        bindings["shared_venue"] = dict(instance_path=str(venue_path))
         name = raw["paired_standing_reset"]["reference_workcell"]
         reference = _read_manifest(AssetSpec.resolve_entry(assets, name))
         source = reference["assets"]["robot"]
