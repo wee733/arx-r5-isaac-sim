@@ -205,6 +205,8 @@ Slurm 对照预设每项用两张 GPU，三个数组任务依次运行，默认�
 
 同站位另一次带 RGB 的 200 源 ACT 接近接管被拒绝。cuRobo 到预抓位后，ACT 执行 52 帧，末端离目标 47.36 mm。专家找正 210 帧，最后 30 帧误差仍下降 6.64 mm，但 7 秒到期时残差 19.9 mm，高于 4 mm 找正门槛。该次没有双指抓稳，也没有导出。此实验和纯 ACT 从相同的 13 维状态复位，首个执行动作即不同。修复将原来的 7 秒总时长改为 7 秒无净进展才终止，每次至少缩短 1.5 mm 才续期，成功仍需连续 8 帧小于 4 mm。[接管、动作和相机对照](../../generated/redesign_20261129_172901/verification/full-policy-approach-takeover/attempts/a002/comparison.json) · [拒绝原因与原始物理结果](../../generated/redesign_20261129_172901/verification/full-policy-approach-takeover/attempts/a002/source/result.json)
 
+在同一训练站位、种子和全量 ACT 权重下，修复后的 04 实测找正 285 帧，将残差从 48.43 降到 2.80 mm。第 455 帧双指抓稳、第 595 帧解锁、第 787 帧开过 10°。原执行与独立七维回放严格成功各 1/1，终态 32.0126° / 32.0133°，臂速峰值 0.624 / 0.607 rad/s，两者均零超限，保持 3.467 s。05 导出 1,160 个监督帧，其中 285 帧为实际纠偏。两次 04 的 cuRobo 交接在第 80 / 77 帧，修复前后属于同复位条件的独立试次。新试次到旧截止步时仍有 20.71 mm 偏差，后续 75 帧完成找正。[受扰态逐帧残差、同复位动作差异和独立回放](../../generated/redesign_20261129_172901/verification/approach-centering-progress/report.md) · [1,227 帧原速双相机录像](../../generated/redesign_20261129_172901/verification/recovery-rgb-slot/approach/a001/dual-camera.mp4)
+
 ## 120 Hz 独立回放复核
 
 在已通过的 B 工况轨迹副本中，只把第 2,133 个物理子步的左指力从 22.4933 N 改为 0。同一控制帧末端双指仍有力，旧 07 判为成功，逐子步数据审计拒绝了它。修正后的评估器在同一子步锁存首次失抓。正式导出为每个训练源和外部父示范携带独立回放子步数据，并核对导出动作、源 HDF5、站位和复位种子。判据仍采用门开缝达到 10° 后双指各至少 3 N、臂速最多 1.0 rad/s。[失抓负例及修正回执](../../generated/redesign_20261129_172901/verification/policy-07-training/)
