@@ -70,3 +70,11 @@ R0 合计抓稳 3/5、解锁 0/5、严格成功 0/5。各站视频及逐物理�
 | 上述状态预测扭转中位数，专家为 0.727° | 0.00784° | 0.00464° |
 
 两种学生在上述带载状态都给出了 128/128 个正确的夹爪目标。两帧模型仍缺少需要的带载扭转，R1 沿用单帧配置以便比较接管数据的作用。[双帧训练命令](../../generated/agile_door_20261130/model/round0-history2-command.json) · [双帧训练回执](../../generated/agile_door_20261130/model/round0-history2/training.json) · [相同动作块对照](../../generated/agile_door_20261130/model/round0-history2-transition.json)
+
+## 06:29 本地状态
+
+原 60 场矩阵已停止。分类夹爪 R0 的首轮在线采集已有 15 个不同训练站的源回执，12 条采集严格成功，其中 11 条已通过独立 120 Hz 回放。第一批 4 条已导出为包含 4,290 个监督帧的 LeRobot 包。另计旧全量权重在 0414 的一次带载接管。中断时本项目在运行的评测、策略服务和 watcher 数均为零。R1 学生尚未训练，服务器作业数为零。[逐站状态与原始回执路径](../../generated/agile_door_20261130/round1/interruption.json)
+
+0294 站第 644 个物理步达到 1.00003684 rad/s，已拒绝。0384 站提前闭爪后，专家在 90 帧内持续给出 28 mm 张开目标，实测最大开度仅 25.601 mm，未达到 26 mm 的释放判据。0242 站的策略连接在本轮中断时被拒绝，须单独计为基础设施中断。0335 站原始采集通过，独立回放待执行。[0384 源结果](../../generated/agile_door_20261130/round1/batch04/episodes/fixed_train_0384/result.json) · [0384 原始动作和状态](../../generated/agile_door_20261130/round1/batch04/episodes/fixed_train_0384/episode.h5)
+
+0199 首次复位的渲染调用超过 15 秒，有效图像返回后旧逻辑仍报超时。修复保留两路连续两帧、帧号递增及静止关节的要求。四项冷启动和负向测试通过。同站重跑并通过独立回放。[中断与修复记录](../../generated/agile_door_20261130/round1/incidents/batch03-reset01/resolution.json)
