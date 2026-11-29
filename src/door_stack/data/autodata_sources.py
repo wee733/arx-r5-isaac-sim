@@ -8,7 +8,7 @@ import yaml
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.pose_codec import decode, encode
-from door_stack.data.auditor import columns, file_digest, require_substeps
+from door_stack.data.auditor import columns, file_digest, require_substeps, verify_injected_grasp, verify_recovery_alignment
 
 
 def _probe_replay(directory, controller, recovery):
@@ -40,10 +40,20 @@ def _probe_replay(directory, controller, recovery):
                 or not np.isfinite(speeds).all() or not np.isfinite(door).all()
                 or np.max(np.abs(speeds)) > 1.0 or door[-1, -1, 0] <= np.deg2rad(29)):
             raise ValueError("Independent physics trace failed the speed or opening threshold")
+        names = json.loads(ep.attrs["phase_names"])
+        phases = ep["phase_id"][:]
+        distance = verify_injected_grasp(ep, names, phases)
+        if bool(distance) != recovery:
+            raise ValueError("replay qualification differs from the registered grasp displacement")
         if recovery:
-            events = json.loads((directory / "result.json").read_text())["events"]
-            if not (ep.attrs["disturbance_m"] > 0 and events["offset_error_m"] >= .012
-                    and events["recovered_error_m"] < .004 and np.any(ep["recovery_label_valid"][:])):
+            original = json.loads((directory / "result.json").read_text())
+            events = original["events"]
+            labels = ep["recovery_label_valid"][:]
+            if labels.dtype != bool or not np.array_equal(labels, phases == names.index("recover_alignment")):
+                raise ValueError("recovery qualification has mismatched phase and labels")
+            verify_recovery_alignment(ep, labels, original, replay)
+            offset, settled = events["offset_error_m"], events["recovered_error_m"]
+            if not (np.isfinite([offset, settled]).all() and offset >= .012 and 0 <= settled < .004):
                 raise ValueError("Recovery evidence lacks a measured misgrasp and subsequent realignment")
         require_substeps(directory, replay, fps)
 

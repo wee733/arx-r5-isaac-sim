@@ -70,7 +70,7 @@ class Trial:
         if phase == "recover_alignment":
             error = goal[:3, 3] - tool[:3, 3]
             correction = executed[:3] - tool[:3, 3]
-            self.recovery_rows.append([float(np.linalg.norm(error)), float(error @ correction)])
+            self.recovery_rows.append([float(np.linalg.norm(error)), float(error @ correction), float(-error[2])])
         if not self.replay:
             group = self.episode["obs_pre"]
             append(group, "grasp_target_mount", goal)
@@ -162,9 +162,12 @@ class Trial:
             material = observed[:, 0] > .005
             self.events.update(recovery_entry_error_m=float(observed[0, 0]),
                                recovery_exit_error_m=float(observed[-1, 0]),
+                               recovery_entry_mount_z_m=float(observed[0, 2]),
                                correction_points_toward_target=bool(material.any() and
                                                                     np.all(observed[material, 1] > 0)))
         recovery_verified = bool(needs_recovery and self.recovery_rows and
+                                 (self.episode.attrs["disturbance_m"] == 0 or
+                                  np.sign(self.events["recovery_entry_mount_z_m"]) == np.sign(self.episode.attrs["disturbance_m"])) and
                                  self.events["recovery_entry_error_m"] > .012 and
                                  self.events["recovery_exit_error_m"] < .004 and
                                  self.events["correction_points_toward_target"])

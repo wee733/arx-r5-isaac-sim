@@ -7,6 +7,7 @@ from pathlib import Path
 
 import h5py
 import numpy as np
+from door_stack.contracts.disturbance import displacement_m
 
 
 def main():
@@ -20,7 +21,7 @@ def main():
     mode.add_argument("--source-id", help="Target training station ID")
     mode.add_argument("--batch-plan", type=Path, help="Frozen rows from the registered training order")
     parser.add_argument("--seed", type=int)
-    parser.add_argument("--disturbance-m", type=float)
+    parser.add_argument("--disturbance-m", type=displacement_m, help="signed displacement along arm-mount Z, in metres")
     parser.add_argument("--contract", type=Path, default=root / "configs/contracts/arx_fixed.yaml")
     args = parser.parse_args()
     if args.batch_plan:
@@ -59,6 +60,7 @@ def main():
     with h5py.File(candidate / "episode.h5") as f:
         ep = f["episode"]
         if (ep.attrs["source_id"] != args.source_id or ep.attrs["split"] != "training"
+                or ep.attrs["disturbance_m"] != args.disturbance_m
                 or json.loads(ep.attrs["parent_sources_json"]) != [audit["source_id"]]):
             raise ValueError("Augmented episode does not preserve the qualified training lineage")
         with np.load(candidate / "replay.npz") as trace:

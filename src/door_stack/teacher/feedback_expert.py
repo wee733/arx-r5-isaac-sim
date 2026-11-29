@@ -118,7 +118,7 @@ class FeedbackExpert:
     def run(self, disturbance, *, pregrasp=None):
         self.transit(pregrasp)
         goal = self.grasp()
-        # Inject a smooth positional perturbation in the final approach.
+        # Ramp the signed displacement along mount Z during final approach.
         for k, p in enumerate(interpolate(self.tool(), goal, 4 * self.hz), start=1):
             action = pose_action(p, .028)
             perturbed = action.copy()
@@ -127,13 +127,15 @@ class FeedbackExpert:
             self.record.step(perturbed, action, "approach_knob")
         if disturbance:
             measured = self.tool()
-            error = np.linalg.norm(measured[:3, 3] - self.grasp()[:3, 3])
+            offset = measured[:3, 3] - self.grasp()[:3, 3]
+            error = np.linalg.norm(offset)
             misplaced = goal.copy()
             misplaced[2, 3] += disturbance
             self.hold(misplaced, .006, "grasp_offset", .5)
-            if error < .012 or min(self.record.knob_contact_n) >= 3:
+            if error < .012 or np.sign(offset[2]) != np.sign(disturbance) or min(self.record.knob_contact_n) >= 3:
                 raise EpisodeRejected("injection did not produce a measured off-target grasp")
             self.record.events["offset_error_m"] = float(error)
+            self.record.events["offset_mount_z_m"] = float(offset[2])
             # Release a failed grasp before realignment. Every valid correction is
             # recomputed from the current tool and handle state.
             self.hold(misplaced, .028, "grasp_offset", .4)

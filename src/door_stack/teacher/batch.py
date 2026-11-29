@@ -2,21 +2,30 @@
 import argparse
 import json
 from pathlib import Path
-from math import isfinite
 from time import monotonic
 import h5py
 
 from door_stack.data.auditor import file_digest
+from door_stack.contracts.disturbance import displacement_m, recovery_displacement_m
 from .collect import run
 from .feedback_expert import EpisodeRejected
 
 
-def run_batch(args):
+def read_plan(path, *, recovery=False):
+    specs = json.loads(path.read_text())
+    parse = recovery_displacement_m if recovery else displacement_m
+    for spec in specs:
+        spec["disturbance_m"] = parse(spec["disturbance_m"])
+    return specs
+
+
+def run_batch(args, *, specs=None):
     if args.batch_phase is None or args.batch_root is None or args.stations is None:
         raise ValueError("batch mode requires --batch-phase, --batch-root and --stations")
     if args.batch_phase == "collect" and args.physics_only:
         raise ValueError("training collection requires both RGB streams")
-    specs = json.loads(args.batch_plan.read_text())
+    if specs is None:
+        specs = read_plan(args.batch_plan)
     rows = json.loads(args.stations.read_text())["stations"]["training"]
     allowed = {row["source"] for row in rows}
     if not specs or len(specs) != len({spec["source_id"] for spec in specs}):
@@ -36,17 +45,19 @@ def run_batch(args):
     for spec in specs:
         source = spec["source_id"]
         seed = int(spec["seed"])
-        disturbance = float(spec["disturbance_m"])
-        if not isfinite(disturbance) or disturbance < 0:
-            raise ValueError("batch disturbance must be finite and nonnegative")
+        disturbance = spec["disturbance_m"]
         output = args.batch_root / source
         receipt = output / ("result.json" if args.batch_phase == "collect" else "replay.json")
-        if receipt.is_file():
+        completed = receipt.is_file()
+        if args.batch_phase == "replay" and not completed and not json.loads((output / "result.json").read_text())["passed"]:
+            continue
+        if completed:
             prior = json.loads(receipt.read_text())
             if prior["condition"] != args.condition or prior["reset_seed"] != seed:
                 raise ValueError(f"resume requested with different controls for {source}")
             if not prior["passed"] and "failure_type" in prior and prior["failure_type"] != "EpisodeRejected":
                 raise RuntimeError(f"unresolved infrastructure failure for {source}: {prior['error']}")
+        if completed or args.batch_phase == "replay":
             with h5py.File(output / "episode.h5") as f:
                 ep = f["episode"]
                 if (ep.attrs["source_id"] != source or ep.attrs["split"] != "training"
@@ -58,6 +69,7 @@ def run_batch(args):
                     parents = json.loads(ep.attrs["parent_sources_json"]) if "parent_sources_json" in ep.attrs else []
                     if parents != expected or (parents and ep.attrs["parent_episode_sha256"] != provider.parent_digest):
                         raise ValueError(f"resume has a different AutoData parent for {source}")
+        if completed:
             if (args.batch_phase == "replay" and (prior["source_hdf5_sha256"] != file_digest(output / "episode.h5")
                     or prior["exported_action_sha256"] != file_digest(output / "wire_actions.npy"))):
                 raise ValueError(f"completed replay is bound to a different artifact for {source}")
@@ -69,8 +81,6 @@ def run_batch(args):
                                wire_sha256=prior["exported_action_sha256"])
                 continue
         if args.batch_phase == "replay":
-            if not json.loads((output / "result.json").read_text())["passed"]:
-                continue
             replay = output / "episode.h5"
         else:
             replay = None

@@ -7,6 +7,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.pose_codec import encode
+from door_stack.contracts.disturbance import displacement_m
 from door_stack.contracts.outcome import validate_physics
 
 
@@ -65,6 +66,60 @@ def verify_camera_clock(wrist, ego, count):
             raise ValueError("invalid, missing or stale camera frame")
     if not np.array_equal(wrist, ego):
         raise ValueError("wrist and ego observations come from different capture ticks")
+
+
+def verify_injected_grasp(episode, names, phases):
+    """Bind the requested signed mount-Z offset to the commanded miss and sensed recovery."""
+    distance = displacement_m(episode.attrs["disturbance_m"])
+    injected = np.flatnonzero(phases == names.index("grasp_offset"))
+    recovery = np.flatnonzero(phases == names.index("recover_alignment"))
+    takeover = "intervention_kind" in episode.attrs and episode.attrs["intervention_kind"] == "policy_takeover"
+    if takeover:
+        if distance != 0:
+            raise ValueError("a policy takeover cannot declare an artificial grasp displacement")
+        return distance
+    if distance == 0:
+        if len(injected) or len(recovery):
+            raise ValueError("normal episode contains an unregistered grasp displacement or recovery")
+        return distance
+    approach = np.flatnonzero(phases == names.index("approach_knob"))
+    if not (len(approach) and len(injected) and len(recovery)
+            and approach[-1] < injected[0] and injected[-1] < recovery[0]):
+        raise ValueError("injected grasp lacks a measured miss and recovery sequence")
+    goals = episode["obs_pre/grasp_target_mount"]
+    actions = episode["executed_action"][injected]
+    # The injection holds the target acquired at the start of approach, encoded by pose_action in float32.
+    expected_z = np.float32(goals[approach[0], 2, 3] + distance)
+    entry = recovery[0]
+    measured_z = episode["obs_pre/state"][entry, 2] - goals[entry, 2, 3]
+    close = injected[actions[:, 7] <= .014]
+    if (not np.all(actions[:, 2] == expected_z) or not np.isfinite(measured_z)
+            or np.sign(measured_z) != np.sign(distance)):
+        raise ValueError("signed mount-Z displacement contradicts commanded or measured grasp offset")
+    if not len(close):
+        raise ValueError("injected grasp has no close command")
+    forces = episode["post_physics/knob_contact_n"][close[-1], -1]
+    if not np.isfinite(forces).all() or np.min(forces) >= 3:
+        raise ValueError("injected grasp did not produce a failed bilateral close")
+    return distance
+
+
+def verify_recovery_alignment(episode, recovery, original, replay):
+    """The labelled action must be the correction executed and independently replayed."""
+    if (not recovery.any() or original["recovery_passed"] is not True
+            or replay["recovery_passed"] is not True):
+        raise ValueError("recovery lacks qualified source or independent replay evidence")
+    state = episode["obs_pre/state"][:][recovery, :3]
+    goals = episode["obs_pre/grasp_target_mount"][:][recovery, :3, 3]
+    expert = episode["expert_recovery_action"][:][recovery]
+    error, correction = goals - state, expert[:, :3] - state
+    magnitude = np.linalg.norm(error, axis=1)
+    material = magnitude > .005
+    if (not episode["expert_label_valid"][:][recovery].all()
+            or not np.array_equal(expert, episode["executed_action"][:][recovery])
+            or not np.isfinite([error, correction]).all() or magnitude[0] < .012 or magnitude[-1] >= .004
+            or np.any(np.sum(error[material] * correction[material], axis=1) <= 0)):
+        raise ValueError("recovery label fails measured disturbed-state alignment")
 
 
 def columns(episode, stations, replay, replay_trace):
@@ -137,26 +192,15 @@ def columns(episode, stations, replay, replay_trace):
     )
     if bool(len(policy_rows)) != is_takeover:
         raise ValueError("misclassified live policy intervention")
+    distance = verify_injected_grasp(episode, names, phases)
     if is_takeover:
         from .takeover import verify
 
         verify(episode, policy_rows, labels, original, replay, replay_trace, fps)
-    if is_takeover or episode.attrs["disturbance_m"] > 0:
-        goals = episode["obs_pre/grasp_target_mount"][:][:, :3, 3]
-        error = goals[recovery] - state[recovery, :3]
-        correction = expert[recovery, :3] - state[recovery, :3]
-        magnitude = np.linalg.norm(error, axis=1)
-        material = magnitude > 0.005
-        if (
-            not recovery.any()
-            or original["recovery_passed"] is not True
-            or replay["recovery_passed"] is not True
-            or not np.isfinite(error).all()
-            or magnitude[0] < 0.012
-            or magnitude[-1] >= 0.004
-            or np.any(np.sum(error[material] * correction[material], axis=1) <= 0)
-        ):
-            raise ValueError("recovery label fails measured disturbed-state alignment")
+    if is_takeover or distance != 0:
+        verify_recovery_alignment(episode, recovery, original, replay)
+    elif original["recovery_passed"] is not False or replay["recovery_passed"] is not False:
+        raise ValueError("normal episode has a mismatched recovery receipt")
     action = np.full((count, 7), np.nan, dtype=np.float32)
     action[labels] = encode(expert[labels])
     executed = encode(actual)

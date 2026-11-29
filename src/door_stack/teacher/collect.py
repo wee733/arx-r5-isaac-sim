@@ -8,6 +8,7 @@ import h5py
 import numpy as np
 
 from door_stack.contracts.control import Control
+from door_stack.contracts.disturbance import displacement_m, recovery_displacement_m
 from door_stack.contracts.pose_codec import decode, encode
 from door_stack.sim.fixed import build_fixed, FixedStep
 from .feedback_expert import FeedbackExpert, PHASES
@@ -28,7 +29,7 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
         episode = source["episode"]
         offset = episode.attrs["station_offset"]
         seed, condition = int(episode.attrs["reset_seed"]), episode.attrs["condition"]
-        disturbance = float(episode.attrs["disturbance_m"])
+        disturbance = displacement_m(episode.attrs["disturbance_m"])
         needs_recovery = bool(disturbance) or "policy_approach" in json.loads(episode.attrs["phase_names"])
         output = args.replay.parent
         receipt = output / "replay.json"
@@ -154,7 +155,6 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
 
 
 def main(*, recovery=False):
-    from isaaclab.app import AppLauncher
     parser = argparse.ArgumentParser(description="Run or independently replay the door feedback expert.")
     root = Path(__file__).resolve().parents[3]
     parser.add_argument("--assets", type=Path, default=root / "assets")
@@ -175,15 +175,16 @@ def main(*, recovery=False):
     parser.add_argument("--seed", type=int, default=101)
     parser.add_argument("--physics-only", action="store_true", help="diagnostic, omit image observations")
     policy = None
+    intervention = parser.add_mutually_exclusive_group()
+    intervention.add_argument("--disturbance-m", type=recovery_displacement_m if recovery else displacement_m,
+                              help="signed displacement along arm-mount Z, in metres")
     if recovery:
-        intervention = parser.add_mutually_exclusive_group()
-        intervention.add_argument("--disturbance-m", type=float)
         intervention.add_argument("--policy-socket", type=Path, help="learned approach and measured takeover")
         parser.add_argument("--checkpoint-id")
         parser.add_argument("--rpc-timeout", type=float, default=30.)
-    else:
-        parser.set_defaults(disturbance_m=0.)
     args = parser.parse_args()
+    if (args.replay or args.batch_plan) and args.disturbance_m is not None:
+        parser.error("replay and batch displacements must come from their source recording or plan")
     if args.batch_plan and args.embodiment != "fixed":
         parser.error("the frozen training campaign uses the fixed workcell")
     if recovery and args.policy_socket is not None:
@@ -193,16 +194,24 @@ def main(*, recovery=False):
             parser.error("learned takeover requires an RGB training station, controller B, checkpoint ID and timeout")
         policy = (args.policy_socket, args.checkpoint_id, args.rpc_timeout)
         args.disturbance_m = 0.
-    elif recovery and args.disturbance_m is None:
-        args.disturbance_m = .045
-    if not np.isfinite(args.disturbance_m) or (recovery and policy is None and args.disturbance_m <= 0):
-        parser.error("expected a positive finite displacement for recovery")
+    elif args.replay:
+        with h5py.File(args.replay) as f:
+            ep = f["episode"]
+            disturbance = displacement_m(ep.attrs["disturbance_m"])
+            if recovery and not ("intervention_kind" in ep.attrs and ep.attrs["intervention_kind"] == "policy_takeover"):
+                recovery_displacement_m(disturbance)
+    elif args.batch_plan:
+        from .batch import read_plan
+        specs = read_plan(args.batch_plan, recovery=recovery)
+    elif args.disturbance_m is None:
+        args.disturbance_m = .045 if recovery else 0.
+    from isaaclab.app import AppLauncher
     app = AppLauncher(headless=True, enable_cameras=not args.physics_only, device="cpu").app
     code = 1
     try:
         if args.batch_plan:
             from .batch import run_batch
-            run_batch(args)
+            run_batch(args, specs=specs)
             print(f"BATCH_COMPLETE {args.batch_phase} {args.batch_plan.name}", flush=True)
             code = 0
         else:
