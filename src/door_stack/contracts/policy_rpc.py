@@ -128,7 +128,12 @@ def serve(path: Path, predictor, horizon, timeout, checkpoint_id, seed_backend):
                         ),
                     )
                     previous = -np.inf
-                    while conn.recv(1, socket.MSG_PEEK):
+                    while True:
+                        # Simulation may pause between observations in a live session.
+                        conn.settimeout(None)
+                        if not conn.recv(1, socket.MSG_PEEK):
+                            break
+                        conn.settimeout(timeout)
                         obs = receive(conn)
                         previous = verify_observation(obs, previous)
                         actions = verify_chunk(predictor(obs), horizon)
