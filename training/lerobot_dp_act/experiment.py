@@ -79,18 +79,43 @@ def policy(python, backend, checkpoint, socket):
             socket.unlink(missing_ok=True)
 
 
+def verify_source_files(group, digest):
+    sources = group["sources"]
+    bindings = group["source_bindings"]
+    if (not sources or len(sources) != len(set(sources))
+            or sources != [row["path"] for row in bindings]):
+        raise ValueError("selected source list differs from approved paths")
+    for row in bindings:
+        path = Path(row["path"])
+        files = (
+            (path, "source_hdf5_sha256"),
+            (path.parent / "wire_actions.npy", "exported_action_sha256"),
+            (path.parent / "replay_120hz.npz", "trace_sha256"),
+        )
+        for file, key in files:
+            if digest(file) != row[key]:
+                raise ValueError(f"{row['source_id']} {file.name} differs from the approved SHA-256")
+
+
 def train(args):
     plan = load(args.train_lists)
+    # A bad input in the final group must stop the entire paired experiment.
     source_digest = lru_cache(maxsize=None)(file_digest)
+    for name in CONDITIONS:
+        verify_source_files(plan[name], source_digest)
     stations_digest = file_digest(args.stations)
     parents = {source_digest(path) for path in args.parent_source}
     parent_flags = [item for path in args.parent_source for item in ("--parent-source", path)]
     for name in CONDITIONS:
+        if name != CONDITIONS[0]:
+            # Previous groups can train for hours before these files are opened.
+            verify_source_files(plan[name], file_digest)
         destination = args.output / name
-        destination.mkdir(exist_ok=True)
+        destination.mkdir(parents=True, exist_ok=True)
         dataset = destination / "dataset"
         sources = plan[name]["sources"]
-        requested = [source_digest(Path(path)) for path in sources]
+        bindings = plan[name]["source_bindings"]
+        requested = [row["source_hdf5_sha256"] for row in bindings]
         with resume_output(dataset, "meta/audit.json") as complete:
             if not complete:
                 command(
@@ -132,6 +157,15 @@ def train(args):
                 raise ValueError(
                     f"{name} export differs from the requested sources or station manifest"
                 )
+            for row in bindings:
+                source_hash = row["source_hdf5_sha256"]
+                replay = receipts["sources"][source_hash]["replay"]
+                trace = dataset / "provenance/replays" / source_hash / "replay_120hz.npz"
+                if (exported[source_hash]["source_id"] != row["source_id"]
+                        or replay["source_hdf5_sha256"] != source_hash
+                        or replay["exported_action_sha256"] != row["exported_action_sha256"]
+                        or file_digest(trace) != row["trace_sha256"]):
+                    raise ValueError(f"{name} packaged replay differs from approval for {row['source_id']}")
             recoveries = sum(site["recovery"] for site in exported.values())
             if recoveries != plan[name]["recovery_episodes"]:
                 raise ValueError(f"{name} recovery source count differs from the requested plan")
@@ -249,7 +283,6 @@ def main():
     parser.add_argument("--batch-size", type=int, default=24)
     parser.add_argument("--seed", type=int, default=8453)
     args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=True)
     train(args)
     dev = evaluate(args, "development")
     if dev["all"]["fraction"] < load(args.stations)["config"]["strict_success_fraction"]:

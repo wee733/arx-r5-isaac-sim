@@ -22,6 +22,12 @@ def experiment_args(tmp_path):
     source = tmp_path / "source.h5"
     source.write_bytes(b"initial source")
     source_hash = file_digest(source)
+    wire = tmp_path / "wire_actions.npy"
+    wire.write_bytes(b"exported actions")
+    trace = tmp_path / "replay_120hz.npz"
+    trace.write_bytes(b"sampled replay")
+    binding = dict(path=str(source), source_id="train_0", source_hdf5_sha256=source_hash,
+                   exported_action_sha256=file_digest(wire), trace_sha256=file_digest(trace))
     sites = tmp_path / "stations.json"
     write(sites, {})
     output = tmp_path / "experiment"
@@ -47,7 +53,12 @@ def experiment_args(tmp_path):
                 ],
             ),
         )
-        write(meta / "source_receipts.json", dict(stations_sha256=file_digest(sites)))
+        archived = dataset / "provenance/replays" / source_hash
+        archived.mkdir(parents=True)
+        (archived / "replay_120hz.npz").write_bytes(trace.read_bytes())
+        replay = dict(source_hdf5_sha256=source_hash, exported_action_sha256=file_digest(wire))
+        write(meta / "source_receipts.json", dict(stations_sha256=file_digest(sites),
+                                                 sources={source_hash: {"replay": replay}}))
         (checkpoint / "act.safetensors").write_bytes(b"trained weights")
         write(
             checkpoint / "training.json",
@@ -63,7 +74,7 @@ def experiment_args(tmp_path):
                 weights_sha256=file_digest(checkpoint / "act.safetensors"),
             ),
         )
-        plan[name] = {"sources": [str(source)], "recovery_episodes": 1}
+        plan[name] = {"sources": [str(source)], "source_bindings": [binding], "recovery_episodes": 1}
     path = tmp_path / "sources.json"
     write(path, plan)
     return argparse.Namespace(
@@ -115,6 +126,46 @@ def test_rejects_stale_experiment(experiment_args, changed):
         (target / "checkpoint" / "different.json").write_text("{}")
     with pytest.raises(ValueError, match="differs"):
         experiment.train(args)
+
+
+@pytest.mark.parametrize("damaged", ["path", "source_hdf5_sha256", "exported_action_sha256", "trace_sha256"])
+def test_invalid_final_group_stops_before_any_export_or_resume(experiment_args, damaged):
+    args = experiment_args
+    args.output = args.output.parent / "fresh"
+    plan = experiment.load(args.train_lists)
+    plan["all"]["source_bindings"][0][damaged] = "different"
+    write(args.train_lists, plan)
+    with pytest.raises(ValueError, match="differs"):
+        experiment.train(args)
+    assert not args.output.exists()
+
+
+@pytest.mark.parametrize("file", ["wire_actions.npy", "replay_120hz.npz"])
+def test_replaced_source_evidence_stops_resume_before_identity(experiment_args, file):
+    args = experiment_args
+    source = Path(experiment.load(args.train_lists)["all"]["sources"][0])
+    (source.parent / file).write_bytes(b"changed bytes")
+    with pytest.raises(ValueError, match="approved SHA-256"):
+        experiment.train(args)
+    assert not (args.output / "narrow/identity.json").exists()
+
+
+@pytest.mark.parametrize("damaged", ["trace", "wire"])
+def test_resume_requires_exported_replay_from_the_approved_source(experiment_args, damaged):
+    args = experiment_args
+    dataset = args.output / "narrow/dataset"
+    if damaged == "trace":
+        (archived,) = dataset.glob("provenance/replays/*/replay_120hz.npz")
+        archived.write_bytes(b"another trace")
+    else:
+        path = dataset / "meta/source_receipts.json"
+        value = experiment.load(path)
+        (source,) = value["sources"].values()
+        source["replay"]["exported_action_sha256"] = "another wire"
+        write(path, value)
+    with pytest.raises(ValueError, match="packaged replay differs"):
+        experiment.train(args)
+    assert not (args.output / "narrow/identity.json").exists()
 
 
 def test_half_written_training_is_preserved(experiment_args, monkeypatch):

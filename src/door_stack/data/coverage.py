@@ -10,6 +10,9 @@ import numpy as np
 from .auditor import columns, measured_substeps
 
 
+SOURCE_DIGEST_FIELDS = ("source_hdf5_sha256", "exported_action_sha256", "trace_sha256")
+
+
 def distribution(rows, bounds):
     xyz = np.asarray([r["offset"] for r, _ in rows], dtype=float).reshape(-1, 3)
     bins = np.histogramdd(xyz, bins=4, range=bounds)[0].astype(int)
@@ -69,11 +72,14 @@ def inventory(campaign, station_file, order_file):
                         if episode.attrs["disturbance_m"] != attempt["disturbance_m"]:
                             raise ValueError(f"unregistered disturbance in {name}")
                         *_, audit = columns(episode, stations, replay, trace)
+                        if audit["source_id"] != name or audit["split"] != "training":
+                            raise ValueError(f"training source identity differs at {name}")
                         record.update(
                             status="admitted",
                             supervised_frames=int(episode["expert_label_valid"][:].sum()),
                             recovery_frames=audit["recovery_frames"],
                             parent_source_ids=audit["parent_source_ids"],
+                            **{key: measured[key] for key in SOURCE_DIGEST_FIELDS},
                         )
                     admitted.append((record, raw))
             else:
@@ -129,6 +135,21 @@ def select_pairs(admitted):
     return paired
 
 
+def strict_sources(admitted, ledger):
+    ids = set(ledger["accepted_source_ids"])
+    rows = [(r, p) for r, p in admitted if r["parent_source_ids"] and r["source_id"] in ids]
+    if (ledger["prerequisites_passed"] is not True or ledger["pending_source_ids"]
+            or len(ids) != ledger["verified_count"] or len(ids) != len(ledger["accepted_source_ids"])
+            or len(rows) != len(ids) or {r["source_id"] for r, _ in rows} != ids):
+        raise ValueError("formal replay ledger differs from physically verified sources")
+    for record, _ in rows:
+        name = record["source_id"]
+        receipt = ledger["sources"][name]
+        if receipt["passed"] is not True or any(receipt[k] != record[k] for k in SOURCE_DIGEST_FIELDS):
+            raise ValueError(f"strict replay source approval differs for {name}")
+    return rows
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("campaign", "stations", "order", "output", "attempt-ledger"):
@@ -152,16 +173,8 @@ def main():
     report["rejected"] = report["rejected_sites"] + len(prior_rejections)
     (args.output / "coverage.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     if args.train_lists:
-        # Pilot seed collections use a different transit-generation treatment.
-        admitted = [(r, p) for r, p in admitted if r["parent_source_ids"]]
         verified = json.loads(args.substep_ledger.read_text())
-        ids = set(verified["accepted_source_ids"])
-        if (verified["prerequisites_passed"] is not True or verified["pending_source_ids"]
-                or len(ids) != verified["verified_count"]
-                or len(ids) != len(verified["accepted_source_ids"])
-                or not ids <= {r["source_id"] for r, _ in admitted}):
-            raise ValueError("formal replay ledger differs from physically verified sources")
-        admitted = [(r, p) for r, p in admitted if r["source_id"] in ids]
+        admitted = strict_sources(admitted, verified)
         geometry = distribution(admitted, report["bounds"])
         if (len(admitted) < 200 or geometry["distinct_geometry"] != len(admitted)
                 or not np.all(np.array(geometry["counts_by_axis"]) > 0)):
@@ -174,6 +187,11 @@ def main():
         for key, rows in dict(**paired, all=admitted).items():
             plans[key] = {
                 "sources": [str(path.resolve()) for r, path in rows],
+                "source_bindings": [
+                    dict(path=str(path.resolve()), source_id=r["source_id"],
+                         **{key: r[key] for key in SOURCE_DIGEST_FIELDS})
+                    for r, path in rows
+                ],
                 "recovery_episodes": sum(bool(r["disturbance_m"]) for r, path in rows),
                 "distribution": distribution(rows, report["bounds"]),
             }

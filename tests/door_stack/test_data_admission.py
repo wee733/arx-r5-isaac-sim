@@ -1,6 +1,10 @@
+import json
+import sys
+
 import pytest
+from door_stack.data import coverage
 from door_stack.data.auditor import check_physics_receipt
-from door_stack.data.coverage import select_pairs
+from door_stack.data.coverage import SOURCE_DIGEST_FIELDS, select_pairs, strict_sources
 from door_stack.eval.release import score, wilson
 
 
@@ -46,6 +50,74 @@ def test_matched_coverage_must_include_both_recovery_and_normal():
     wide = dict(coverage="continuous", disturbance_m=0.045)
     with pytest.raises(ValueError):
         select_pairs([(narrow, "a"), (wide, "b")])
+
+
+@pytest.fixture
+def strict_ledger():
+    rows, receipts = [], {}
+    for i, name in enumerate(("a", "b")):
+        hashes = {key: f"{3 * i + j:064x}" for j, key in enumerate(SOURCE_DIGEST_FIELDS)}
+        rows.append((dict(source_id=name, parent_source_ids=["parent"], **hashes), name))
+        receipts[name] = dict(passed=True, **hashes)
+    ledger = dict(accepted_source_ids=["b", "a"], prerequisites_passed=True,
+                  pending_source_ids=[], verified_count=2, sources=receipts)
+    return rows, ledger
+
+
+def test_admission_matches_ledger_by_source_and_preserves_frozen_schedule(strict_ledger):
+    rows, ledger = strict_ledger
+    assert strict_sources(rows, ledger) == rows
+
+
+@pytest.mark.parametrize("key", SOURCE_DIGEST_FIELDS)
+def test_source_cannot_borrow_approved_hash_from_another_station(strict_ledger, key):
+    rows, ledger = strict_ledger
+    ledger["sources"]["a"][key] = ledger["sources"]["b"][key]
+    with pytest.raises(ValueError, match="approval differs for a"):
+        strict_sources(rows, ledger)
+
+
+def test_listed_source_requires_a_passing_complete_receipt(strict_ledger):
+    rows, ledger = strict_ledger
+    ledger["sources"]["a"]["passed"] = False
+    with pytest.raises(ValueError, match="approval differs for a"):
+        strict_sources(rows, ledger)
+    ledger["sources"]["a"]["passed"] = True
+    del ledger["sources"]["a"]["trace_sha256"]
+    with pytest.raises(KeyError, match="trace_sha256"):
+        strict_sources(rows, ledger)
+
+
+def test_formal_lists_publish_ordered_path_and_three_digests_per_source(tmp_path, monkeypatch):
+    rows, receipts = [], {}
+    for i in range(200):
+        name = f"site_{i:03}"
+        hashes = {key: f"{3 * i + j:064x}" for j, key in enumerate(SOURCE_DIGEST_FIELDS)}
+        record = dict(source_id=name, offset=[i / 200] * 3, parent_source_ids=["parent"],
+                      coverage=("narrow", "continuous")[i % 2], disturbance_m=0.045 * (i // 2 % 2),
+                      supervised_frames=30, **hashes)
+        rows.append((record, tmp_path / name / "episode.h5"))
+        receipts[name] = dict(passed=True, **hashes)
+    report = dict(attempted_sites=200, rejected_sites=0, bounds=[[0, 1]] * 3)
+    monkeypatch.setattr(coverage, "inventory", lambda *_: (report, rows))
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps(dict(prerequisites_passed=True, accepted_source_ids=list(receipts),
+                                      verified_count=200, pending_source_ids=[], sources=receipts)))
+    attempts = tmp_path / "attempts.json"
+    attempts.write_text(json.dumps({"infrastructure_rejections": []}))
+    monkeypatch.setattr(sys, "argv", ["coverage", "--campaign", str(tmp_path), "--stations", "stations",
+                        "--order", "order", "--output", str(tmp_path), "--attempt-ledger", str(attempts),
+                        "--substep-ledger", str(ledger), "--train-lists"])
+    coverage.main()
+    plans = json.loads((tmp_path / "train-lists.json").read_text())
+    for name, count in (("narrow", 100), ("continuous", 100), ("all", 200)):
+        group = plans[name]
+        assert len(group["sources"]) == count
+        assert group["sources"] == [r["path"] for r in group["source_bindings"]]
+        for row in group["source_bindings"]:
+            site = row["source_id"]
+            assert row["path"] == str(tmp_path / site / "episode.h5")
+            assert all(row[key] == receipts[site][key] for key in SOURCE_DIGEST_FIELDS)
 
 
 def test_empty_evaluation_matrix_rejected():
