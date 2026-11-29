@@ -8,7 +8,7 @@ import h5py
 import numpy as np
 
 from door_stack.contracts.control import Control
-from door_stack.contracts.takeover import recorded_door_offset, training_door_offset
+from door_stack.contracts.takeover import recorded_door_offset, training_door_offset, open_stall_seconds
 from door_stack.contracts.disturbance import displacement_m, recovery_displacement_m
 from door_stack.contracts.pose_codec import decode, encode
 from door_stack.sim.fixed import build_fixed, FixedStep
@@ -29,7 +29,7 @@ def export_actions(episode, path):
         np.save(stream, wire, allow_pickle=False)
 
 
-def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodiment="fixed", substeps_only=False, door_offset=(0., 0., 0.)):
+def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodiment="fixed", substeps_only=False, door_offset=(0., 0., 0.), open_stall_s=.5):
     floating = embodiment == "b2arx"
     environment_name = {"fixed": "DoorStack-Fixed-v0", "b2arx": "DoorStack-Floating-v0"}[embodiment]
     loaded = loaded_prefix is not None
@@ -79,7 +79,8 @@ def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodi
         if policy is not None:
             phases = (*PHASES, "policy_control", "reopen", *LOADED_PHASES[1:])
             door_offset = training_door_offset(door_offset, offset, manifest["config"]["bounds"]["training"])
-            episode.create_group("online").attrs["door_offset_station_xyz_m"] = door_offset
+            episode.create_group("online").attrs.update(door_offset_station_xyz_m=door_offset,
+                                                       open_stall_s=open_stall_seconds(open_stall_s))
             episode.attrs["intervention_kind"] = "online_dagger"
         if loaded:
             phases = (*PHASES, *LOADED_PHASES)
@@ -224,10 +225,17 @@ def main(*, recovery=False):
         intervention.add_argument("--loaded-prefix", type=Path, help="qualified recorded policy-prefix attempt directory")
         parser.add_argument("--policy-origin", type=Path, help="original RGB training-policy trial directory")
         parser.add_argument("--checkpoint-id")
+        parser.add_argument("--open-stall-s", choices=(.5, 1.5), type=float,
+                            help="open-finger stall window for this online training trial (seconds, default 0.5)")
         parser.add_argument("--door-offset-station-xyz-m", nargs=3, type=float, metavar=("X", "Y", "Z"),
                             help="physically move door at policy reset in station forward/lateral/up metres")
         parser.add_argument("--rpc-timeout", type=float, default=30.)
     args = parser.parse_args()
+    open_stall_s = .5
+    if recovery and args.open_stall_s is not None:
+        if not args.policy_socket or not args.output:
+            parser.error("select --open-stall-s only for a single online training trial, or specify it in each batch row")
+        open_stall_s = args.open_stall_s
     door_offset = (0., 0., 0.)
     if recovery and args.door_offset_station_xyz_m is not None:
         if not args.policy_socket or not args.output:
@@ -291,7 +299,7 @@ def main(*, recovery=False):
             print(f"BATCH_COMPLETE {args.batch_phase} {args.batch_plan.name}", flush=True)
             code = 0
         else:
-            code = 0 if run(args, policy=policy, loaded_prefix=loaded_prefix, embodiment=args.embodiment, door_offset=door_offset) else 2
+            code = 0 if run(args, policy=policy, loaded_prefix=loaded_prefix, embodiment=args.embodiment, door_offset=door_offset, open_stall_s=open_stall_s) else 2
     except Exception:
         traceback.print_exc()
         raise

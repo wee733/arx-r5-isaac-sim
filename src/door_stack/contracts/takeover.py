@@ -18,7 +18,7 @@ def unlock_margin(door):
     return (door[..., 1] >= np.deg2rad(HANDLE_MARGIN_DEG)) & (door[..., 2] >= LATCH_MARGIN_M)
 
 
-def trigger(trace, hz):
+def trigger(trace, hz, *, open_stall_s=.5):
     """Return the reason for intervention at the last measured policy step."""
     sample = trace[-1]
     norm = np.linalg.norm(sample[:3])
@@ -47,7 +47,9 @@ def trigger(trace, hz):
     if not load and closed and len(trace) >= window and all(s[8] == 0 and s[4] < 3 for s in trace[-window:]):
         return "missed_grip"
     if .012 <= norm <= .12 and not load and len(trace) >= window:
-        if np.linalg.norm(trace[-window][:3]) - norm <= .0015:
+        long_window = round(open_stall_s * hz)
+        if (len(trace) >= long_window and np.linalg.norm(trace[-window][:3]) - norm <= .0015
+                and np.linalg.norm(trace[-long_window][:3]) - norm <= .0015):
             return "stalled_alignment"
     return None
 
@@ -66,6 +68,16 @@ def training_door_offset(xyz, station, training_bounds):
         raise ValueError("door perturbation moves relative station geometry outside training")
     return delta
 
+
+def open_stall_seconds(value):
+    """Validate the training trial's JSON/HDF5 timing at its external boundary."""
+    if not isinstance(value, (float, int, np.floating, np.integer)) or value not in (.5, 1.5):
+        raise ValueError("open_stall_s must be either 0.5 or 1.5 seconds")
+    return float(value)
+
+
+def recorded_open_stall(group):
+    return open_stall_seconds(group.attrs.get("open_stall_s", .5))
 
 
 def recorded_door_offset(group):

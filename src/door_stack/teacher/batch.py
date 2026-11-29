@@ -6,7 +6,7 @@ from time import monotonic
 import h5py
 
 from door_stack.data.auditor import file_digest
-from door_stack.contracts.takeover import recorded_door_offset
+from door_stack.contracts.takeover import recorded_door_offset, open_stall_seconds, recorded_open_stall
 from door_stack.contracts.disturbance import displacement_m, recovery_displacement_m
 from .collect import run
 from .feedback_expert import EpisodeRejected
@@ -40,10 +40,11 @@ def run_batch(args, *, specs=None, policy=None):
         from door_stack.contracts.takeover import training_door_offset
         geometry = {row["source"]: row["offset"] for row in rows}
         for spec in specs:
+            spec["open_stall_s"] = open_stall_seconds(spec.get("open_stall_s", .5))
             spec["door_offset_station_xyz_m"] = training_door_offset(spec.get("door_offset_station_xyz_m", (0., 0., 0.)),
                     geometry[spec["source_id"]], manifest["config"]["bounds"]["training"]).tolist()
-    elif args.batch_phase == "collect" and any("door_offset_station_xyz_m" in spec for spec in specs):
-        raise ValueError("only online training accepts physical door reset perturbations")
+    elif args.batch_phase == "collect" and any("door_offset_station_xyz_m" in spec or "open_stall_s" in spec for spec in specs):
+        raise ValueError("only online training accepts physical door reset perturbations or a stall window")
     args.batch_root.mkdir(exist_ok=True, parents=True)
     provider = None
     if args.qualified_source is not None:
@@ -74,6 +75,8 @@ def run_batch(args, *, specs=None, policy=None):
                         or ep.attrs["disturbance_m"] != disturbance or ep.attrs["condition"] != args.condition
                         or ep.attrs["reset_seed"] != seed):
                     raise ValueError(f"resume does not match the registered trial for {source}")
+                if "online" in ep and recorded_open_stall(ep["online"]) != open_stall_seconds(spec.get("open_stall_s", .5)):
+                    raise ValueError(f"open-finger stall window differs from batch plan for {source}")
                 if "online" in ep and recorded_door_offset(ep["online"]).tolist() != spec.get("door_offset_station_xyz_m", [0., 0., 0.]):
                     raise ValueError(f"physical door reset differs from batch plan for {source}")
                 if args.batch_phase == "collect":
@@ -106,7 +109,8 @@ def run_batch(args, *, specs=None, policy=None):
         started = monotonic()
         try:
             passed = run(trial_args, pregrasp_provider=provider, policy=policy,
-                         door_offset=spec["door_offset_station_xyz_m"] if policy is not None else (0., 0., 0.))
+                         door_offset=spec["door_offset_station_xyz_m"] if policy is not None else (0., 0., 0.),
+                         open_stall_s=spec["open_stall_s"] if policy is not None else .5)
         except EpisodeRejected:
             passed = False
         print(f"BATCH {args.batch_phase} {source} passed={passed} wall_s={monotonic() - started:.2f}", flush=True)

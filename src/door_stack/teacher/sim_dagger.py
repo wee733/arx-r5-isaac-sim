@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.policy_rpc import PolicyRPC
 from door_stack.contracts.pose_codec import decode
-from door_stack.contracts.takeover import LOADED_REASONS, OPEN_M, trigger
+from door_stack.contracts.takeover import LOADED_REASONS, OPEN_M
 from .feedback_expert import EpisodeRejected, pose_action
 
 
@@ -131,8 +131,8 @@ def run_policy_takeover(expert, socket, checkpoint_id, timeout, reset_seed):
             trial.step(None, None, "policy_control", policy=policy)
             if trial.first_failure is not None:
                 raise EpisodeRejected(f"policy violated strict physics: {trial.first_failure}")
-            reason = trigger(trial.online_trace, expert.hz)
-            if reason:
+            if trial.online_first_trigger is not None:
+                _, reason = trial.online_first_trigger
                 break
             if trial.hold_steps >= control.hold_steps:
                 raise EpisodeRejected("policy completed task without an intervention")

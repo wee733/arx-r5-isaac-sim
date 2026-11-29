@@ -107,7 +107,7 @@ def test_physical_reset_offset_is_expressed_in_station_axes_before_images_or_phy
             training_door_offset(invalid, source, bounds)
 
 
-@pytest.mark.parametrize("corruption", [None, "wire", "reset", "dwell", "reason", "labels"])
+@pytest.mark.parametrize("corruption", [None, "wire", "reset", "dwell", "reason", "labels", "window", "historic"])
 def test_independent_online_audit_detects_broken_switch_wire_or_substep(corruption, tmp_path):
     import hashlib
     import h5py
@@ -137,6 +137,10 @@ def test_independent_online_audit_detects_broken_switch_wire_or_substep(corrupti
         ep = f.create_group("episode")
         ep.attrs.update(station_offset=[0., 0., 0.], disturbance_m=0., policy_checkpoint="fixed-policy")
         ep["online/wire_action"] = wire
+        if corruption != "historic":
+            ep["online"].attrs["open_stall_s"] = 1.5
+            for receipt in (original, replay):
+                receipt["events"]["policy_failure"].update(first_frame=n-1, open_stall_s=1.5)
         ep["policy/frame"] = np.arange(n)
         ep["policy/raw_action"] = wire[:n]
         ep["policy/post_observation"] = post
@@ -155,12 +159,60 @@ def test_independent_online_audit_detects_broken_switch_wire_or_substep(corrupti
             switch["reason"] = "handle_rebound"
         elif corruption == "dwell":
             door[n + 6, 1, 2] = .01555
+        elif corruption == "window":
+            replay["events"]["policy_failure"]["open_stall_s"] = .5
         elif corruption == "labels":
             labels[2] = True
         args = (ep, wire, names, phases, labels, recovery, original, replay, dict(door_joint_pos=door, online_post_observation=post),
                 30, dict(origin_world_m=[0, 0, 0], origin_yaw_deg=0.))
-        if corruption:
+        if corruption not in (None, "historic"):
             with pytest.raises((AssertionError, ValueError)):
                 verify_online(*args)
         else:
             assert verify_online(*args)["reason"] == reason
+
+
+
+def test_open_stall_window_changes_only_unloaded_stationary_open_approach():
+    from door_stack.contracts.takeover import open_stall_seconds, recorded_open_stall
+    for invalid in (0., 1., 1.4999, True, "1.5", np.nan, np.inf):
+        with pytest.raises(ValueError, match="0.5 or 1.5"):
+            open_stall_seconds(invalid)
+    assert recorded_open_stall(SimpleNamespace(attrs={})) == .5
+    rows = np.zeros((46, 9))
+    rows[:, 2] = .07
+    rows[:, 3] = OPEN_M
+    rows[:, 8] = OPEN_M
+    assert trigger(rows[:15], 30, open_stall_s=.5) == "stalled_alignment"
+    assert trigger(rows[:44], 30, open_stall_s=1.5) is None
+    assert trigger(rows[:45], 30, open_stall_s=1.5) == "stalled_alignment"
+    # The long window cannot take over if alignment recently resumed.
+    rows[-15:, 2] = np.linspace(.09, .07, 15)
+    assert trigger(rows, 30, open_stall_s=1.5) is None
+    rows[:, 8] = 0
+    assert trigger(rows[:1], 30, open_stall_s=1.5) == "premature_close"
+    rows[:, :3] = 0
+    assert trigger(rows[:15], 30, open_stall_s=1.5) == "missed_grip"
+    rows[:, 4] = 5.
+    assert trigger(rows[:12], 30, open_stall_s=1.5) == "stalled_loaded_twist"
+
+
+def test_independent_batch_replay_rejects_a_different_registered_stall_window(tmp_path):
+    import json
+    import h5py
+    from door_stack.teacher.batch import run_batch
+
+    source = "fixed_train_0000"
+    dest = tmp_path / source
+    dest.mkdir()
+    with h5py.File(dest / "episode.h5", "w") as f:
+        ep = f.create_group("episode")
+        ep.attrs.update(source_id=source, split="training", disturbance_m=0., condition="B", reset_seed=2)
+        ep.create_group("online").attrs["open_stall_s"] = 1.5
+    (dest / "result.json").write_text(json.dumps(dict(passed=True)))
+    stations = tmp_path / "stations.json"
+    stations.write_text(json.dumps(dict(stations=dict(training=[dict(source=source, offset=[0., 0., 0.])]))))
+    args = SimpleNamespace(batch_phase="replay", batch_root=tmp_path, stations=stations, physics_only=True,
+                           condition="B", qualified_source=None, control_gate=None)
+    with pytest.raises(ValueError, match="stall window differs"):
+        run_batch(args, specs=[dict(source_id=source, seed=2, disturbance_m=0., open_stall_s=.5)])

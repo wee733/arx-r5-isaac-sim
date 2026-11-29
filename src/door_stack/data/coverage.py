@@ -72,7 +72,11 @@ def inventory(campaign, station_file, order_file):
                         if episode.attrs["disturbance_m"] != attempt["disturbance_m"]:
                             raise ValueError(f"unregistered disturbance in {name}")
                         if "online" in episode:
-                            from door_stack.contracts.takeover import recorded_door_offset
+                            from door_stack.contracts.takeover import recorded_door_offset, recorded_open_stall, open_stall_seconds
+                            seconds = recorded_open_stall(episode["online"])
+                            if seconds != open_stall_seconds(attempt.get("open_stall_s", .5)):
+                                raise ValueError(f"open-finger stall window differs from campaign plan in {name}")
+                            record["open_stall_s"] = seconds
                             reset = recorded_door_offset(episode["online"]).tolist()
                             if reset != attempt.get("door_offset_station_xyz_m", [0., 0., 0.]):
                                 raise ValueError(f"unregistered physical door reset in {name}")

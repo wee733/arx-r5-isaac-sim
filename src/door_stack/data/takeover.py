@@ -82,9 +82,10 @@ def verify(episode, frames, labels, original, replay, replay_trace, fps):
 
 def verify_online(ep, wire, names, phases, labels, recovery, original, replay, replay_trace, fps, station_config):
     from door_stack.contracts.pose_codec import decode
-    from door_stack.contracts.takeover import HOLD_MARGIN_S, LOADED_REASONS, OPEN_M, trigger, unlock_margin, recorded_door_offset
+    from door_stack.contracts.takeover import HOLD_MARGIN_S, LOADED_REASONS, OPEN_M, trigger, unlock_margin, recorded_door_offset, recorded_open_stall
 
     delta = recorded_door_offset(ep["online"])
+    open_stall_s = recorded_open_stall(ep["online"])
     actual = replay["events"]["door_reset"]
     np.testing.assert_array_equal(actual["door_offset_station_xyz_m"], delta)
     expected = actual["nominal_door_root_world_m"] + Rotation.from_quat(actual["nominal_station_quaternion_xyzw"]).apply(delta)
@@ -131,8 +132,11 @@ def verify_online(ep, wire, names, phases, labels, recovery, original, replay, r
     for trace, receipt in ((source_trace, original), (replay_trace["online_post_observation"], replay)):
         if trace.shape != (n, 9) or not np.isfinite(trace).all():
             raise ValueError("incomplete live policy physics")
-        first = next(((i, why) for i in range(n) if (why := trigger(trace[:i + 1], fps))), None)
-        if first != (n - 1, reason) or receipt["events"]["policy_failure"]["reason"] != reason:
+        first = next(((i, why) for i in range(n) if (why := trigger(trace[:i + 1], fps, open_stall_s=open_stall_s))), None)
+        event = receipt["events"]["policy_failure"]
+        if "open_stall_s" in ep["online"].attrs and (event["open_stall_s"] != open_stall_s or event["first_frame"] != n - 1):
+            raise ValueError("source/replay stall window or first intervention frame differs from measured evidence")
+        if first != (n - 1, reason) or event["reason"] != reason:
             raise ValueError("handover does not agree with the first measured policy failure")
     np.testing.assert_allclose(switch["offset_mount_xyz_m"], offset[-1], rtol=0, atol=1e-6)
     requested = np.arange(n)[::round(fps * 4 / 15)]
@@ -167,5 +171,5 @@ def verify_online(ep, wire, names, phases, labels, recovery, original, replay, r
         if pull - dwell < n or not np.all(unlock_margin(joints[pull-dwell:pull])):
             raise ValueError("pull began before a continuous measured handle and latch margin")
     return dict(reason=reason, policy_frames=n, checkpoint=ep.attrs["policy_checkpoint"],
-                door_offset_station_xyz_m=delta.tolist(),
+                door_offset_station_xyz_m=delta.tolist(), open_stall_s=open_stall_s,
                 offset_mount_xyz_m=offset[-1].tolist(), secured_frames=dwell)

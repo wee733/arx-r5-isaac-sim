@@ -9,7 +9,7 @@ from PIL import Image
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.pose_codec import decode, encode
-from door_stack.contracts.takeover import LOADED_REASONS, OPEN_M, trigger
+from door_stack.contracts.takeover import LOADED_REASONS, OPEN_M, recorded_open_stall, trigger
 
 def append(group, key, value):
     data = np.asarray(value)
@@ -52,6 +52,9 @@ class Trial:
         self.policy_trace = []
         self.online = "online" in episode
         self.online_trace = []
+        self.online_first_trigger = None
+        if self.online:
+            self.open_stall_s = recorded_open_stall(episode["online"])
         self.first_failure = None
         self.hold_steps = 0
         self.last_phase = None
@@ -160,6 +163,10 @@ class Trial:
             if not np.isfinite(sample).all():
                 raise ValueError("nonfinite post-action takeover measurement")
             self.online_trace.append(sample)
+            if self.online_first_trigger is None:
+                reason = trigger(self.online_trace, self.session.control.policy_hz, open_stall_s=self.open_stall_s)
+                if reason is not None:
+                    self.online_first_trigger = len(self.online_trace) - 1, reason
             if not self.replay:
                 append(self.episode["policy"], "post_observation", sample)
         velocities = np.stack([row[3] for row in samples])
@@ -213,8 +220,9 @@ class Trial:
             self.events["policy_failure"] = failure_case(self.policy_trace, self.session.control.policy_hz)
             recovery_verified = recovery_verified and self.events["policy_failure"] is not None
         if self.online and self.online_trace:
-            reason = trigger(self.online_trace, self.session.control.policy_hz)
-            self.events["policy_failure"] = dict(reason=reason, policy_frames=len(self.online_trace),
+            frame, reason = self.online_first_trigger if self.online_first_trigger is not None else (None, None)
+            self.events["policy_failure"] = dict(reason=reason, first_frame=frame, open_stall_s=self.open_stall_s,
+                                                policy_frames=len(self.online_trace),
                                                 offset_mount_xyz_m=self.online_trace[-1][:3].tolist())
             phases = [p["name"] for p in self.phases]
             if reason in LOADED_REASONS:
@@ -224,6 +232,7 @@ class Trial:
                                          (not material.any() or np.all(observed[material, 1] > 0)))
             else:
                 recovery_verified = False
+            recovery_verified = recovery_verified and frame == len(self.online_trace) - 1
         return {"passed": strict and (not needs_recovery or recovery_verified),
                 "recovery_passed": strict and recovery_verified, "strict": strict, "frames": len(self.input), "phases": self.phases,
                 "events": self.events, "first_failure": self.first_failure,
