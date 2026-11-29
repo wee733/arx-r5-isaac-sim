@@ -50,6 +50,7 @@ venv/
 /docs/door/*
 !/docs/door/redesign_plan_20261128.md
 !/docs/door/redesign_results_20261129.md
+!/docs/door/agile_dagger_20261130.md
 /tests/*
 !/tests/door_stack/
 # Version the robot and door assets used to generate GR00T training data.

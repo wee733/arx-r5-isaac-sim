@@ -2,7 +2,7 @@
 
 固定基座 ARX R5A、单扇旋钮门与 Isaac Sim 6.1 / PhysX 构成本轮闭环基线。臂速按实际 120 Hz 物理状态验收，位置命令在机械臂安装座坐标系中表达。策略输入使用双相机 RGB 和 13 维本体状态。门角、锁舌和接触力供专家与物理评测使用。
 
-[总设计 v2.2](docs/door/redesign_plan_20261128.md) · [首轮实测报告](docs/door/redesign_results_20261129.md) · [资产入口与来源](assets/README.md) · [English](README.en.md)
+[总设计 v2.2](docs/door/redesign_plan_20261128.md) · [首轮实测报告](docs/door/redesign_results_20261129.md) · [五站探针与在线接管](docs/door/agile_dagger_20261130.md) · [资产入口与来源](assets/README.md) · [English](README.en.md)
 
 ![固定臂 0476 的策略抓偏与反馈专家接管](pictures/door_takeover_0476.jpg)
 
