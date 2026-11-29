@@ -74,6 +74,30 @@ def centered_command(measured, desired):
     return result
 
 
+def center_open_fingers(expert):
+    trial = expert.record
+    best = np.linalg.norm(expert.tool()[:3, 3] - expert.grasp()[:3, 3])
+    frames_remaining = 7 * expert.hz
+    settled = 0
+    while frames_remaining:
+        measured, desired = expert.tool(), expert.grasp()
+        action = pose_action(centered_command(measured, desired), .044)
+        trial.step(action, action, "recover_alignment")
+        if trial.first_failure is not None:
+            raise EpisodeRejected("physical safety threshold failed during learned-policy recovery")
+        error = np.linalg.norm(expert.tool()[:3, 3] - expert.grasp()[:3, 3])
+        settled = settled + 1 if error < .004 else 0
+        if settled >= round(.25 * expert.hz):
+            return float(error)
+        # Two sequential motions may both be advancing after seven seconds.
+        # Only a new 1.5 mm net gain can renew the stall window.
+        frames_remaining -= 1
+        if best - error >= .0015:
+            best = error
+            frames_remaining = 7 * expert.hz
+    raise EpisodeRejected(f"open-finger centering stalled for 7 s, residual {error:.4f} m")
+
+
 def recover_off_target(expert):
     from door_stack.sim import mdp
     from door_stack.sim.acceptance import as_numpy
@@ -85,20 +109,7 @@ def recover_off_target(expert):
             break
     else:
         raise EpisodeRejected("fingers did not reopen at the measured off-target pose")
-    settled = 0
-    for _ in range(7 * expert.hz):
-        measured, desired = expert.tool(), expert.grasp()
-        action = pose_action(centered_command(measured, desired), .044)
-        trial.step(action, action, "recover_alignment")
-        if trial.first_failure is not None:
-            raise EpisodeRejected("physical safety threshold failed during learned-policy recovery")
-        error = np.linalg.norm(expert.tool()[:3, 3] - expert.grasp()[:3, 3])
-        settled = settled + 1 if error < .004 else 0
-        if settled >= round(.25 * expert.hz):
-            break
-    else:
-        raise EpisodeRejected(f"open-finger centering failed, residual {error:.4f} m")
-    trial.events["recovered_error_m"] = float(error)
+    trial.events["recovered_error_m"] = center_open_fingers(expert)
     expert.hold(expert.grasp(), .028, "grasp_knob", .8)
     expert.finish_contact()
 
