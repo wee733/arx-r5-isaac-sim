@@ -1,18 +1,44 @@
 import hashlib
+import io
 import json
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import numpy as np
 import pytest
 from test_data_admission import valid_policy_rollout
 
 from door_stack.data.auditor import file_digest
 from door_stack.data.expansion import check, clip_paths
+from door_stack.contracts.pose_codec import decode
+from door_stack.contracts.replay_substeps import write_sidecar
 
 
 def dump(path, value):
     path.write_text(json.dumps(value))
+
+
+def replay_fixture(directory, source, result):
+    directory.mkdir(parents=True)
+    count = result["frames"]
+    wire = np.zeros((count, 7), dtype=np.float32)
+    encoded = io.BytesIO()
+    np.save(encoded, wire)
+    wire_sha = hashlib.sha256(encoded.getvalue()).hexdigest()
+    outcome = dict(result, source_hdf5_sha256=source, exported_action_sha256=wire_sha,
+                   action_source="decoded_export")
+    ticks = 4 * count
+    door = np.zeros((ticks, 3))
+    door[120:, 1:] = [np.deg2rad(44), 0.016]
+    door[188:, 0] = np.deg2rad(31)
+    fingers = np.zeros((ticks, 2, 2, 3))
+    fingers[60:, :, 0, 0] = [5, -6]
+    data = dict(tick=np.arange(1, ticks+1), wire_action=wire, input_action=decode(wire),
+                door_joint_pos=door, finger_contacts=fingers, arm_velocity=np.zeros((ticks, 6)),
+                arm_contacts=np.zeros((ticks, 1, 3)), camera_clearance=np.full(ticks, 0.06))
+    write_sidecar(directory, data, 30, source, wire_sha, outcome)
+    return outcome
 
 
 def package(path, sites, manifest):
@@ -29,12 +55,15 @@ def package(path, sites, manifest):
             reset_seed=100,
             passed=True,
         )
+        substeps = path / "provenance/replays" / sha
+        replay = replay_fixture(substeps, sha, result)
         sources[sha] = dict(
             condition="B",
             source=result,
-            replay=dict(result, source_hdf5_sha256=sha, action_source="decoded_export"),
+            replay=replay,
             parent_sha256=None,
             trace_sha256="x",
+            substeps_sha256=file_digest(substeps / "replay_120hz.json"),
         )
         rows.append(
             dict(
@@ -84,7 +113,7 @@ def package(path, sites, manifest):
     dump(
         meta / "source_receipts.json",
         dict(
-            version=2,
+            version=3,
             parents={},
             stations_sha256=file_digest(manifest),
             sources=sources,
@@ -103,6 +132,7 @@ def package(path, sites, manifest):
         ("parent", "missing or mismatched parent"),
         ("clips", "changed a qualified observation"),
         ("bytes", "clip bytes changed"),
+        ("substeps", "120 Hz replay artifact bytes/identity"),
         ("source", "strict source superset"),
     ],
 )
@@ -131,6 +161,8 @@ def test_extension_rejects_tampering(tmp_path, mutation, reason):
         record["condition"] = record["source"]["condition"] = record["replay"]["condition"] = "A"
     if mutation == "bytes":
         clip_paths(large, 1)["ego"].write_bytes(b"wrong-view")
+    if mutation == "substeps":
+        (large / "provenance/replays" / new["source_sha256"] / "replay_120hz.npz").write_bytes(b"wrong ticks")
     if mutation == "clips":
         p = clip_paths(large, 1)["parquet"]
         pq.write_table(

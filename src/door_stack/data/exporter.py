@@ -6,6 +6,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+from shutil import copyfile
 import tempfile
 
 import av
@@ -15,9 +16,9 @@ from PIL import Image
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .auditor import columns, file_digest
+from .auditor import columns, file_digest, require_substeps
 from .task import TASK
-from .lineage import archive_parents, check_lineage
+from .lineage import SUBSTEP_FILES, archive_parents, check_lineage
 
 POSE_NAMES = ["x_m", "y_m", "z_m", "rx_rad", "ry_rad", "rz_rad", "finger_m"]
 
@@ -105,11 +106,17 @@ def export(paths, stations, split, output, *, parent_sources=()):
                     raise ValueError("duplicate source bytes")
                 known_sources.add(audithash)
                 local_sources[audithash] = str(path.resolve())
+                substeps = out / "provenance/replays" / audithash
+                substeps.mkdir(parents=True)
+                for name in SUBSTEP_FILES:
+                    copyfile(path.parent / name, substeps / name)
+                require_substeps(substeps, receipt, fps)
                 source_receipts[audithash] = {
                     "condition": str(ep.attrs["condition"]),
                     "source": json.loads((path.parent / "result.json").read_text()),
                     "replay": receipt,
                     "trace_sha256": file_digest(path.parent / "replay.npz"),
+                    "substeps_sha256": file_digest(substeps / "replay_120hz.json"),
                     "parent_sha256": str(ep.attrs["parent_episode_sha256"])
                     if audit["parent_source_ids"]
                     else None,
@@ -263,7 +270,7 @@ def export(paths, stations, split, output, *, parent_sources=()):
         write_json(
             meta / "source_receipts.json",
             {
-                "version": 2,
+                "version": 3,
                 "parents": parents,
                 "stations_sha256": file_digest(stations),
                 "sources": source_receipts,

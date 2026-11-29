@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.pose_codec import decode, encode
-from door_stack.data.auditor import columns, file_digest
+from door_stack.data.auditor import columns, file_digest, require_substeps
 
 
 def _probe_replay(directory, controller, recovery):
@@ -44,6 +44,7 @@ def _probe_replay(directory, controller, recovery):
             if not (ep.attrs["disturbance_m"] > 0 and events["offset_error_m"] >= .012
                     and events["recovered_error_m"] < .004 and np.any(ep["recovery_label_valid"][:])):
                 raise ValueError("Recovery evidence lacks a measured misgrasp and subsequent realignment")
+        require_substeps(directory, replay, fps)
 
 
 def annotate_source(source: Path, gate_path: Path, stations: Path, output: Path | None):

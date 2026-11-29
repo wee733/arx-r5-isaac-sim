@@ -5,9 +5,10 @@ from shutil import copyfile
 
 import numpy as np
 
-from .auditor import check_physics_receipt, columns, file_digest
+from .auditor import check_physics_receipt, columns, file_digest, require_substeps
 
-PARENT_FILES = ("episode.h5", "wire_actions.npy", "result.json", "replay.json", "replay.npz")
+SUBSTEP_FILES = ("replay_120hz.json", "replay_120hz.npz")
+PARENT_FILES = ("episode.h5", "wire_actions.npy", "result.json", "replay.json", "replay.npz", *SUBSTEP_FILES)
 
 
 def read_parent(path, stations, split):
@@ -21,6 +22,7 @@ def read_parent(path, stations, split):
     ):
         episode = recording["episode"]
         _, _, _, audit = columns(episode, stations, replay, trace)
+        require_substeps(directory, replay, audit["fps"])
         if audit["split"] != split or episode.attrs["env_name"] != "DoorStack-Fixed-v0":
             raise ValueError("parent demonstration belongs to a different workcell or partition")
         for physical in (json.loads((directory / "result.json").read_text()), replay):
@@ -65,6 +67,7 @@ def verify_parent_bytes(directory, evidence, allowed, sha, fps):
             "external parent differs from its archived physics files or registered station"
         )
     replay = json.loads((directory / "replay.json").read_text())
+    require_substeps(directory, replay, fps)
     if (
         replay["source_hdf5_sha256"] != sha
         or replay["exported_action_sha256"] != files["wire_actions.npy"]

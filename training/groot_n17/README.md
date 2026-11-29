@@ -24,6 +24,8 @@ STATE_DROPOUT=0 VIDEO_HISTORY=2 TRAIN_STEPS=10000 \
 
 ## 金丝雀通过后的扩充训练集
 
+每条训练源都须在新的 PhysX 世界中用导出的七维动作独立回放。02 的回放会生成 `replay_120hz.npz` 和 `replay_120hz.json`。05 把它们保存在 `provenance/replays/<源 HDF5 的 SHA256>/`。本机和服务器均从实际子步数据复核开缝后双指持续抓握、六关节臂速、手臂碰撞、相机净空和门角，并核对动作字节、站位和复位种子。外部父示范包含相同的两份回放证据。
+
 先封存已经完成 ACT 评估的初始集，继续仅在预注册训练区采集。用 05 将原始集和新增示范重新导出为完整扩充集。对于只作增广父源的示范，05 使用可重复的 `--parent-source PATH/episode.h5`，将父源原始 HDF5、动作、实验回执、独立回放回执与轨迹存放于 `provenance/parents/<SHA256>/`。父源不占训练片段。05 在数据旁写出本机原始 HDF5 索引 `<导出目录>.sources.json`，包内保存独立 PhysX 回执和 Parquet、双相机视频摘要。
 
 ```bash

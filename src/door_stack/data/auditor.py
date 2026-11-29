@@ -15,6 +15,29 @@ def file_digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def measured_substeps(directory, replay):
+    """Read a fresh-physics replay of this source's exported actions at the same reset."""
+    from door_stack.contracts.replay_substeps import verify_sidecar
+
+    measured = verify_sidecar(
+        directory,
+        source_sha256=replay["source_hdf5_sha256"],
+        wire_sha256=replay["exported_action_sha256"],
+    )
+    identity = ("source_hdf5_sha256", "exported_action_sha256", "action_source", "condition",
+                "station_offset", "reset_seed", "frames")
+    if (measured["frames"] != replay["frames"]
+            or any(measured["replay_outcome"][key] != replay[key] for key in identity)):
+        raise ValueError("independent 120 Hz replay used a different reset or action sequence")
+    return measured
+
+
+def require_substeps(directory, replay, fps):
+    measured = measured_substeps(directory, replay)
+    if measured["passed"] is not True or measured["fps"] != fps:
+        raise ValueError("independent 120 Hz replay failed or used a different control rate")
+
+
 def check_physics_receipt(receipt, count, fps):
     if (
         receipt["passed"] is not True

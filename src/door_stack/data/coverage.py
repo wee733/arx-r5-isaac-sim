@@ -7,7 +7,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from .auditor import columns
+from .auditor import columns, measured_substeps
 
 
 def distribution(rows, bounds):
@@ -53,9 +53,19 @@ def inventory(campaign, station_file, order_file):
                 replay = json.loads(replay_path.read_text())
                 if not replay["passed"]:
                     record.update(status="replay_rejected", first_failure=replay["first_failure"])
+                elif not (root / "replay_120hz.json").is_file():
+                    record["status"] = "awaiting_substeps"
                 else:
+                    measured = measured_substeps(root, replay)
+                    if measured["passed"] is not True:
+                        record.update(status="replay_rejected",
+                                      first_failure_tick=measured["first_failure_tick"])
+                        rows.append(record)
+                        continue
                     with h5py.File(raw) as source, np.load(root / "replay.npz") as trace:
                         episode = source["episode"]
+                        if measured["fps"] != episode.attrs["fps"]:
+                            raise ValueError(f"independent replay control frequency differs at {name}")
                         if episode.attrs["disturbance_m"] != attempt["disturbance_m"]:
                             raise ValueError(f"unregistered disturbance in {name}")
                         *_, audit = columns(episode, stations, replay, trace)
@@ -81,6 +91,7 @@ def inventory(campaign, station_file, order_file):
             "in_progress",
             "collection_rejected",
             "awaiting_replay",
+            "awaiting_substeps",
             "replay_rejected",
             "admitted",
         )
@@ -127,7 +138,11 @@ def main():
         action="store_true",
         help="emit paired train lists after at least 200 admissions",
     )
+    p.add_argument("--substep-ledger", type=Path,
+                   help="completed 120 Hz replay admissions for the formal acquisition")
     args = p.parse_args()
+    if args.train_lists and args.substep_ledger is None:
+        p.error("formal train lists require the independent 120 Hz replay ledger")
     args.output.mkdir(parents=True, exist_ok=True)
     report, admitted = inventory(args.campaign, args.stations, args.order)
     ledger = json.loads(args.attempt_ledger.read_text())
@@ -139,7 +154,15 @@ def main():
     if args.train_lists:
         # Pilot seed collections use a different transit-generation treatment.
         admitted = [(r, p) for r, p in admitted if r["parent_source_ids"]]
-        geometry = report["autodata"]
+        verified = json.loads(args.substep_ledger.read_text())
+        ids = set(verified["accepted_source_ids"])
+        if (verified["prerequisites_passed"] is not True or verified["pending_source_ids"]
+                or len(ids) != verified["verified_count"]
+                or len(ids) != len(verified["accepted_source_ids"])
+                or not ids <= {r["source_id"] for r, _ in admitted}):
+            raise ValueError("formal replay ledger differs from physically verified sources")
+        admitted = [(r, p) for r, p in admitted if r["source_id"] in ids]
+        geometry = distribution(admitted, report["bounds"])
         if (len(admitted) < 200 or geometry["distinct_geometry"] != len(admitted)
                 or not np.all(np.array(geometry["counts_by_axis"]) > 0)):
             raise ValueError("insufficient independently admitted continuous training data")

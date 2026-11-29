@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pyarrow.parquet as pq
 
-from .auditor import check_physics_receipt, file_digest
+from .auditor import check_physics_receipt, file_digest, require_substeps
 from .fingerprint import fingerprint
 from .lineage import check_lineage, read_parent, verify_parent_bytes
 
@@ -35,7 +35,7 @@ def inspect(root, stations, station_hash, *, verify_parent_physics=False):
     ]
     sources, rows, files = receipts["sources"], audit["episodes"], receipts["clips"]
     if (
-        receipts["version"] != 2
+        receipts["version"] != 3
         or receipts["stations_sha256"] != station_hash
         or audit["split"] != "training"
         or info["splits"] != {"train": f"0:{len(rows)}"}
@@ -90,6 +90,14 @@ def inspect(root, stations, station_hash, *, verify_parent_physics=False):
         by_source[source].append(key)
     if set(by_source) != set(sources):
         raise ValueError("missing source clip or replay receipt")
+    replays = root / "provenance/replays"
+    if {p.name for p in replays.iterdir()} != set(sources):
+        raise ValueError("registered sources and packaged physical replays differ")
+    for source, evidence in sources.items():
+        directory = replays / source
+        if file_digest(directory / "replay_120hz.json") != evidence["substeps_sha256"]:
+            raise ValueError("independent 120 Hz replay receipt changed after export")
+        require_substeps(directory, evidence["replay"], info["fps"])
     for sha, keys in by_source.items():
         ordered = sorted(keys)
         if any(b[1] < a[2] for a, b in zip(ordered, ordered[1:])):
@@ -124,8 +132,10 @@ def verify_raw(path, keys, clips, evidence, stations, fps):
         replay != evidence["replay"]
         or read(path.parent / "result.json") != evidence["source"]
         or file_digest(path.parent / "replay.npz") != evidence["trace_sha256"]
+        or file_digest(path.parent / "replay_120hz.json") != evidence["substeps_sha256"]
     ):
         raise ValueError("expanded evidence differs from the raw physics experiment")
+    require_substeps(path.parent, replay, fps)
     with (
         h5py.File(path) as recording,
         np.load(path.parent / "replay.npz", allow_pickle=False) as trace,
