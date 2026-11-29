@@ -138,3 +138,9 @@
 每条正式训练记录绑定源 HDF5、导出动作和 120 Hz 回放轨迹的三个摘要。108 条的留档重查中，324/324 个实际文件与物理验收台账一致；因为未达到 200 条，训练名单没有发布。正式名单还随站位、调度顺序与两份准入台账一起封存，恢复训练复用该封存记录。[108 条原始核验回执](../../generated/redesign_20261129_172901/verification/source-bindings-108/result.json) · [正式采集封存入口](../../training/lerobot_dp_act/cohort.py)
 
 正式交付镜像里，03 从已有 0315 的原始文件和 0486 的父示范重新核验，读到 1,035 帧、36 个有效纠偏标签、4,140 个物理子步和 32.011° 末门角。改用 0125 的另一份真实回放轨迹后，03 拒绝发布审计回执。宿主机与交付镜像各通过相同的 145 项主仓测试，另 6 项 GR00T/PEFT 测试在专用环境通过，本次主仓合计 151 个不同测试全部取得通过记录。[03 正负例、测试 JUnit 与运行命令](../../generated/redesign_20261129_172901/autodata/03-reentry-6e0cd44f5bc7/result.json)
+
+## 正式轻量训练的软件版本
+
+正式 ACT 工作树冻结在 `989e6c4`，记录 229 个运行文件的摘要和交付镜像 ID。该版本的宿主与镜像各收集 177 个测试，均通过 171 个，跳过的相同 6 个在 GR00T 专用环境分别通过，按测试 ID 去重为 **177/177**。[冻结清单](../../generated/redesign_20261129_172901/canary-source/experiment-source.json) · [回归统计与原始 JUnit](../../generated/redesign_20261129_172901/verification/frozen-regression/)
+
+在交付镜像中，默认 Arena 录制器实际取得两张 640×480 RGB，以及每个 30 Hz 控制周期的四组 7 维关节命令。显式关闭相机的物理构型保留三组接触传感器，完整执行四个物理子步。重构前后，同一训练站位、种子和 ACT 权重的 60 帧录像字节、动作、观测和 240 个物理子步相同。可选原生录制器的握持统计按控制帧计算；正式训练源及策略闭环另行读取逐个 120 Hz 物理子步判定持握。[默认与无相机构型](../../generated/redesign_20261129_172901/verification/native-recorder-builder/contract-result.json) · [重构前后逐数组对照](../../generated/redesign_20261129_172901/verification/native-recorder-contract/contract-result.json)
