@@ -22,7 +22,18 @@ def main():
         description="Serve a mount-frame policy over a private Unix socket"
     )
     p.add_argument(
-        "--backend", choices=("act", "act-discrete-gripper", "groot", "dp", "wam"), required=True
+        "--backend",
+        choices=(
+            "act",
+            "act-discrete-gripper",
+            "act-binary",
+            "flow-binary",
+            "groot",
+            "groot-binary",
+            "dp",
+            "wam",
+        ),
+        required=True,
     )
     p.add_argument("--checkpoint", type=Path, required=True)
     p.add_argument("--socket", type=Path, required=True)
@@ -39,6 +50,12 @@ def main():
         from training.lerobot_dp_act.act import load as factory
     elif args.backend == "act-discrete-gripper":
         from training.lerobot_dp_act.gripper import load as factory
+    elif args.backend == "act-binary":
+        from training.lerobot_dp_act.binary_act import load as factory
+    elif args.backend == "groot-binary":
+        from door_stack.policy.groot import load_binary as factory
+    elif args.backend == "flow-binary":
+        from training.lerobot_dp_act.flow import load as factory
     elif args.backend == "groot":
         from door_stack.policy.groot import load as factory
     else:

@@ -1,32 +1,30 @@
-# 固定臂 ACT 配对实验
+# 固定臂 ACT 与在线 Sim-DAgger
 
-实验读取通过独立七维动作回放的 LeRobot v2.1 数据。每个时间步使用双相机图像与 13 维状态预测安装座坐标系中的绝对 XYZ、旋转向量和夹爪位置。训练标签把同一动作块各目标的 XYZ 减去块首实测位置，旋转用块首实测姿态的逆与目标姿态作 SO(3) 复合，夹爪保留绝对值。请求时根据同一帧的本体观测恢复绝对目标。采用 LeRobot 0.4.4 的 ACT、ResNet18、两层 Transformer 编码器，预测 16 个 30 Hz 动作，每次执行前 8 步。
+当前学生使用 ACT CVAE。两路 RGB 与实测 13 维安装座坐标状态进入同一个模型。每个动作块输出六维相对位姿和独立夹爪 logit。训练对有效时间步分别计算位姿 L1 和夹爪二元交叉熵，推理把正 logit 解码为 28 mm，其余解码为 0 mm。专家动作列出现第三种夹爪目标会中止训练。30 Hz 时预测 16 帧，每 8 帧重规划。
 
-从仓库根目录运行。以下变量分别指向本次运行目录和装有 LeRobot 0.4.4、PyTorch、torchvision、PyAV、PyArrow、OpenCV、safetensors 与本仓包的 Python。执行命令的宿主环境需要安装 `.[data]`。
+`--video-history 1` 使用当前帧。`--video-history 2` 把每个相机相邻两个控制时刻的图像按时间沿宽度拼接。复位第一帧重复一次。专家接管切片起始处缺少上帧时跳过这个训练窗口。两种配置都通过原有 PolicyRPC 输入双相机和实测本体状态。
+
+在仓库根目录运行。先将 `ACT_PYTHON` 指向安装了本仓包和此目录锁定依赖的解释器，将 `BASE`、`RUN` 分别指向通过独立回放的正式 LeRobot 包和本轮实验目录。
 
 ```bash
-uv venv --python 3.12 "$RUN/act-locked"
-uv pip sync --python "$RUN/act-locked/bin/python" training/lerobot_dp_act/requirements.txt
-uv pip install --python "$RUN/act-locked/bin/python" --no-deps -e .
-ACT_PYTHON="$RUN/act-locked/bin/python"
-ACQUISITION="$RUN/canary/inputs/acquisition"
+"$ACT_PYTHON" -m training.lerobot_dp_act.train_binary \
+  --dataset "$BASE" --cache "$RUN/rgb-cache" --output "$RUN/round0" --video-history 1
 
-python -m training.lerobot_dp_act.cohort --campaign "$RUN/teacher/campaign" \
-  --attempt-ledger "$RUN/teacher/campaign-ledger.json" \
-  --substep-ledger "$RUN/teacher/substep-ledger.json" \
-  --stations "$RUN/station-split.json" --order "$RUN/training-order.json" \
-  --output "$ACQUISITION"
+"$ACT_PYTHON" -m training.lerobot_dp_act.train_binary \
+  --mixture "$RUN/round1-mixture.json" --cache "$RUN/rgb-cache" \
+  --output "$RUN/round1" --video-history 1
 
-python -m training.lerobot_dp_act.experiment --train-lists "$ACQUISITION/train-lists.json" \
-  --parent-source "$RUN/teacher/fixed_train_0486_normal_ready/episode.h5" \
-  --stations "$ACQUISITION/stations.json" --output "$RUN/canary" --act-python "$ACT_PYTHON"
+"$ACT_PYTHON" scripts/06_serve_policy.py --backend act-binary \
+  --checkpoint "$RUN/round1" --horizon 16 --socket "$SOCKET"
 ```
 
-正式训练名单要求至少 200 个通过独立回放的扩增源。覆盖审计逐站将 `episode.h5`、`wire_actions.npy` 与 `replay_120hz.npz` 的 SHA‑256 同指定的 120 Hz 台账核对。每组名单的 `source_bindings` 按 `sources` 的顺序固定路径、站位 ID 和这三个摘要。启动或恢复 ACT 时，入口在读写实验产物前核验三组输入，并在训练前核对导出包内的站位、动作回放回执和 120 Hz 轨迹。复现实验时使用该批次封存的台账与名单。
+每个 DAgger 轮次读取 `training.common.mixer` 定义的 `datasets` 清单，每项指定 `path`、`domain` 和正值 `weight`。程序按权重选训练包，再在该包的有效监督窗口内均匀采样。同一训练站位在所有轮次按固定种子划入拟合或优化器验证。均值和标准差只用拟合窗口估计。每轮保存验证集最优权重，在固定验证窗口的位姿 L1 与二元交叉熵之和连续多次停止改善后结束。达到计算上限时在 `training.json` 标记 `converged=false`。回执包含数据包指纹、来源、划分、观测配置与逐次验证损失。闭环结果另按 `fast_dev5` 五站一种子记录。
 
-窄覆盖与连续覆盖按正常/恢复分类匹配源数量、可采样帧数、优化器更新与随机种子。全部数据另训一组。先完成开发区的逐站位三重复。全量 ACT 达到预注册成功率才打开封存区。源码、权重、数据身份以及结果按条件落盘；逐回合保留双视图录像、120 Hz 臂速、开门事件与首次失败阶段。服务器使用 `all/dataset`、初始站位 JSON 和 `canary.json` 复核放行。
+### Flow Matching 对照
 
-### ACT 夹爪译码消融
+DAgger 数据验证后，在同一混合清单、划分、种子和历史长度上将训练命令增加 `--backend flow-binary`。06 服务选择相同后端。该模型复用双视角图像和状态的 Transformer 编码器，对整块归一化六维位姿学习条件速度场，从高斯噪声经八次 Euler 积分生成位姿，夹爪仍单独做二分类。训练用线性噪声到标签的插值及其条件速度，验证对固定种子的生成动作计算同一组误差，RPC 按每次环境复位种子采样。[Flow Matching 原文](https://arxiv.org/abs/2210.02747)
+
+### 历史 ACT 夹爪译码消融
 
 `act-discrete-gripper` 读取同一个 ACT 的连续 7 维预测，逐步将第 7 维译为训练标签中距离最近的夹爪命令，中点取较小值。双视角、连续 13 维本体输入、六维位姿及动作时域沿用原模型。该消融不需要重新训练。
 

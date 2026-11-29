@@ -15,9 +15,9 @@ from .relative import absolute_chunk, REPRESENTATION
 HEIGHT, WIDTH = 96, 128
 
 
-def model(horizon, device):
-    rgb = PolicyFeature(FeatureType.VISUAL, (3, HEIGHT, WIDTH))
-    config = ACTConfig(
+def configuration(horizon, device, video_history=1):
+    rgb = PolicyFeature(FeatureType.VISUAL, (3, HEIGHT, WIDTH * video_history))
+    return ACTConfig(
         input_features={
             "observation.state": PolicyFeature(FeatureType.STATE, (13,)),
             "observation.images.wrist": rgb,
@@ -36,7 +36,10 @@ def model(horizon, device):
         pretrained_backbone_weights=None,
         device=device,
     )
-    return ACTPolicy(config).to(device)
+
+
+def model(horizon, device):
+    return ACTPolicy(configuration(horizon, device)).to(device)
 
 
 def resize(rgb):
@@ -45,6 +48,8 @@ def resize(rgb):
 
 def load(checkpoint: Path, horizon):
     info = json.loads((checkpoint / "training.json").read_text())
+    if info["backend"] != "lerobot_act":
+        raise ValueError("expected a continuous ACT checkpoint")
     if info["horizon"] != horizon:
         raise ValueError("checkpoint and requested horizon differ")
     if info["action_representation"] != REPRESENTATION:
