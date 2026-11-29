@@ -43,3 +43,30 @@ env PYTHONPATH=src:. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /home/lbz/Isaac/Is
 ## R0 分类夹爪 ACT
 
 单帧双视角 R0 在第 11,000 次参数更新时达到预设验证损失停滞条件，最低验证损失出现在第 9,500 步，位姿归一化 L1 为 0.06042，夹爪 BCE 为 0.00184，夹爪分类准确率为 99.93%。在训练区内部留出的 24 站，专家静止期间的 133 个动作块中没有提前拉门。在历史 0414 带载失效的 16 个动作块上，同一 R0 在 16/16 块里都提前拉门，尽管全部 128 个夹爪输出均正确。这项逐状态预测对比暴露了单纯离线示范在带载纠偏上的缺口。[训练回执](../../generated/agile_door_20261130/model/round0/training.json) · [条件动作对比](../../generated/agile_door_20261130/model/round0-transition.json)
+
+## 五站学生闭环
+
+| 学生 | 开发站 | 双指抓稳 | 解锁 | 严格成功 | 首次失败 |
+| --- | --- | ---: | ---: | ---: | --- |
+| R0 | [fixed_dev_0009](../../generated/agile_door_20261130/fast5-r0/development/fixed_dev_0009/587/result.json) | 1/1 | 0/1 | 0/1 | 超时，第 1799 帧 |
+| R0 | [fixed_dev_0018](../../generated/agile_door_20261130/fast5-r0/development/fixed_dev_0018/587/result.json) | 0/1 | 0/1 | 0/1 | 臂速超限，第 225 帧 |
+| R0 | [fixed_dev_0004](../../generated/agile_door_20261130/fast5-r0/development/fixed_dev_0004/587/result.json) | 0/1 | 0/1 | 0/1 | 臂速超限，第 439 帧 |
+| R0 | [fixed_dev_0007](../../generated/agile_door_20261130/fast5-r0/development/fixed_dev_0007/587/result.json) | 1/1 | 0/1 | 0/1 | 臂速超限，第 553 帧 |
+| R0 | [fixed_dev_0003](../../generated/agile_door_20261130/fast5-r0/development/fixed_dev_0003/587/result.json) | 1/1 | 0/1 | 0/1 | 臂速超限，第 333 帧 |
+
+R0 合计抓稳 3/5、解锁 0/5、严格成功 0/5。各站视频及逐物理步证据保存在同一回合目录。[五站汇总](../../generated/agile_door_20261130/fast5-r0/fast_dev5.json) · [07 实际命令](../../generated/agile_door_20261130/fast5-r0/development.cmd.json)
+
+## 观测历史消融
+
+同一份 200 源数据、相同种子和停滞规则下，两帧双相机 ACT 在第 11,500 步收敛，最佳第 10,750 步。相邻 RGB 完整的窗口参与训练；40 个从源中段截出的片段缺少上一帧，双帧训练跳过了这些片段的第一个锚点。
+
+| 指标 | 单帧 R0 | 双帧 R0 |
+| --- | ---: | ---: |
+| 各自训练区验证目标值 | 0.06226 | 0.05993 |
+| 相同 168 个转段动作块的中位旋转误差 | 0.133° | 0.091° |
+| 相同动作块的中位平移误差 | 0.114 mm | 0.246 mm |
+| 0414 真实带载失效状态上的提前拉门 | 16/16 | 16/16 |
+| 上述状态预测拉门位移中位数 | 6.062 mm | 6.157 mm |
+| 上述状态预测扭转中位数，专家为 0.727° | 0.00784° | 0.00464° |
+
+两种学生在上述带载状态都给出了 128/128 个正确的夹爪目标。两帧模型仍缺少需要的带载扭转，R1 沿用单帧配置以便比较接管数据的作用。[双帧训练命令](../../generated/agile_door_20261130/model/round0-history2-command.json) · [双帧训练回执](../../generated/agile_door_20261130/model/round0-history2/training.json) · [相同动作块对照](../../generated/agile_door_20261130/model/round0-history2-transition.json)
