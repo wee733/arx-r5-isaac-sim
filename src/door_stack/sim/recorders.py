@@ -1,21 +1,16 @@
 # Copyright 2026 wee733
 # SPDX-License-Identifier: Apache-2.0
 
-"""Ordinary Isaac Lab recorder terms for Arena's ARX scene.
-
-Helpers stay importable on a NumPy-only host. Recorder classes are created lazily
-after SimulationApp starts, and use RecorderTerm rather than Mimic environment
-methods. Camera mount/render alignment still needs the real Sim 6.1 acceptance
-run; sensor pose checks alone are not a rendered-image validation claim.
-"""
+"""Pre-action dual-camera capture and post-action physical evidence for Arena workcells."""
 
 from __future__ import annotations
 
 from copy import deepcopy
+import re
 
 import numpy as np
 
-from .acceptance import acceptance_state, as_numpy, reset_acceptance
+from .acceptance import RuntimeAcceptance, acceptance_state, as_numpy, reset_acceptance
 
 
 ARM_STATE_NAMES = [*(f'joint{i}' for i in range(1, 7)), 'joint7']
@@ -25,8 +20,6 @@ PANEL_BOX_HALF_SIZE = np.array((.3625, .019, .395))
 
 
 def _tensor(env, value):
-    if not hasattr(env, 'device'):
-        return np.asarray(value).copy()
     import torch
     return torch.as_tensor(np.asarray(value).copy(), device=env.device)
 
@@ -54,7 +47,7 @@ def _pose(positions, quaternions):
 
 def _body_pose(env, asset_name, body_name):
     if asset_name == 'robot':
-        body_name = getattr(env.cfg, 'robot_body_aliases', {}).get(body_name, body_name)
+        body_name = env.cfg.robot_body_names[body_name]
     asset = env.scene[asset_name]
     ids, matched = asset.find_bodies([body_name], preserve_order=True)
     if list(matched) != [body_name]:
@@ -63,24 +56,24 @@ def _body_pose(env, asset_name, body_name):
     return _pose(state[:, :3], state[:, 3:7])
 
 
-def _mount(env):
-    mount = getattr(env, '_approved_wrist_mount', None)
-    if mount is None:
-        mount = getattr(env.cfg, 'arx_wrist_mount', None)
-    if mount is None:
-        raise RuntimeError('Arena must supply the authored link6 OpenGL arx_wrist_mount')
-    mount = np.asarray(mount, dtype=float)
+def initialize_recording(env, env_ids):
+    """Allocate domain state once, before Arena starts or resets individual episodes."""
+    mount = np.asarray(env.cfg.arx_wrist_mount, dtype=float)
     if (mount.shape != (4, 4) or not np.isfinite(mount).all()
             or not np.allclose(mount[3], [0, 0, 0, 1], rtol=0, atol=1e-8)
             or not np.allclose(mount[:3, :3].T @ mount[:3, :3], np.eye(3), rtol=0, atol=1e-6)
             or not np.isclose(np.linalg.det(mount[:3, :3]), 1, rtol=0, atol=1e-6)):
         raise ValueError('arx_wrist_mount must be a finite rigid 4x4 transform')
     env._approved_wrist_mount = mount.copy()
-    return mount
+    env._arx_acceptance = RuntimeAcceptance(env.num_envs, behavior_family=env.cfg.behavior_family)
+    env._arx_camera_steps = np.zeros(env.num_envs, dtype=np.int64)
+    env._arx_last_camera_frame = np.full(env.num_envs, -1, dtype=np.int64)
+    env._arx_pre_action_camera = None
+    env._arx_joint_target_substeps = []
 
 
 def _expected_camera_pose(env):
-    return _body_pose(env, 'robot', 'link6') @ _mount(env)
+    return _body_pose(env, 'robot', 'link6') @ env._approved_wrist_mount
 
 
 def _camera_clearance(camera_pose, panel_pose):
@@ -116,42 +109,8 @@ def read_physical_state(env) -> dict[str, np.ndarray]:
     }
 
 
-def _new_camera_evidence(env, env_id):
-    sensor = env.scene.sensors['wrist_camera']
-    return {
-        'schema': 'arx-autodata-wrist-camera-v1', 'env_id': env_id,
-        'mount_link': 'link6', 'mount_transform': _mount(env).tolist(),
-        'camera_prim_pattern': sensor.cfg.prim_path,
-        'camera_batch_index': env_id,
-        'frames_verified': 0, 'max_position_error_m': 0., 'max_rotation_error_rad': 0.,
-        'pose_verified': False, 'rgb_frames_captured': 0,
-        'valid_rgb_frames': 0, 'capture_protocol_verified': False,
-        'timestamp_action_index_mapping_complete': False, 'human_reviewed': False,
-        'first_camera_frame_id': None, 'last_camera_frame_id': None,
-        'camera_frame_ids_available': False, 'camera_frame_ids_strictly_increasing': True,
-        'capture_order': ['set_world_poses', 'render', 'force_sensor_update', 'read_rgb'],
-        'alignment': 'pre_action_observation_at_30_hz',
-        'physics_diagnostics_alignment': 'post_action_at_30_hz',
-        'rendered_image_alignment_verified': False,
-    }
-
-
-def camera_evidence(env, env_id: int) -> dict:
-    """Return a detached JSON sidecar for finalization; no video claims are inferred."""
-    acceptance_state(env)._ids([env_id])
-    evidence = getattr(env, '_arx_camera_evidence', {})
-    if env_id in evidence:
-        return deepcopy(evidence[env_id])
-    return _new_camera_evidence(env, env_id)
-
-
 def _camera_frame_ids(sensor, num_envs):
-    raw = getattr(sensor, 'frame', None)
-    if raw is None:
-        raw = getattr(sensor.data, 'frame', None)
-    if raw is None:
-        raise RuntimeError('wrist camera has no reliable per-environment frame counter')
-    frame_ids = as_numpy(raw).reshape(-1)
+    frame_ids = as_numpy(sensor.frame).reshape(-1)
     if frame_ids.shape != (num_envs,) or not np.issubdtype(frame_ids.dtype, np.integer):
         raise ValueError('camera frame IDs must be integer rows indexed by environment')
     return frame_ids.copy()
@@ -180,72 +139,55 @@ def capture_pre_step(env):
     # Reject an accidental TiledCamera setup or a namespace-to-row permutation.
     if 'TiledCamera' in type(sensor).__name__:
         raise RuntimeError('the first AutoData profile requires ordinary Camera, not TiledCamera')
-    sensor_prims = getattr(sensor, '_sensor_prims', ())
-    if sensor_prims:
-        import re
-        for env_id, camera_prim in enumerate(sensor_prims):
-            path = str(camera_prim.GetPath())
-            if re.search(rf'/env_{env_id}/', path) is None:
-                raise RuntimeError(f'wrist camera batch row {env_id} belongs to {path}')
+    if len(sensor._sensor_prims) != env.num_envs:
+        raise RuntimeError('wrist camera must expose a distinct initialized prim for each environment')
+    for env_id, camera_prim in enumerate(sensor._sensor_prims):
+        path = str(camera_prim.GetPath())
+        if re.search(rf'/env_{env_id}/', path) is None:
+            raise RuntimeError(f'wrist camera batch row {env_id} belongs to {path}')
     pos_error = np.linalg.norm(actual[:, :3, 3] - expected[:, :3, 3], axis=1)
     relative = np.swapaxes(actual[:, :3, :3], 1, 2) @ expected[:, :3, :3]
     rot_error = Rotation.from_matrix(relative).magnitude()
-    evidence = getattr(env, '_arx_camera_evidence', None)
-    if evidence is None:
-        evidence = env._arx_camera_evidence = {}
-    active = as_numpy(getattr(env, 'active_episode_mask', np.ones(env.num_envs, bool))).astype(bool)
+    ids = np.flatnonzero(as_numpy(env.active_episode_mask))
     state = acceptance_state(env)
-    for env_id in np.flatnonzero(active):
-        env_id = int(env_id)
-        item = evidence.setdefault(env_id, _new_camera_evidence(env, env_id))
+    for env_id in ids:
         if (not np.isfinite([pos_error[env_id], rot_error[env_id]]).all()
                 or pos_error[env_id] > 1e-4 or rot_error[env_id] > 1e-3):
             raise RuntimeError(f'wrist camera mount mismatch in env {env_id}: '
                                f'{pos_error[env_id]:.9g} m, {rot_error[env_id]:.9g} rad')
-        if item['frames_verified'] != int(state.frames[env_id]):
-            item['capture_protocol_verified'] = False
-            raise RuntimeError(f'camera pre-action/action_index mapping is incomplete in env {env_id}')
-        if frame_ids[env_id] <= before_frame_ids[env_id]:
-            item['camera_frame_ids_strictly_increasing'] = False
-            item['capture_protocol_verified'] = False
-            raise RuntimeError(f'wrist camera frame did not advance in env {env_id}')
-        item['frames_verified'] += 1
-        item['pose_verified'] = True
-        item['rgb_frames_captured'] += 1
-        item['valid_rgb_frames'] += 1
-        frame_id = int(frame_ids[env_id])
-        previous = item['last_camera_frame_id']
-        item['camera_frame_ids_available'] = True
-        if previous is not None and frame_id <= previous:
-            item['camera_frame_ids_strictly_increasing'] = False
-            item['capture_protocol_verified'] = False
-            raise RuntimeError(f'wrist camera frame did not advance in env {env_id}')
-        if item['first_camera_frame_id'] is None:
-            item['first_camera_frame_id'] = frame_id
-        item['last_camera_frame_id'] = frame_id
-        item['capture_protocol_verified'] = True
-        item['timestamp_action_index_mapping_complete'] = True
-        item['max_position_error_m'] = max(item['max_position_error_m'], float(pos_error[env_id]))
-        item['max_rotation_error_rad'] = max(item['max_rotation_error_rad'], float(rot_error[env_id]))
+    if not np.array_equal(env._arx_camera_steps[ids], state.frames[ids]):
+        raise RuntimeError('camera pre-action/action_index mapping is incomplete')
+    if (np.any(frame_ids[ids] <= before_frame_ids[ids])
+            or np.any(frame_ids[ids] <= env._arx_last_camera_frame[ids])):
+        raise RuntimeError('wrist camera frame did not advance')
     panel_pose = _body_pose(env, 'door', 'door_panel')
     arms = _field(env.scene.sensors['arm_contacts'].data, 'net_normal_forces_w')
-    ids = np.flatnonzero(active)
-    state.observe_safety(ids, arms[ids], _camera_clearance(expected, panel_pose)[ids])
     frame = state.frames.copy()
-    env._arx_pre_action_camera = {
+    pre_action_camera = {
         'wrist_camera_pose': actual.copy(), 'wrist_camera_expected_pose': expected.copy(),
         'timestamp': frame[:, None] * env.step_dt, 'action_index': frame[:, None],
+        'camera_frame_id': frame_ids[:, None].copy(),
     }
-    env._arx_pre_action_camera['camera_frame_id'] = frame_ids[:, None].copy()
     # Replaces the official flat policy recorder rather than double-appending
     # obs/joint_pos. Preserve additional Arena policy fields in the same record.
-    obs = dict(getattr(env, 'obs_buf', {}).get('policy', {}))
-    obs['joint_pos'] = _tensor(env, _joint_state(env, 'robot', getattr(env.cfg, 'arm_state_names', ARM_STATE_NAMES)))
+    obs = dict(env.obs_buf['policy'])
+    obs['joint_pos'] = _tensor(env, _joint_state(env, 'robot', env.cfg.arm_state_names))
     obs['wrist_rgb'] = _tensor(env, rgb[..., :3])
-    if 'ego_camera' in env.scene.sensors:
-        ego = env.scene.sensors['ego_camera']
-        ego.update(0., force_recompute=True)
-        obs['ego_rgb'] = _tensor(env, as_numpy(ego.data.output['rgb'])[..., :3])
+    ego = env.scene.sensors['ego_camera']
+    before_ego = _camera_frame_ids(ego, env.num_envs)
+    ego.update(0., force_recompute=True)
+    ego_rgb = as_numpy(ego.data.output['rgb'])
+    if (ego_rgb.ndim != 4 or ego_rgb.shape[0] != env.num_envs or min(ego_rgb.shape[1:3]) < 1
+            or ego_rgb.shape[-1] < 3 or ego_rgb.dtype != np.uint8):
+        raise ValueError('ego RGB must be nonempty uint8 camera evidence for every environment')
+    ego_ids = _camera_frame_ids(ego, env.num_envs)
+    if np.any(ego_ids[ids] <= before_ego[ids]) or not np.array_equal(ego_ids[ids], frame_ids[ids]):
+        raise RuntimeError('ego camera must advance on the same capture tick as wrist')
+    obs['ego_rgb'] = _tensor(env, ego_rgb[..., :3])
+    state.observe_safety(ids, arms[ids], _camera_clearance(expected, panel_pose)[ids])
+    env._arx_camera_steps[ids] += 1
+    env._arx_last_camera_frame[ids] = frame_ids[ids]
+    env._arx_pre_action_camera = pre_action_camera
     env._arx_joint_target_substeps = []
     return 'obs', obs
 
@@ -258,7 +200,7 @@ def capture_joint_target_substep(env):
     command held for the whole control period.
     """
     robot = env.scene['robot']
-    state_names = getattr(env.cfg, 'arm_state_names', ARM_STATE_NAMES)
+    state_names = env.cfg.arm_state_names
     ids, names = robot.find_joints(state_names, preserve_order=True)
     if list(names) != list(state_names):
         raise ValueError('actuator target joint order differs from the state contract')
@@ -268,13 +210,15 @@ def capture_joint_target_substep(env):
 
 def capture_post_step(env):
     """Append physical diagnostics and update acceptance after the applied action."""
-    cached = getattr(env, '_arx_pre_action_camera', None)
+    cached = env._arx_pre_action_camera
     if cached is None:
         raise RuntimeError('post-step recording requires pre-action camera evidence')
+    targets = env._arx_joint_target_substeps
+    if len(targets) != env.cfg.decimation:
+        raise RuntimeError(f'expected {env.cfg.decimation} actuator samples, got {len(targets)}')
     physical = read_physical_state(env)
     state = acceptance_state(env)
-    active = as_numpy(getattr(env, 'active_episode_mask', np.ones(env.num_envs, bool))).astype(bool)
-    ids = np.flatnonzero(active)
+    ids = np.flatnonzero(as_numpy(env.active_episode_mask))
     state.update(ids, physical['door_joint_pos'][ids], physical['finger_contacts'][ids],
                  physical['arm_contacts'][ids], physical['camera_clearance'][ids],
                  panel_normal=physical['panel_pose'][ids, :3, 1])
@@ -285,9 +229,6 @@ def capture_post_step(env):
                    'runtime_finite_evidence': state.finite[:, None],
                    'runtime_max_arm_contact_n': state.max_arm[:, None],
                    'runtime_min_camera_clearance_m': state.min_clearance[:, None]}
-    targets = getattr(env, '_arx_joint_target_substeps', [])
-    if len(targets) != env.cfg.decimation:
-        raise RuntimeError(f'expected {env.cfg.decimation} actuator samples, got {len(targets)}')
     diagnostics['joint_target_substeps'] = np.stack(targets, axis=1)
     for env_id in ids:
         if state.frames[env_id] % 300 == 0:
@@ -303,9 +244,8 @@ def reset_recording(env, env_ids=None):
     state = acceptance_state(env)
     ids = state._ids(env_ids)
     reset_acceptance(env, ids)
-    evidence = getattr(env, '_arx_camera_evidence', {})
-    for env_id in ids:
-        evidence.pop(int(env_id), None)
+    env._arx_camera_steps[ids] = 0
+    env._arx_last_camera_frame[ids] = -1
 
 
 def merge_arena_recorders(arena_cfg):

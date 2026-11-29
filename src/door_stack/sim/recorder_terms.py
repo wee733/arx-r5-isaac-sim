@@ -4,7 +4,6 @@ from .recorders import (
     capture_pre_step,
     capture_post_step,
     capture_joint_target_substep,
-    reset_recording,
 )
 from isaaclab.managers import RecorderTerm, RecorderTermCfg
 from isaaclab.utils import configclass
@@ -22,11 +21,6 @@ class ArxPostStepRecorder(RecorderTerm):
 
     def record_post_step(self):
         return capture_post_step(self._env)
-
-    def record_post_reset(self, env_ids):
-        reset_recording(self._env, env_ids)
-        return None, None
-
 
 @configclass
 class ArxPreActionRecorderCfg(RecorderTermCfg):

@@ -86,7 +86,7 @@ class Stability:
             leg_force=_field(self.env.scene.sensors["leg_contact"].data, "net_normal_forces_w")[
                 i
             ].copy(),
-            world_mount=_body_pose(self.env, "robot", "R5a")[i],
+            world_mount=_body_pose(self.env, "robot", "base_link")[i],
             world_eef=_body_pose(self.env, "robot", "link6")[i],
             world_door=_body_pose(self.env, "door", "door_panel")[i],
         )

@@ -149,10 +149,7 @@ def build(
         ("eef_quat", eef_quat),
     ]:
         getattr(cfg.observations.policy, term).func = func
-    cfg.robot_body_aliases = {
-        "base_link": "R5a",
-        **{f"link{i}": f"R5a_link{i}" for i in range(1, 9)},
-    }
+    cfg.robot_body_names = {"base_link": "R5a", "link6": "R5a_link6", "b2_description": "b2_description"}
     cfg.arm_state_names = ARM + ["R5a_joint7"]
     for attr, link in [
         ("left_panel_contact", "R5a_link7"),

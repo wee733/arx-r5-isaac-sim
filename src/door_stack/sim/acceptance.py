@@ -265,12 +265,7 @@ class RuntimeAcceptance:
 
 def acceptance_state(env) -> RuntimeAcceptance:
     """Return the recorder and success predicate's shared per-environment state."""
-    state = getattr(env, '_arx_acceptance', None)
-    if state is None:
-        family = getattr(env.cfg, 'behavior_family', KNOB_HOLD_OPEN)
-        state = RuntimeAcceptance(env.num_envs, behavior_family=family)
-        env._arx_acceptance = state
-    return state
+    return env._arx_acceptance
 
 
 def reset_acceptance(env, env_ids=None) -> None:
@@ -286,7 +281,5 @@ def domain_success(env):
     Arena progress criteria are display-only and never used as success evidence.
     """
     success = acceptance_state(env).accepted()
-    if hasattr(env, 'device'):
-        import torch
-        return torch.as_tensor(success, device=env.device, dtype=torch.bool)
-    return success
+    import torch
+    return torch.as_tensor(success, device=env.device, dtype=torch.bool)

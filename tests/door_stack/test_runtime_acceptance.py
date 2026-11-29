@@ -123,7 +123,7 @@ def test_partial_reset_does_not_change_another_episode():
 
 
 def test_domain_success_reports_live_acceptance_per_env():
-    env = SimpleNamespace(num_envs=2, cfg=SimpleNamespace(behavior_family='knob_hold_open'))
+    env = fake_scene_env()
     state = acceptance_state(env)
     assert state is acceptance_state(env)
     assert domain_success(env).tolist() == [False, False]
@@ -195,45 +195,54 @@ def fake_scene_env():
     sensor_data = SimpleNamespace(normal_force_matrix_w=np.zeros((2, 1, 2, 3)))
     camera_data = SimpleNamespace(pos_w=robot_pose[:, 0, :3].copy(),
                                   quat_w_opengl=robot_pose[:, 0, 3:7].copy(),
-                                  frame=np.zeros(2, dtype=np.int64),
                                   output={'rgb': np.stack([np.full((2, 3, 3), i, np.uint8) for i in (11, 22)])})
-    camera = SimpleNamespace(data=camera_data, cfg=SimpleNamespace(prim_path='/World/envs/env_.*/robot/link6/camera'))
+    prim_paths = [SimpleNamespace(GetPath=lambda i=i: f'/World/envs/env_{i}/robot/link6/camera')
+                  for i in range(2)]
+    camera = SimpleNamespace(data=camera_data, frame=np.zeros(2, dtype=np.int64),
+                             _sensor_prims=prim_paths)
     def set_world_poses(positions, orientations, convention):
         assert convention == 'opengl'
         camera.data.pos_w = np.asarray(positions).copy()
         camera.data.quat_w_opengl = np.asarray(orientations).copy()
     camera.set_world_poses = set_world_poses
     def update(*args, **kwargs):
-        camera.data.frame += 1
+        camera.frame += 1
     camera.update = update
+    ego = SimpleNamespace(frame=np.zeros(2, dtype=np.int64),
+                          data=SimpleNamespace(output={'rgb': camera_data.output['rgb'] + 1}))
+    def update_ego(*args, **kwargs):
+        ego.frame += 1
+    ego.update = update_ego
     class Scene(dict):
         pass
     scene = Scene(robot=robot, door=door)
     scene.sensors = {
-        'wrist_camera': camera, 'left_panel_contact': SimpleNamespace(data=sensor_data),
+        'wrist_camera': camera, 'ego_camera': ego, 'left_panel_contact': SimpleNamespace(data=sensor_data),
         'right_panel_contact': SimpleNamespace(data=sensor_data),
         'arm_contacts': SimpleNamespace(data=SimpleNamespace(net_normal_forces_w=np.zeros((2, 6, 3)))),
     }
-    env = SimpleNamespace(num_envs=2, step_dt=1/30, scene=scene, cfg=SimpleNamespace(behavior_family='knob_hold_open',
+    env = SimpleNamespace(num_envs=2, step_dt=1/30, scene=scene, device='cpu',
+                          active_episode_mask=np.ones(2, bool), cfg=SimpleNamespace(behavior_family='knob_hold_open',
+                          robot_body_names={'link6':'link6'}, arm_state_names=robot.joints,
                           arx_wrist_mount=np.eye(4), decimation=4), sim=SimpleNamespace(render=lambda: None),
                           obs_buf={'policy': {'extra': np.ones((2, 1)), 'joint_pos': np.zeros((2, 7))}})
+    from door_stack.sim.recorders import initialize_recording
+    initialize_recording(env, None)
     return env
 
 
 def test_pre_action_camera_and_state_rows_follow_each_environment():
-    from door_stack.sim.recorders import capture_pre_step, camera_evidence
+    from door_stack.sim.recorders import capture_pre_step
     env = fake_scene_env()
     key, obs = capture_pre_step(env)
     assert key == 'obs'
     assert obs['joint_pos'].tolist() == np.arange(14).reshape(2, 7).tolist()
     assert obs['wrist_rgb'][:, 0, 0, 0].tolist() == [11, 22]
     assert obs['extra'].tolist() == [[1], [1]]
-    assert camera_evidence(env, 1)['frames_verified'] == 1
-    assert camera_evidence(env, 1)['max_position_error_m'] == 0
-    assert camera_evidence(env, 1)['rgb_frames_captured'] == 1
-    assert camera_evidence(env, 1)['valid_rgb_frames'] == 1
-    assert camera_evidence(env, 1)['capture_protocol_verified'] is True
-    assert camera_evidence(env, 1)['rendered_image_alignment_verified'] is False
+    assert obs['ego_rgb'][:, 0, 0, 0].tolist() == [12, 23]
+    np.testing.assert_array_equal(env._arx_pre_action_camera['wrist_camera_pose'],
+                                  env._arx_pre_action_camera['wrist_camera_expected_pose'])
+    assert env._arx_pre_action_camera['camera_frame_id'].tolist() == [[1], [1]]
 
 
 def test_post_step_records_physics_and_updates_shared_acceptance():
@@ -255,6 +264,11 @@ def test_post_step_records_physics_and_updates_shared_acceptance():
     reset_recording(env, [1])
     assert acceptance_state(env).summary(0)['frames'] == 1
     assert acceptance_state(env).summary(1)['frames'] == 0
+    assert env._arx_last_camera_frame.tolist() == [1, -1]
+    env.active_episode_mask[:] = [False, True]
+    capture_pre_step(env)
+    assert env._arx_camera_steps.tolist() == [1, 1]
+    assert env._arx_last_camera_frame.tolist() == [1, 2]
 
 
 def test_camera_sync_rejects_one_wrong_environment_pose():
@@ -264,6 +278,14 @@ def test_camera_sync_rejects_one_wrong_environment_pose():
         env.scene.sensors['wrist_camera'].data.pos_w[1] = [0, 0, 0]
     env.scene.sensors['wrist_camera'].set_world_poses = stale_pose
     with pytest.raises(RuntimeError, match='env 1'):
+        capture_pre_step(env)
+
+
+def test_camera_prim_rows_cannot_be_permuted():
+    from door_stack.sim.recorders import capture_pre_step
+    env = fake_scene_env()
+    env.scene.sensors["wrist_camera"]._sensor_prims.reverse()
+    with pytest.raises(RuntimeError, match="row 0 belongs to /World/envs/env_1"):
         capture_pre_step(env)
 
 
@@ -284,9 +306,10 @@ def test_capture_protocol_requires_a_fresh_per_environment_frame_counter():
 def test_capture_protocol_rejects_an_unavailable_camera_frame_counter():
     from door_stack.sim.recorders import capture_pre_step
     env = fake_scene_env()
-    del env.scene.sensors['wrist_camera'].data.frame
+    env.scene.sensors['wrist_camera'].data.frame = np.zeros(2, dtype=int)
+    del env.scene.sensors['wrist_camera'].frame
     env.scene.sensors['wrist_camera'].update = lambda *args, **kwargs: None
-    with pytest.raises(RuntimeError, match='frame counter'):
+    with pytest.raises(AttributeError, match='frame'):
         capture_pre_step(env)
 
 
@@ -326,3 +349,44 @@ def test_transient_preopening_slip_does_not_reject_a_valid_120hz_hold():
         step(state, angle=angle, handle=43.5 if frame else 0, latch=.0154 if frame else 0)
     assert state.accepted()[0]
     assert state.summary(0)["knob_hold_120hz"] == {"samples": 16, "first_gap_tick": 9, "first_loss_tick": None}
+
+@pytest.mark.parametrize("missing", ["ego_camera", "policy", "robot_body_names", "active_episode_mask", "sensor_prims"])
+def test_required_capture_inputs_fail_before_acceptance_advances(missing):
+    from door_stack.sim.recorders import capture_pre_step
+    env = fake_scene_env()
+    if missing == "ego_camera":
+        del env.scene.sensors["ego_camera"]
+    elif missing == "policy":
+        del env.obs_buf["policy"]
+    elif missing == "robot_body_names":
+        del env.cfg.robot_body_names
+    elif missing == "active_episode_mask":
+        del env.active_episode_mask
+    else:
+        env.scene.sensors["wrist_camera"]._sensor_prims.clear()
+    with pytest.raises((AttributeError, KeyError, RuntimeError), match=missing if missing != "sensor_prims" else "distinct"):
+        capture_pre_step(env)
+    assert env._arx_camera_steps.tolist() == [0, 0]
+    assert env._arx_pre_action_camera is None
+
+
+def test_stale_ego_and_missing_actuator_samples_fail_without_committing_a_row():
+    from door_stack.sim.recorders import capture_post_step, capture_pre_step
+    env = fake_scene_env()
+    env.scene.sensors["ego_camera"].update = lambda *args, **kwargs: None
+    with pytest.raises(RuntimeError, match="same capture tick"):
+        capture_pre_step(env)
+    assert env._arx_camera_steps.tolist() == [0, 0]
+    env = fake_scene_env()
+    capture_pre_step(env)
+    with pytest.raises(RuntimeError, match="4 actuator samples"):
+        capture_post_step(env)
+    assert acceptance_state(env).frames.tolist() == [0, 0]
+
+
+def test_missing_behavior_family_fails_at_startup():
+    from door_stack.sim.recorders import initialize_recording
+    env = fake_scene_env()
+    del env.cfg.behavior_family
+    with pytest.raises(AttributeError, match="behavior_family"):
+        initialize_recording(env, None)

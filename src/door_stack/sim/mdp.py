@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import torch
 
 import isaaclab.utils.math as math_utils
-from isaaclab.envs.mdp import image, joint_pos, joint_vel, last_action, time_out
+from isaaclab.envs.mdp import last_action
 from isaaclab.managers import ActionTermCfg, SceneEntityCfg
 from isaaclab.managers.action_manager import ActionTerm
 from isaaclab.utils import configclass
@@ -21,13 +21,11 @@ from .lab_tensors import (
     net_contact_forces,
     set_joint_position_target,
 )
-from door_stack.contracts.behavior import EDGE_REGRASP, KNOB_HOLD_OPEN, normalize_behavior_family
+from door_stack.contracts.behavior import KNOB_HOLD_OPEN, normalize_behavior_family
 
 
 ARM_JOINT_NAMES = tuple(f'joint{index}' for index in range(1, 7))
 GRIPPER_JOINT_NAMES = ('joint7', 'joint8')
-PANEL_BOX_CENTER = (0.3795, 0.0228, 0.915)
-PANEL_BOX_HALF_SIZE = (0.3625, 0.019, 0.395)
 
 
 class MirroredGripperAction(ActionTerm):
@@ -147,37 +145,6 @@ def _body_pose(asset, body_name: str) -> tuple[torch.Tensor, torch.Tensor]:
     return state[:, :3], state[:, 3:7]
 
 
-def camera_panel_clearance(env) -> torch.Tensor:
-    """Signed virtual wrist-viewpoint clearance to the panel OBB."""
-    panel_pos, panel_quat = _body_pose(env.scene['door'], 'door_panel')
-    mount = getattr(env.cfg, 'arx_wrist_mount', None)
-    if mount is None:
-        camera_pos = as_torch(env.scene.sensors['wrist_camera'].data.pos_w)
-    else:
-        tool_pos, tool_quat = _body_pose(env.scene['robot'], 'link6')
-        offset = torch.as_tensor(mount, dtype=tool_pos.dtype, device=tool_pos.device)[:3, 3]
-        camera_pos = tool_pos + math_utils.quat_apply(tool_quat, offset.expand_as(tool_pos))
-    center_local = torch.tensor(
-        PANEL_BOX_CENTER,
-        dtype=panel_pos.dtype,
-        device=panel_pos.device,
-    ).expand_as(panel_pos)
-    center_world = panel_pos + math_utils.quat_apply(panel_quat, center_local)
-    point_local = math_utils.quat_apply_inverse(
-        panel_quat,
-        camera_pos - center_world,
-    )
-    half = torch.tensor(
-        PANEL_BOX_HALF_SIZE,
-        dtype=panel_pos.dtype,
-        device=panel_pos.device,
-    )
-    delta = torch.abs(point_local) - half
-    outside = torch.linalg.vector_norm(torch.clamp_min(delta, 0.0), dim=-1)
-    inside = torch.minimum(torch.max(delta, dim=-1).values, torch.zeros_like(outside))
-    return (outside + inside).unsqueeze(-1)
-
-
 def _eef_in_base(env, body_name: str, asset_cfg: SceneEntityCfg) -> tuple[torch.Tensor, torch.Tensor]:
     robot = env.scene[asset_cfg.name]
     position, quaternion = _body_pose(robot, body_name)
@@ -215,54 +182,3 @@ def knob_macro_completed(env) -> torch.Tensor:
     """A held-knob macro ends at full opening; legacy knob macros end at gap."""
     family = normalize_behavior_family(env.cfg.behavior_family)
     return door_opened(env) if family == KNOB_HOLD_OPEN else door_gap_reached(env)
-
-
-def door_success(
-    env,
-    *,
-    door_angle_deg: float = 29.0,
-    finger_force_n: float = 3.0,
-    camera_clearance_m: float = 0.01,
-    arm_contact_force_n: float = 40.0,
-) -> torch.Tensor:
-    """Apply the reviewed physical acceptance gates to every environment."""
-    opened = door_opened(env, door_angle_deg).squeeze(-1)
-    family = normalize_behavior_family(env.cfg.behavior_family)
-    fingers = finger_contacts(env)[:, :, 0 if family == KNOB_HOLD_OPEN else 1]
-    contact = torch.linalg.vector_norm(fingers, dim=-1).amin(dim=1) >= finger_force_n
-
-    if family == EDGE_REGRASP:
-        _, panel_quat = _body_pose(env.scene['door'], 'door_panel')
-        local_normal = torch.tensor(
-            (0.0, 1.0, 0.0), dtype=panel_quat.dtype, device=panel_quat.device,
-        ).expand(panel_quat.shape[0], 3)
-        panel_normal = math_utils.quat_apply(panel_quat, local_normal)
-        normal_force = torch.sum(fingers * panel_normal[:, None, :], dim=-1)
-        opposed = (normal_force[:, 0] * normal_force[:, 1] < 0) & (
-            normal_force.abs().amin(dim=1) >= finger_force_n
-        )
-    else:
-        opposed = torch.sum(fingers[:, 0] * fingers[:, 1], dim=-1) < 0
-
-    clearance = camera_panel_clearance(env).squeeze(-1) >= camera_clearance_m
-    arm_forces = arm_contact_forces(env)
-    arm_clear = torch.linalg.vector_norm(arm_forces, dim=-1).amax(dim=1) <= arm_contact_force_n
-    return opened & contact & opposed & clearance & arm_clear
-
-
-__all__ = [
-    'MirroredGripperActionCfg',
-    'camera_panel_clearance',
-    'door_gap_reached',
-    'door_joint_state',
-    'door_opened',
-    'knob_macro_completed',
-    'door_success',
-    'joint_pos',
-    'joint_vel',
-    'last_action',
-    'image',
-    'robot_state',
-    'robot_velocity',
-    'time_out',
-]

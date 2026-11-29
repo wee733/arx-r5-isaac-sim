@@ -29,8 +29,8 @@ DEFAULT_ARM_STATE = (-7.822022212167212e-7, 1.0002118349075317, 1.49851655960083
 
 def reset_domain(env, env_ids) -> None:
     """Reset only the per-episode acceptance state; physical reset is a separate term."""
-    from .acceptance import reset_acceptance
-    reset_acceptance(env, None if env_ids is None else env_ids)
+    from .recorders import reset_recording
+    reset_recording(env, env_ids)
 
 
 def _display_gap(env):
@@ -76,8 +76,8 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
           policy_hz: int = 30):
     """Register the door env with gym and return ``(env_id, cfg, env_kwargs)``.
 
-    Nothing is created or stepped. ``ego_camera`` is an optional
-    :func:`door_stack.sim.ego_camera.ego_mount` spec placed on the robot base.
+    Both wrist and ego cameras are configured. ``ego_camera`` overrides the
+    default robot-base mount. Physics-only sessions disable the rig before creation.
     """
     if isinstance(num_envs, bool) or not isinstance(num_envs, int) or num_envs < 1:
         raise ValueError('num_envs must be a positive integer')
@@ -199,11 +199,10 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         ego_camera = None
 
     camera_rig = CameraRig()
-    if ego_camera is not None:
-        from .ego_camera import ego_camera_cfg, ego_mount
-        base = manifest['assets']['robot']['initial_pose']
-        camera_rig.ego_camera = ego_camera_cfg(
-            base, {**ego_mount(ego_camera), 'prim_path': '{ENV_REGEX_NS}/EgoCamera'})
+    from .ego_camera import ego_camera_cfg, ego_mount
+    base = manifest['assets']['robot']['initial_pose']
+    camera_rig.ego_camera = ego_camera_cfg(
+        base, {**ego_mount(ego_camera), 'prim_path': '{ENV_REGEX_NS}/EgoCamera'})
 
     gripper = mdp.MirroredGripperActionCfg(asset_name='robot')
     if action == 'ik_abs':
@@ -258,8 +257,11 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         subtask_terms = SubtaskTermsCfg()
         diagnostics = DiagnosticsCfg()
 
+    from .recorders import ARM_STATE_NAMES, initialize_recording
+
     @configclass
     class ResetEventsCfg:
+        initialize_arx = EventTermCfg(func=initialize_recording, mode='startup')
         reset_scene = EventTermCfg(func=reset_scene_to_default, mode='reset',
                                    params={'reset_joint_targets': True})
         reset_arx_domain = EventTermCfg(func=reset_domain, mode='reset')
@@ -301,6 +303,8 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         cfg.sim.render_interval = cfg.decimation
         cfg.scene.replicate_physics = False
         cfg.scene.filter_collisions = True
+        cfg.robot_body_names = {'base_link': 'base_link', 'link6': 'link6'}
+        cfg.arm_state_names = list(ARM_STATE_NAMES)
         cfg.arx_wrist_mount = wrist['mount_transform']
         cfg.arx_asset_manifest = manifest
         cfg.behavior_family = 'knob_hold_open'
@@ -321,9 +325,9 @@ def build(asset_manifest: str | Path | dict, num_envs: int, *, action: str = 'ik
         disable_fabric=False, record_trajectories=False)
     env_id, cfg, kwargs = ArenaEnvBuilder(descriptor, builder_cfg).build_registered()
     _assert_environment_contract(cfg, physics, manifest['source_settings'], policy_hz)
-    if type(cfg.scene.wrist_camera) is not CameraCfg:
-        raise RuntimeError('ARX requires an ordinary independent CameraCfg per environment')
-    for entity in ('robot', 'door', 'workcell', 'wrist_camera', 'left_panel_contact',
+    if any(type(sensor) is not CameraCfg for sensor in (cfg.scene.wrist_camera, cfg.scene.ego_camera)):
+        raise RuntimeError('ARX requires independent wrist and ego CameraCfg per environment')
+    for entity in ('robot', 'door', 'workcell', 'wrist_camera', 'ego_camera', 'left_panel_contact',
                    'right_panel_contact', 'arm_contacts'):
         if not getattr(cfg.scene, entity).prim_path.startswith('{ENV_REGEX_NS}/'):
             raise RuntimeError(f'ARX scene entity {entity} is outside the per-environment namespace')
