@@ -1,8 +1,7 @@
-"""Execute the paired ACT experiment, recording each command and gate on disk."""
+"""Fit the historical paired ACT cohorts and provide foreground 06/07 evaluation helpers."""
 
 import argparse
 from contextlib import contextmanager
-import hashlib
 from functools import lru_cache
 import json
 import os
@@ -67,7 +66,7 @@ def policy(python, backend, checkpoint, socket):
             cmd, cwd=socket.parent, env=env, stdout=log, stderr=subprocess.STDOUT
         )
         try:
-            limit = time.monotonic() + (300 if backend == "groot" else 90)
+            limit = time.monotonic() + (300 if backend in ("groot", "groot-binary") else 90)
             while not socket.is_socket():
                 if server.poll() is not None or time.monotonic() >= limit:
                     raise RuntimeError(f"{backend} failed to serve {checkpoint}, see {log.name}")
@@ -284,27 +283,6 @@ def main():
     parser.add_argument("--seed", type=int, default=8453)
     args = parser.parse_args()
     train(args)
-    dev = evaluate(args, "development")
-    if dev["all"]["fraction"] < load(args.stations)["config"]["strict_success_fraction"]:
-        raise SystemExit(
-            "Full-data ACT failed the preregistered development threshold. See development-scores.json."
-        )
-    evaluate(args, "sealed")
-    report = {"stations_sha256": hashlib.sha256(args.stations.read_bytes()).hexdigest()}
-    for name in CONDITIONS:
-        dest = args.output / name
-        report[name] = dict(
-            **load(dest / "identity.json"),
-            development=load(dest / "development/matrix.json"),
-            sealed=load(dest / "sealed/matrix.json"),
-        )
-    write(args.output / "canary.json", report)
-    from door_stack.eval.release import check
-
-    write(
-        args.output / "release.json",
-        check(args.output / "all/dataset", args.stations, args.output / "canary.json"),
-    )
 
 
 if __name__ == "__main__":

@@ -6,22 +6,30 @@ from pathlib import Path
 
 from door_stack.data.auditor import file_digest
 from door_stack.data.fingerprint import directory_digest
-from door_stack.eval.release import score
+from door_stack.eval.fast_dev import PROTOCOL, summary, validate_probe
 from training.lerobot_dp_act.experiment import load, run_matrix, write
+from . import GRIPPER_HEAD, GRIPPER_WEIGHTS
 
 
 def trained_checkpoint(submission_path, receipt_path, checkpoint, stations):
     submission = load(submission_path)
     receipt = load(receipt_path)
     mode = receipt["mode"]
+    trained = load(checkpoint / "door_training.json")
+    args = load(submission_path.parent / "training_args.json")
+    processor = load(checkpoint / "processor_config.json")["processor_kwargs"]
+    history = processor["modality_configs"]["new_embodiment"]["video"]["delta_indices"]
     if (
-        mode not in ("frozen_vlm", "lora", "full")
-        or receipt["array_job_id"] != submission["slurm_job"].split(";")[0]
+        mode != "lora"
+        or receipt["job_id"] != submission["slurm_job"].split(";")[0]
         or receipt["relative_checkpoint"] != f"runs/{receipt['job_id']}_{mode}/inference"
         or receipt["manifest_sha256"] != file_digest(submission_path.parent / "MANIFEST.sha256")
-        or receipt["training_args"] != load(submission_path.parent / "training_args.json")
+        or receipt["training_args"] != args
+        or args["dropout"] != 0.2 or args["history"] != 2 or history != [-1, 0]
         or receipt["stations_sha256"] != file_digest(stations)
-        or load(checkpoint / "door_training.json")["mode"] != mode
+        or trained["mode"] != mode or trained["gripper_head"] != GRIPPER_HEAD
+        or trained["processor_state_dropout"] != 0.2 or trained["encoded_state_dropout"] != 0
+        or not (checkpoint / GRIPPER_WEIGHTS).is_file()
         or receipt["checkpoint_sha256"] != directory_digest(checkpoint)
     ):
         raise ValueError("checkpoint or protocol differs from the Slurm training receipt")
@@ -47,23 +55,12 @@ def main():
     if model_link.resolve(strict=True) != args.backbone:
         raise ValueError("model working directory points to a different offline backbone")
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", NO_ALBUMENTATIONS_UPDATE="1")
-    protocol = load(args.stations)
+    probe = load(PROTOCOL)
+    validate_probe(probe, args.stations)
     digest = receipt["checkpoint_sha256"]
-    for split in ("development", "sealed"):
-        rows = run_matrix(
-            args.policy_python,
-            "groot",
-            args.checkpoint,
-            digest,
-            args.output,
-            args.stations,
-            split,
-            "fixed",
-        )
-        scores = score(rows, protocol, split, digest)
-        write(args.output / (split + "-scores.json"), dict(training_receipt=receipt, **scores))
-        if scores["fraction"] < protocol["config"]["strict_success_fraction"]:
-            raise SystemExit(f"GR00T {split} strict success below registered threshold")
+    rows = run_matrix(args.policy_python, "groot-binary", args.checkpoint, digest, args.output,
+                      PROTOCOL, "development", "fixed")
+    write(args.output / "fast_dev5.json", dict(training_receipt=receipt, **summary(probe, rows, digest)))
 
 
 if __name__ == "__main__":

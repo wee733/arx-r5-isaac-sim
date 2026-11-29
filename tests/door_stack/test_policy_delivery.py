@@ -54,35 +54,41 @@ def test_floating_rejects_changed_checkpoint_or_stale_support_receipt(tmp_path):
         support_evidence(row, tmp_path)
 
 
-def test_requires_successful_slurm_export_bound_to_actual_weights_and_array(tmp_path):
+def test_requires_successful_slurm_export_bound_to_actual_weights_and_job(tmp_path):
     src = tmp_path / "inference"
     src.mkdir()
-    put(src / "door_training.json", {"mode": "lora"})
+    from training.groot_n17 import GRIPPER_HEAD, GRIPPER_WEIGHTS
+
+    audit = dict(mode="lora", gripper_head=GRIPPER_HEAD,
+                 processor_state_dropout=0.2, encoded_state_dropout=0.0)
+    put(src / "door_training.json", audit)
+    put(src / "processor_config.json", {"processor_kwargs": {"modality_configs": {
+        "new_embodiment": {"video": {"delta_indices": [-1, 0]}}}}})
+    (src / GRIPPER_WEIGHTS).write_bytes(b"classifier")
     stations = tmp_path / "stations.json"
     put(stations, {"test": "station manifest"})
     manifest = tmp_path / "MANIFEST.sha256"
     manifest.write_text("test submission manifest")
-    settings = {"steps": 10000, "history": 2, "dropout": 0}
+    settings = {"steps": 10000, "history": 2, "dropout": 0.2}
     put(tmp_path / "training_args.json", settings)
     submit = tmp_path / "submission.json"
     put(submit, {"slurm_job": "1234;cluster"})
     trained = tmp_path / "training-receipt.json"
     receipt = {
-        "array_job_id": "1234",
-        "job_id": "1235",
+        "job_id": "1234",
         "mode": "lora",
         "training_args": settings,
         "manifest_sha256": file_digest(manifest),
         "stations_sha256": file_digest(stations),
-        "relative_checkpoint": "runs/1235_lora/inference",
+        "relative_checkpoint": "runs/1234_lora/inference",
         "checkpoint_sha256": directory_digest(src),
     }
     put(trained, receipt)
     assert trained_checkpoint(submit, trained, src, stations) == receipt
-    put(src / "door_training.json", {"mode": "lora", "corrupt": True})
+    put(src / "door_training.json", dict(audit, corrupt=True))
     with pytest.raises(ValueError, match="Slurm"):
         trained_checkpoint(submit, trained, src, stations)
-    put(src / "door_training.json", {"mode": "lora"})
+    put(src / "door_training.json", audit)
     put(submit, {"slurm_job": "9999"})
     with pytest.raises(ValueError, match="Slurm"):
         trained_checkpoint(submit, trained, src, stations)

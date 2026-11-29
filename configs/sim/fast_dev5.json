@@ -1,0 +1,54 @@
+{
+  "protocol": "fast_dev5",
+  "workspace_sha256": "9881501c9db40c6cc6f41366f3f0faec96d87b2cd11ca245a6866ec768462912",
+  "selection": "Normalize forward, lateral and yaw by the development bounds. Select the station nearest the center, then the farthest from the selected set, breaking ties in manifest order. Use the first registered reset seed.",
+  "config": {
+    "evaluation_replicates": [
+      587
+    ]
+  },
+  "stations": {
+    "development": [
+      {
+        "source": "fixed_dev_0009",
+        "offset": [
+          0.006352169707013355,
+          0.032803920647593805,
+          1.0318784312610347
+        ]
+      },
+      {
+        "source": "fixed_dev_0018",
+        "offset": [
+          -0.018701663683606158,
+          0.04055714417066866,
+          -3.125367479876757
+        ]
+      },
+      {
+        "source": "fixed_dev_0004",
+        "offset": [
+          -0.015918171358870234,
+          0.04041787448866139,
+          3.5689254186669412
+        ]
+      },
+      {
+        "source": "fixed_dev_0007",
+        "offset": [
+          0.023480737742408685,
+          0.03475785141097411,
+          -3.6586449463385167
+        ]
+      },
+      {
+        "source": "fixed_dev_0003",
+        "offset": [
+          -0.007658287042491753,
+          0.02873984554911532,
+          -2.3374662014707903
+        ]
+      }
+    ]
+  }
+}

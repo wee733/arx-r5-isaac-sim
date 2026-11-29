@@ -10,6 +10,9 @@ from gr00t.model.registry import register_model
 from gr00t.utils.dist_utils import run_on_rank0
 from peft import LoraConfig, inject_adapter_in_model
 
+from . import GRIPPER_HEAD
+from .binary_gripper import BinaryDoorHead, validate_gripper_normalization
+
 
 @dataclass
 class DoorTrainingConfig(Gr00tN1d7Config):
@@ -50,13 +53,17 @@ def configure_model(model, config):
 class DoorTrainingPipeline(Gr00tN1d7Pipeline):
     def setup(self):
         super().setup()
+        validate_gripper_normalization(self.processor)
+        self.model.action_head = BinaryDoorHead(self.model.action_head)
         counts = configure_model(self.model, self.model_config)
         audit = {
             "mode": self.model_config.training_mode,
+            "gripper_head": GRIPPER_HEAD,
             "trainable_parameters": counts,
             "lora_rank": self.model_config.lora_rank,
             "lora_alpha": self.model_config.lora_alpha,
-            "official_state_dropout_probability": self.model_config.state_dropout_prob,
+            "processor_state_dropout": self.processor.state_dropout_prob,
+            "encoded_state_dropout": self.model.action_head.flow.state_dropout_prob,
         }
         path = Path(self.save_cfg_dir) / "door_training.json"
         run_on_rank0(path.write_text, json.dumps(audit, indent=2), label="door_training.json")

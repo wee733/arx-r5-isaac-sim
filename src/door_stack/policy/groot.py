@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from training.groot_n17 import GRIPPER_HEAD, GRIPPER_WEIGHTS
+
 
 def action_contract():
     from gr00t.data.types import ActionConfig, ActionFormat, ActionRepresentation, ActionType
@@ -63,13 +65,27 @@ def observation(obs, modalities):
     return parse_observation_gr00t(values, modalities)
 
 
-def load(checkpoint, horizon):
+def load(checkpoint, horizon, *, binary=False):
     from gr00t.data.embodiment_tags import EmbodimentTag
     from gr00t.policy.gr00t_policy import Gr00tPolicy
 
+    if not binary and (checkpoint / GRIPPER_WEIGHTS).is_file():
+        raise ValueError("select groot-binary for a categorical gripper checkpoint")
     policy = Gr00tPolicy(
         embodiment_tag=EmbodimentTag.NEW_EMBODIMENT, model_path=str(checkpoint), device="cuda"
     )
+    if binary:
+        import json
+        from safetensors.torch import load_file
+        from training.groot_n17.binary_gripper import BinaryDoorHead, validate_gripper_normalization
+
+        if json.loads((checkpoint / "door_training.json").read_text())["gripper_head"] != GRIPPER_HEAD:
+            raise ValueError("expected the qualified GR00T categorical gripper checkpoint")
+        validate_gripper_normalization(policy.processor)
+        head = BinaryDoorHead(policy.model.action_head)
+        head.classifier.load_state_dict(load_file(checkpoint / GRIPPER_WEIGHTS), strict=True)
+        head.classifier.to(next(head.flow.parameters()))
+        policy.model.action_head = head.eval()
     modalities = policy.get_modality_config()
     validate_modalities(modalities, horizon)
 
@@ -78,3 +94,7 @@ def load(checkpoint, horizon):
         return np.concatenate((result["eef"][0], result["gripper"][0]), axis=1)
 
     return predict
+
+
+def load_binary(checkpoint, horizon):
+    return load(checkpoint, horizon, binary=True)

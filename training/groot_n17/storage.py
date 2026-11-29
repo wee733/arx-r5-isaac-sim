@@ -1,4 +1,4 @@
-"""Reserve enough free space for data staging and three sequential N1.7 comparisons."""
+"""Reserve enough free space for data staging and one N1.7 LoRA run."""
 
 import argparse
 from pathlib import Path
@@ -10,10 +10,10 @@ MODEL = Path(
 )
 
 
-def required_space(weights, transfer_bytes, modes=3):
+def required_space(weights, transfer_bytes):
     # Per completed mode: one rolling model-only checkpoint, final output and merged export.
     # Allow one additional model-sized generation while saving or replacing a checkpoint.
-    return weights * (3 * modes + 1) + transfer_bytes
+    return 4 * weights + transfer_bytes
 
 
 def main():

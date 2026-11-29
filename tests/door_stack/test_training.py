@@ -219,3 +219,80 @@ def test_gr00t_training_history_starts_at_the_first_frame(tmp_path, monkeypatch)
     )
     assert [pixel.item() for pixel in step.images["ego"]] == [0, 0]
     assert [pixel.item() for pixel in step.images["wrist"]] == [10, 10]
+
+
+def test_gr00t_native_pose_flow_and_binary_gripper(tmp_path):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("gr00t")
+    from gr00t.model.gr00t_n1d7.gr00t_n1d7 import Gr00tN1d7ActionHead
+    from gr00t.configs.model.gr00t_n1d7 import Gr00tN1d7Config
+    from transformers.feature_extraction_utils import BatchFeature
+    from training.groot_n17 import GRIPPER_HEAD, GRIPPER_WEIGHTS
+    from training.groot_n17.binary_gripper import BinaryDoorHead
+    from training.groot_n17.export import export
+    from safetensors.torch import load_file, save_file
+
+    cfg = Gr00tN1d7Config(
+        backbone_embedding_dim=16, input_embedding_dim=16, hidden_size=16,
+        action_horizon=4, max_action_dim=8, max_state_dim=16, max_num_embodiments=1,
+        num_inference_timesteps=1, use_alternate_vl_dit=False, max_seq_len=8, state_dropout_prob=0.2,
+        diffusion_model_cfg=dict(num_layers=1, num_attention_heads=2, attention_head_dim=8,
+                                 dropout=0.0, output_dim=16, norm_type="ada_norm",
+                                 positional_embeddings=None, interleave_self_attention=False))
+    torch.manual_seed(23)
+    head = BinaryDoorHead(Gr00tN1d7ActionHead(cfg))
+    assert head.flow.state_dropout_prob == 0 and cfg.state_dropout_prob == 0.2
+    inputs = BatchFeature(data=dict(action=torch.randn(2, 4, 8), state=torch.randn(2, 1, 16),
+                                    embodiment_id=torch.zeros(2, dtype=torch.long),
+                                    action_mask=torch.ones(2, 4, 8)))
+    inputs.action[:, :, 6] = torch.tensor([-1., -1., 1., 1.])
+    inputs.action_mask[:, 3] = 0
+    inputs.action_mask[:, :, 7] = 0
+    backbone = BatchFeature(data=dict(backbone_features=torch.randn(2, 3, 16),
+                                      backbone_attention_mask=torch.tensor([[1, 1, 0], [1, 1, 1]])))
+    out = head(BatchFeature(data=dict(backbone)), inputs)
+    assert out["action_loss"][:, :, 6].count_nonzero() == 0
+    assert out["gripper_bce"].item() > 0
+    out["loss"].backward()
+    assert head.classifier[-1].weight.grad.norm() > 0
+    head.eval()
+    with torch.inference_mode():
+        observation = BatchFeature(data=dict(state=inputs.state, embodiment_id=inputs.embodiment_id))
+        logits = head.get_action(BatchFeature(data=dict(backbone)), observation)["action_pred"][..., 6]
+        assert set(logits.flatten().tolist()) <= {-1.0, 1.0}
+    (tmp_path / "experiment_cfg").mkdir()
+    (tmp_path / "processor").mkdir()
+    audit = dict(mode="full", lora_rank=16, lora_alpha=32, gripper_head=GRIPPER_HEAD)
+    (tmp_path / "experiment_cfg/door_training.json").write_text(json.dumps(audit))
+    for name in ("processor_config.json", "embodiment_id.json", "statistics.json"):
+        (tmp_path / "processor" / name).write_text("{}")
+    (tmp_path / "config.json").write_text("{}")
+    save_file({"action_head." + k: v for k, v in head.state_dict().items()},
+              tmp_path / "model.safetensors")
+    dest = tmp_path / "inference"
+    export(tmp_path, dest)
+    standard = torch.nn.Module()
+    standard.action_head = Gr00tN1d7ActionHead(cfg)
+    standard.load_state_dict(load_file(dest / "model.safetensors"), strict=True)
+    restored = BinaryDoorHead(standard.action_head)
+    restored.classifier.load_state_dict(load_file(dest / GRIPPER_WEIGHTS), strict=True)
+    for key, value in head.state_dict().items():
+        torch.testing.assert_close(restored.state_dict()[key], value)
+
+
+def test_gr00t_binary_normalization_rejects_continuous_or_missing_bounds():
+    pytest.importorskip("gr00t")
+    import numpy as np
+    from types import SimpleNamespace
+    from training.groot_n17.binary_gripper import validate_gripper_normalization
+
+    bounds = {"min": [0], "max": [np.float32(.028)]}
+    processor = SimpleNamespace(state_action_processor=SimpleNamespace(
+        norm_params={"new_embodiment": {"action": {"gripper": bounds}}}))
+    validate_gripper_normalization(processor)
+    bounds["max"] = [np.nan]
+    with pytest.raises(ValueError, match="normalization"):
+        validate_gripper_normalization(processor)
+    del bounds["max"]
+    with pytest.raises(KeyError):
+        validate_gripper_normalization(processor)
