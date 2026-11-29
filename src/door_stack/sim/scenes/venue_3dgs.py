@@ -19,9 +19,9 @@ def venue_spec() -> AssetSpec:
     return AssetSpec.load(package / "asset_spec.yaml")
 
 
-def placement(config: dict) -> np.ndarray:
-    if config["scene_frame"] != "field_center":
-        raise ValueError("venue placement requires the released field_center frame")
+def placement(config: dict, asset_frame: str) -> np.ndarray:
+    if config["scene_frame"] != asset_frame:
+        raise ValueError(f"venue placement requires the released {asset_frame} frame")
     transform = np.array(config["field_to_campaign"], dtype=float)
     if (
         transform.shape != (4, 4)
@@ -39,14 +39,25 @@ def grid_layout() -> dict:
     return yaml.safe_load((ROOT / "configs/sim/wurenyuan_rect24.yaml").read_text())
 
 
-def embed(stage, prim_path, source, transform, *, visual_only):
+def _disable(root, paths):
+    from pxr import Sdf
+
+    for name in paths:
+        relative = Sdf.Path(name)
+        prim = root.GetPrimAtPath(relative)
+        if (relative.IsAbsolutePath() or not relative.IsPrimPath() or ".." in name.split("/")
+                or not prim or not prim.IsDefined()):
+            raise ValueError(f"{root.GetPath()}: missing or invalid declared child {name!r}")
+        prim.SetActive(False)
+
+
+def embed(stage, prim_path, spec, transform, *, visual_only):
     from pxr import Gf, Usd, UsdGeom, UsdPhysics
 
     venue = UsdGeom.Xform.Define(stage, prim_path)
-    venue.GetPrim().GetReferences().AddReference(str(source))
+    venue.GetPrim().GetReferences().AddReference(str(spec.entry_usd))
     venue.MakeMatrixXform().Set(Gf.Matrix4d(transform.T.tolist()))
-    for name in ("Physics", "Lighting", "Cameras"):
-        stage.OverridePrim(venue.GetPath().AppendChild(name)).SetActive(False)
+    _disable(venue.GetPrim(), spec.semantics["standalone_prims"])
     if visual_only:
         for prim in Usd.PrimRange(venue.GetPrim()):
             if prim.HasAPI(UsdPhysics.CollisionAPI):
@@ -54,7 +65,7 @@ def embed(stage, prim_path, source, transform, *, visual_only):
             if prim.HasAPI(UsdPhysics.RigidBodyAPI):
                 UsdPhysics.RigidBodyAPI(prim).CreateRigidBodyEnabledAttr(False)
     else:
-        stage.OverridePrim(prim_path + "/CoreFloor/FlatCollider").SetActive(False)
+        _disable(venue.GetPrim(), [spec.semantics["frames"]["floor"]])
     return venue.GetPrim()
 
 
@@ -70,7 +81,7 @@ def write_campaign_stage(output, layout):
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, "Z")
     stage.GetRootLayer().customLayerData = venue_stage.GetRootLayer().customLayerData
-    embed(stage, "/Wurenyuan/Aligned", spec.entry_usd, placement(layout), visual_only=False)
+    embed(stage, "/Wurenyuan/Aligned", spec, placement(layout, spec.semantics["coordinate_frame"]), visual_only=False)
     add_lighting(stage, "/Wurenyuan/Lighting", layout)
     stage.GetRootLayer().Save()
     return Path(output)
@@ -150,8 +161,9 @@ def attach_shared_venue(env, env_ids, *, layout):
     install_rectangular_layout(env, env_ids, origins=layout["env_origins"])
     stage = env.scene.stage
     root = "/World/SharedReconstruction"
-    embed(stage, root + "/Aligned", venue_spec().entry_usd, placement(layout), visual_only=False)
+    spec = venue_spec()
+    embed(stage, root + "/Aligned", spec, placement(layout, spec.semantics["coordinate_frame"]), visual_only=False)
     for env_root in env.scene.env_prim_paths:
-        stage.OverridePrim(env_root + "/Workcell/DistantLight").SetActive(False)
+        _disable(stage.GetPrimAtPath(env_root), layout["workcell_lights_to_disable"])
     add_lighting(stage, root + "/Lighting", layout)
     setup_gaussian_rendering(stage)

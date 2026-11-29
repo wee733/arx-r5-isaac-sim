@@ -9,6 +9,7 @@ asset:
   provenance: Final November release, see SOURCES.md in the venue package.
 semantics:
   coordinate_frame: field_center
+  standalone_prims: [Physics, Lighting, Cameras]
   frames:
     overview_camera: Cameras/FieldOverview
     furniture_camera: Cameras/WhiteTablesAndBlueBox

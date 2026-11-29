@@ -1,4 +1,5 @@
 scene_frame: field_center
+workcell_lights_to_disable: [Workcell/DistantLight]
 field_to_campaign:
 - [0.9997426384578426, -0.022686049663870347, 0.0, 4.120725906927765]
 - [0.022686049663870323, 0.9997426384578426, 0.0, 0.05799374054365065]
