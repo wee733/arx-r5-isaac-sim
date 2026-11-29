@@ -73,6 +73,18 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
     try:
         if episode.attrs["env_name"] != environment_name:
             raise ValueError("source and independently reset replay workcells differ")
+        if args.replay:
+            with args.replay.open("rb") as f:
+                result["source_hdf5_sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
+            result["action_source"] = "decoded_export"
+            wire = output / "wire_actions.npy"
+            with wire.open("rb") as stream:
+                result["exported_action_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+                stream.seek(0)
+                exported = np.load(stream, allow_pickle=False)
+            if exported.dtype != np.float32:
+                raise ValueError("expected float32 model-exported actions")
+            actions = decode(exported)
         if pregrasp_provider is not None:
             pregrasp_provider.bind(episode)
         control = Control.load(args.contract, condition)
@@ -91,17 +103,6 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
         if trial.rgb and not trial.replay:
             trial.prepare_rgb()
         if args.replay:
-            with args.replay.open("rb") as f:
-                result["source_hdf5_sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
-            result["action_source"] = "decoded_export"
-            wire = output / "wire_actions.npy"
-            with wire.open("rb") as stream:
-                result["exported_action_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
-                stream.seek(0)
-                exported = np.load(stream, allow_pickle=False)
-            if exported.dtype != np.float32:
-                raise ValueError("expected float32 model-exported actions")
-            actions = decode(exported)
             phase_names = json.loads(episode.attrs["phase_names"])
             for i, (action, phase) in enumerate(zip(actions, episode["phase_id"], strict=True)):
                 trial.step(action, None, phase_names[phase])
