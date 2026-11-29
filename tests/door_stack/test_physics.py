@@ -4,8 +4,6 @@
 """CPU-only checks of actual USD evidence and the Isaac Lab 3 configuration."""
 
 from types import SimpleNamespace
-from pathlib import Path
-import sysconfig
 
 from pxr import Gf, Plug, Sdf, Usd, UsdPhysics
 import pytest
@@ -15,13 +13,9 @@ from door_stack.sim import physics
 
 @pytest.fixture(autouse=True, scope='module')
 def installed_physx_schema():
-    """Register the installed source schema resources without Kit or CUDA."""
-    site = Path(sysconfig.get_path("purelib"))
-    plugins = list((site / "isaacsim/extscache").glob(
-        'omni.usd.schema.physx-*/plugins/PhysxSchema/resources'))
-    if not plugins:
+    """Verify the PhysX schema discovered at pytest startup without Kit or CUDA."""
+    if not Plug.Registry().GetPluginWithName('physxSchema'):
         pytest.skip('source PhysX schema resources are not installed')
-    Plug.Registry().RegisterPlugins(str(plugins[-1]))
     assert Usd.SchemaRegistry().FindAppliedAPIPrimDefinition('PhysxSceneAPI')
 
 

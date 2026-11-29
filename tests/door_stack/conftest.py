@@ -6,7 +6,8 @@ import sysconfig
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "isaac: requires installed simulation assets or Isaac schemas")
-    plugins = sorted((Path(sysconfig.get_path("purelib")) / "isaacsim/extscache").glob(
+    sim_root = Path(os.environ.get("ISAAC_PATH", Path(sysconfig.get_path("purelib")) / "isaacsim"))
+    plugins = sorted((sim_root / "extscache").glob(
         "omni.usd.schema.physx-*/plugins/PhysxSchema/resources"))
     if plugins:
         search = [str(plugins[-1])]
