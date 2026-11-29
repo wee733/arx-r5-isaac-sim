@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Usage: sync_submit.sh QUALIFIED STATIONS CANARY [--expanded-dataset DATASET [--expanded-sources JSON]]
+# Usage: sync_submit.sh QUALIFIED STATIONS CANARY [--expanded-dataset DATASET [--expanded-sources JSON]] [--prepare-only DIR]
 set -euo pipefail
-usage() { echo "usage: $0 QUALIFIED STATIONS CANARY [--expanded-dataset DATASET [--expanded-sources JSON]]" >&2; exit 2; }
+usage() { echo "usage: $0 QUALIFIED STATIONS CANARY [--expanded-dataset DATASET [--expanded-sources JSON]] [--prepare-only DIR]" >&2; exit 2; }
 (( $# >= 3 )) || usage
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 qualified=$(realpath -e -- "$1")
@@ -10,9 +10,11 @@ canary=$(realpath -e -- "$3")
 shift 3
 expanded=
 raw_index=
+prepare_only=
 while (($#)); do
   (($# >= 2)) || usage
   case $1 in
+    --prepare-only) prepare_only=$(realpath -m -- "$2");;
     --expanded-dataset) expanded=$(realpath -e -- "$2");;
     --expanded-sources) raw_index=$(realpath -e -- "$2");;
     *) usage;;
@@ -22,7 +24,13 @@ done
 [[ -z $raw_index || -n $expanded ]] || usage
 python=$(realpath -se -- "$(command -v -- "${PYTHON:-python3}")")
 export PYTHONPATH="$repo/src:$repo"
-transfer=$(mktemp -d)
+if [[ -n $prepare_only ]]; then
+  [[ ! -e $prepare_only ]] || { echo "Prepared output already exists: $prepare_only" >&2; exit 2; }
+  mkdir -p -- "$(dirname -- "$prepare_only")"
+  transfer=$(mktemp -d -- "$(dirname -- "$prepare_only")/.door-stack-prepare-XXXXXXXX")
+else
+  transfer=$(mktemp -d)
+fi
 trap 'rm -rf -- "$transfer"' EXIT
 "$python" -m door_stack.eval.release --dataset "$qualified" --stations "$stations" --canary-report "$canary" --verify-parent-physics > "$transfer/release.json"
 mkdir "$transfer/src"
@@ -55,6 +63,13 @@ cd "$transfer"
 "$python" -m training.groot_n17.check_bundle --bundle "$transfer"
 find . -name __pycache__ -type d -prune -exec rm -rf -- {} +
 find . -type f ! -name MANIFEST.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFEST.sha256
+if [[ -n $prepare_only ]]; then
+  sha256sum --quiet -c MANIFEST.sha256
+  mv -T -- "$transfer" "$prepare_only"
+  trap - EXIT
+  echo "Prepared verified Slurm bundle: $prepare_only"
+  exit 0
+fi
 ssh_config=${DOOR_SSH_CONFIG:-"$HOME/.ssh/arx_gr00t_monitor.conf"}
 host=${DOOR_SSH_HOST:-arx-gr00t-server}
 ssh=(ssh -o BatchMode=yes -F "$ssh_config")

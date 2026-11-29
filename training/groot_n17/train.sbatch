@@ -41,3 +41,31 @@ echo '{"datasets":[{"domain":"sim","path":"dataset","weight":1.0}]}' > mix.json
   --mode "$mode" --mix mix.json --base "$base" --backbone "$backbone" --output "$job/model" \
   --state-dropout "$dropout" --video-history "$history" --steps "$steps"
 "$python" -m training.groot_n17.export "$job/model" "$job/inference"
+# Bind the exported model to this exact submitted array and immutable training bundle.
+"$python" - "$bundle" "$job" "$mode" <<'PY_RECEIPT'
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import sys
+from door_stack.data.fingerprint import directory_digest
+
+bundle, job = map(Path, sys.argv[1:3])
+mode = sys.argv[3]
+array = os.environ["SLURM_ARRAY_JOB_ID"]
+issued = (bundle / "submission.txt").read_text().strip().split(";")[0]
+if issued != array:
+    raise ValueError("Slurm job differs from the submitted training receipt")
+manifest = sha256((bundle / "MANIFEST.sha256").read_bytes()).hexdigest()
+results = bundle / "results"
+results.mkdir(exist_ok=True)
+dest = results / f"{array}_{mode}.json"
+receipt = dict(array_job_id=array, job_id=os.environ["SLURM_JOB_ID"], mode=mode,
+               relative_checkpoint=str((job / "inference").relative_to(bundle)),
+               checkpoint_sha256=directory_digest(job / "inference"),
+               manifest_sha256=manifest, training_args=json.loads((bundle / "training_args.json").read_text()),
+               stations_sha256=sha256((bundle / "stations.json").read_bytes()).hexdigest())
+temporary = dest.with_suffix(".partial")
+temporary.write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n")
+temporary.replace(dest)
+PY_RECEIPT

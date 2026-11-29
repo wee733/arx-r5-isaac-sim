@@ -6,6 +6,7 @@ import hashlib
 from functools import lru_cache
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -41,15 +42,15 @@ def command(path, args):
 
 
 @contextmanager
-def policy(args, name, socket):
-    destination = args.output / name
+def policy(python, backend, checkpoint, socket):
+    destination = socket.parent
     cmd = [
-        str(args.act_python),
+        str(python),
         str(ROOT / "scripts/06_serve_policy.py"),
         "--backend",
-        "act",
+        backend,
         "--checkpoint",
-        str(destination / "checkpoint"),
+        str(checkpoint),
         "--socket",
         socket.name,
         "--horizon",
@@ -66,10 +67,10 @@ def policy(args, name, socket):
             cmd, cwd=socket.parent, env=env, stdout=log, stderr=subprocess.STDOUT
         )
         try:
-            limit = time.monotonic() + 90
+            limit = time.monotonic() + (300 if backend == "groot" else 90)
             while not socket.is_socket():
                 if server.poll() is not None or time.monotonic() >= limit:
-                    raise RuntimeError(f"ACT failed to serve {name}, see {log.name}")
+                    raise RuntimeError(f"{backend} failed to serve {checkpoint}, see {log.name}")
                 time.sleep(0.2)
             yield
         finally:
@@ -185,9 +186,38 @@ def train(args):
             write(identity_path, identity)
 
 
+def run_matrix(python, backend, checkpoint, digest, dest, stations, split, embodiment):
+    dest.mkdir(parents=True, exist_ok=True)
+    manifest = dest / "stations.json"
+    if manifest.exists():
+        if manifest.read_bytes() != stations.read_bytes():
+            raise ValueError(f"matrix uses a different station manifest: {dest}")
+    else:
+        shutil.copyfile(stations, manifest)
+    if not (dest / split / "matrix.json").is_file():
+        socket = dest / f"policy-{uuid4().hex}.sock"
+        with policy(python, backend, checkpoint, socket):
+            command(
+                dest / (split + ".log"),
+                [
+                    "bash", ROOT / "tools/run_container.sh", "--output", dest,
+                    "--exec", "/isaac-sim/python.sh", "scripts/07_eval_sim.py",
+                    "--matrix", "--socket", f"/outputs/{socket.name}",
+                    "--output", f"/outputs/{split}", "--split", split,
+                    "--stations", "/outputs/stations.json", "--embodiment", embodiment,
+                    "--condition", "B", "--checkpoint-id", digest,
+                ],
+            )
+    results = load(dest / split / "matrix.json")
+    for row in results:
+        trial = dest / split / row["station_id"] / str(row["reset_seed"])
+        if read_trial(trial) != row:
+            raise ValueError(f"matrix differs from the measured rollout in {trial}")
+    return results
+
+
 def evaluate(args, split):
     frozen = load(args.stations)
-    socket = args.output / f"policy-{uuid4().hex}.sock"
     summary = {}
     for name in CONDITIONS:
         dest = args.output / name
@@ -195,37 +225,8 @@ def evaluate(args, split):
         digest = directory_digest(dest / "checkpoint")
         if digest != identity["checkpoint"]:
             raise ValueError("checkpoint bytes changed after training")
-        if not (dest / split / "matrix.json").is_file():
-            with policy(args, name, socket):
-                command(
-                    dest / (split + ".log"),
-                    [
-                        ROOT / "tools/run_container.sh",
-                        "--output",
-                        args.output,
-                        "--exec",
-                        "/isaac-sim/python.sh",
-                        "scripts/07_eval_sim.py",
-                        "--matrix",
-                        "--socket",
-                        f"/outputs/{socket.name}",
-                        "--output",
-                        f"/outputs/{name}/{split}",
-                        "--split",
-                        split,
-                        "--stations",
-                        args.stations,
-                        "--condition",
-                        "B",
-                        "--checkpoint-id",
-                        digest,
-                    ],
-                )
-        results = load(dest / split / "matrix.json")
-        for row in results:
-            trial = dest / split / row["station_id"] / str(row["reset_seed"])
-            if read_trial(trial) != row:
-                raise ValueError(f"matrix differs from the measured rollout in {trial}")
+        results = run_matrix(args.act_python, "act", dest / "checkpoint", digest,
+                             dest, args.stations, split, "fixed")
         summary[name] = score(results, frozen, split, digest)
     write(args.output / (split + "-scores.json"), summary)
     return summary
@@ -233,7 +234,8 @@ def evaluate(args, split):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("stations", "train-lists", "act-python", "output"):
+    parser.add_argument("--act-python", type=lambda s: Path(s).absolute(), required=True)
+    for key in ("stations", "train-lists", "output"):
         parser.add_argument("--" + key, type=lambda s: Path(s).resolve(), required=True)
     parser.add_argument("--parent-source", action="append", type=lambda s: Path(s).resolve(),
                         default=[], help="qualified demonstrations referenced only as provenance")

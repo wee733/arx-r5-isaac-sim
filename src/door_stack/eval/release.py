@@ -18,15 +18,15 @@ def wilson(success, total):
     return [max(0.0, mid - radius), min(1.0, mid + radius)]
 
 
-def validate_rollout(row):
-    if row["embodiment"] != "fixed":
-        raise ValueError("fixed-arm canary requires a fixed-base rollout")
+def validate_rollout(row, embodiment="fixed"):
+    if row["embodiment"] != embodiment:
+        raise ValueError(f"{embodiment} evaluation requires matching rollout embodiment")
     if not row["video"]:
         raise ValueError("missing policy rollout video")
     validate_physics(row, 30)
 
 
-def score(rows, stations, split, checkpoint):
+def score(rows, stations, split, checkpoint, *, embodiment="fixed"):
     sites = {s["source"]: s["offset"] for s in stations["stations"][split]}
     expected = {
         (site, seed) for site in sites for seed in stations["config"]["evaluation_replicates"]
@@ -51,7 +51,7 @@ def score(rows, stations, split, checkpoint):
         observed.add(key)
         if r["split"] != split or r["checkpoint"] != checkpoint or r["condition"] != "B":
             raise ValueError("mismatched run, control contract or checkpoint")
-        validate_rollout(r)
+        validate_rollout(r, embodiment)
         for name, field in (
             ("grasp", "knob_grasp_frame"),
             ("unlock", "unlock_frame"),

@@ -46,3 +46,34 @@ python scripts/07_eval_sim.py --socket "$SOCKET" --stations "$STATIONS" \
 每次实验按冻结站位清单和 reset seed 逐组运行并保留分子、分母与首次失败阶段。单个开发站位仅用于检查接线。
 
 固定基座闭环达到门槛后，使用同一个 checkpoint、站位、复位种子和条件 B，将 07 的输出目录换到独立位置并加入 `--embodiment b2arx`。每次浮动复位先检测四足支撑，记录原始 120 Hz 站稳和执行轨迹、安装座与固定基座目标的配准残差、足端滑移与首次失稳时刻。对浮动专家和独立回放使用 02 的 `--embodiment b2arx --manifest assets/workcells/floating/manifest.json`。
+
+## 离线交付与训练回测
+
+需要离线交付时，使用 `--prepare-only` 将通过完整验收的数据、代码、Slurm 脚本和逐文件 SHA256 写入新目录。将整个目录交付到训练服务器后，在目录中运行 `bash training/groot_n17/submit.sh`。
+
+```bash
+bash training/groot_n17/sync_submit.sh "$QUALIFIED" "$STATIONS" "$CANARY" \
+  --expanded-dataset "$EXPANDED" --prepare-only "$BUNDLE"
+```
+
+三组训练分别在成功导出模型后写入 `results/<array_job_id>_<mode>.json`。用提交回执里的 `host`、`directory` 和数组作业号取回需要的模型，保留该训练回执。以下命令在本机运行，`HOST_PYTHON` 指向安装主仓和数据依赖的解释器，`GROOT_PYTHON` 指向官方 GR00T 环境，`GROOT_SOURCE` 为文首锁定的上游源码目录，`BACKBONE` 为本机已缓存的 Cosmos-Reason2-2B 快照。以当前实验的冻结 checkout 为工作目录，指定该实验的站位文件。
+
+```bash
+SUBMISSION="$LOCAL_SUBMISSION_DIR/submission.json"
+MODE=frozen_vlm
+HOST=$(jq -r .host "$SUBMISSION")
+REMOTE=$(jq -r .directory "$SUBMISSION")
+ARRAY=$(jq -r '.slurm_job | split(";")[0]' "$SUBMISSION")
+mkdir -p "$MODEL_DIR"
+rsync -a -e "ssh -F $HOME/.ssh/arx_gr00t_monitor.conf" \
+  "$HOST:$REMOTE/results/${ARRAY}_${MODE}.json" "$MODEL_DIR/training-receipt.json"
+RELATIVE=$(jq -r .relative_checkpoint "$MODEL_DIR/training-receipt.json")
+rsync -a -e "ssh -F $HOME/.ssh/arx_gr00t_monitor.conf" \
+  "$HOST:$REMOTE/$RELATIVE/" "$MODEL_DIR/inference/"
+PYTHONPATH="$PWD/src:$PWD:$GROOT_SOURCE" "$HOST_PYTHON" -m training.groot_n17.evaluate_local \
+  --submission "$SUBMISSION" --training-receipt "$MODEL_DIR/training-receipt.json" \
+  --checkpoint "$MODEL_DIR/inference" --stations "$STATIONS" --policy-python "$GROOT_PYTHON" \
+  --backbone "$BACKBONE" --output "$EVAL_DIR"
+```
+
+回测将服务器导出权重的内容摘要、作业号、训练输入清单、训练模式和站位摘要与本机文件逐一核对。开发集达到预注册严格成功率后才运行封存矩阵。各站位和种子的 `result.json`、双视角录像和 120 Hz 物理轨迹保存在 `$EVAL_DIR/<split>/`，汇总分数写入相邻的 `<split>-scores.json`。
