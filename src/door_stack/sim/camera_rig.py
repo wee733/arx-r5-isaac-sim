@@ -38,7 +38,9 @@ def prepare_rgb(env, session):
         previous = ids
         consecutive = consecutive + 1 if min(spans) > 0 else 0
         attempts.append({"frame_ids": ids, "pixel_spans": spans})
-        if time.monotonic() - start > 15:
+        # A cold render can block longer than the readiness timeout. Its valid
+        # output still counts toward the two consecutive stationary frames.
+        if not consecutive and time.monotonic() - start > 15:
             raise RuntimeError(f"reset render products did not become ready: {attempts[-1]}")
     if session.tick != 0 or not np.array_equal(before, physical_snapshot()):
         raise RuntimeError("physics advanced during stationary render-product initialization")
