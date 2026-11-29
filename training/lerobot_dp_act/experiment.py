@@ -217,8 +217,11 @@ def run_matrix(python, backend, checkpoint, digest, dest, stations, split, embod
 
 
 def evaluate(args, split):
+    from door_stack.eval.report import write_report
+
     frozen = load(args.stations)
     summary = {}
+    trials = {}
     for name in CONDITIONS:
         dest = args.output / name
         identity = load(dest / "identity.json")
@@ -228,6 +231,9 @@ def evaluate(args, split):
         results = run_matrix(args.act_python, "act", dest / "checkpoint", digest,
                              dest, args.stations, split, "fixed")
         summary[name] = score(results, frozen, split, digest)
+        trials[name] = [(row, dest / split / row["station_id"] / str(row["reset_seed"]))
+                        for row in results]
+    write_report(args.output, split, summary, trials)
     write(args.output / (split + "-scores.json"), summary)
     return summary
 
