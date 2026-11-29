@@ -112,6 +112,7 @@ def train(args, scratch):
         optimizer.step()
         if step % 50 == 0 or step + 1 == args.steps:
             loss_log.append(dict(step=step + 1, loss=float(loss.detach())))
+            print(json.dumps(loss_log[-1], allow_nan=False), flush=True)
     save_file(network.cpu().state_dict(), args.output / "act.safetensors")
     sources = {
         e["source_sha256"]: {
