@@ -1,9 +1,12 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "source": {
     "path": "third_party/AutoData",
-    "url": "https://github.com/isaac-sim/AutoData.git",
-    "commit": "953cd37778abd79f1c4621aa20183b0c5f9096a9"
+    "commit": "a001a3eb1fa90a85624ba20874092ee0b458964a",
+    "branch": "codex/generation-contracts-20261129",
+    "upstream_commit": "953cd37778abd79f1c4621aa20183b0c5f9096a9",
+    "bundle": "dependencies/autodata-fork.bundle",
+    "upstream_url": "https://github.com/isaac-sim/AutoData.git"
   },
   "submodules": {
     "arena": {
@@ -17,7 +20,7 @@
   },
   "runtime": {
     "base_image": "nvcr.io/nvidia/isaac-sim:6.1.0",
-    "image": "arx-autodata:953cd37778ab-sim6.1-curobo",
+    "image": "arx-autodata:a001a3eb1fa9-sim6.1-curobo",
     "container": "arx-autodata-sim61"
   }
 }

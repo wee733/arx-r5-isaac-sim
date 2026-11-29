@@ -1,0 +1,198 @@
+"""Verify source lineage, post-action physics and independent replay at data ingress."""
+
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from door_stack.contracts.pose_codec import encode
+
+
+def file_digest(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_physics_receipt(receipt, count):
+    if (
+        receipt["passed"] is not True
+        or receipt["strict"] is not True
+        or receipt["first_failure"] is not None
+        or receipt["frames"] != count
+        or receipt["physical"]["accepted"] is not True
+        or receipt["physical"]["finite_evidence"] is not True
+        or receipt["seconds_above_limit"] != 0
+        or not 0 <= receipt["peak_arm_rad_s"] <= 1
+        or not receipt["hold_s"] >= 1
+    ):
+        raise ValueError("source or independent replay failed strict contact, speed or dwell")
+
+
+def columns(episode, stations, replay, replay_trace):
+    source = episode.attrs["source_id"]
+    offset = np.asarray(episode.attrs["station_offset"])
+    split = episode.attrs["split"]
+    (station,) = [s for s in stations["stations"][split] if s["source"] == source]
+    parents = (
+        json.loads(episode.attrs["parent_sources_json"])
+        if "parent_sources_json" in episode.attrs
+        else []
+    )
+    allowed = {s["source"] for s in stations["stations"][split]}
+    if any(p not in allowed for p in parents) or source in parents:
+        raise ValueError("augmentation lineage crosses the station split or cycles")
+    if not np.array_equal(offset, station["offset"]):
+        raise ValueError("station geometry differs from preregistered source")
+    if replay["source_hdf5_sha256"] != file_digest(episode.file.filename):
+        raise ValueError("independent replay refers to a different recording")
+    wire_path = Path(episode.file.filename).parent / "wire_actions.npy"
+    if replay["exported_action_sha256"] != file_digest(wire_path):
+        raise ValueError("decoded-action replay refers to a different wire export")
+    wire = np.load(wire_path, allow_pickle=False)
+    count = len(episode["executed_action"])
+    original = json.loads((Path(episode.file.filename).parent / "result.json").read_text())
+    check_physics_receipt(original, count)
+    check_physics_receipt(replay, count)
+    if episode.attrs["diagnostic_only"] or not episode.attrs["strict"]:
+        raise ValueError("training export requires qualified RGB supervision")
+    fps = int(episode.attrs["fps"])
+    if fps not in (15, 30) or count < fps:
+        raise ValueError("unknown action period or incomplete 1 s hold")
+    if (
+        replay["action_source"] != "decoded_export"
+        or replay["frames"] != count
+        or not replay["passed"]
+    ):
+        raise ValueError("independent decoded-action physics replay failed")
+    if replay["reset_seed"] != episode.attrs["reset_seed"]:
+        raise ValueError("replay reset differs from the source")
+    state = episode["obs_pre/state"][:]
+    actual = episode["executed_action"][:]
+    expert = episode["expert_recovery_action"][:]
+    labels = episode["expert_label_valid"][:]
+    if labels.dtype != bool or labels.shape != (count,) or not labels.any():
+        raise ValueError("expert label mask must identify valid supervision steps")
+    recovery = episode["recovery_label_valid"][:]
+    if recovery.dtype != bool or recovery.shape != labels.shape or np.any(recovery & ~labels):
+        raise ValueError("recovery label is invalid for an unsupervised observation")
+    if state.shape != (count, 13) or not np.isfinite(state).all() or expert.shape != (count, 8):
+        raise ValueError("invalid pre-action state or supervision dimensions")
+    if np.any(~np.isnan(expert[~labels])):
+        raise ValueError("masked intervention contains an unverified expert command")
+    names = json.loads(episode.attrs["phase_names"])
+    phases = episode["phase_id"][:]
+    if np.any((phases < 0) | (phases >= len(names))) or phases.shape != (count,):
+        raise ValueError("invalid feedback phase timeline")
+    if np.any(labels & (phases == names.index("grasp_offset"))) or not np.array_equal(
+        recovery, phases == names.index("recover_alignment")
+    ):
+        raise ValueError("supervision mask disagrees with the executed recovery phases")
+    if episode.attrs["disturbance_m"] > 0:
+        goals = episode["obs_pre/grasp_target_mount"][:][:, :3, 3]
+        error = goals[recovery] - state[recovery, :3]
+        correction = expert[recovery, :3] - state[recovery, :3]
+        magnitude = np.linalg.norm(error, axis=1)
+        material = magnitude > 0.005
+        if (
+            not recovery.any()
+            or original["recovery_passed"] is not True
+            or replay["recovery_passed"] is not True
+            or not np.isfinite(error).all()
+            or magnitude[0] < 0.012
+            or magnitude[-1] >= 0.004
+            or np.any(np.sum(error[material] * correction[material], axis=1) <= 0)
+        ):
+            raise ValueError("recovery label fails measured disturbed-state alignment")
+    action = np.full((count, 7), np.nan, dtype=np.float32)
+    action[labels] = encode(expert[labels])
+    executed = encode(actual)
+    if wire.dtype != np.float32:
+        raise ValueError("wire actions require float32")
+    np.testing.assert_array_equal(wire, executed)
+    if np.any(np.abs(action[:, 6] - 0.022) > 0.022001) or np.any(
+        np.abs(executed[:, 6] - 0.022) > 0.022001
+    ):
+        raise ValueError("gripper command outside physical travel")
+    pre = episode["obs_pre/timestamp_s"][:]
+    substeps = 120 // fps
+    post = episode["post_physics/timestamp_s"][:]
+    np.testing.assert_allclose(pre, np.arange(count) / fps, rtol=0, atol=5e-6)
+    np.testing.assert_allclose(
+        post, pre[:, None] + np.arange(1, substeps + 1) / 120, rtol=0, atol=5e-6
+    )
+    vel = episode["post_physics/arm_velocity"][:]
+    if vel.shape != (count, substeps, 6) or not np.isfinite(vel).all() or np.max(abs(vel)) > 1:
+        raise ValueError("120 Hz arm-speed gate failed")
+    replay_velocity = replay_trace["arm_velocity"]
+    if (
+        replay_velocity.shape != vel.shape
+        or not np.isfinite(replay_velocity).all()
+        or np.max(abs(replay_velocity)) > 1
+    ):
+        raise ValueError("independent replay violated the measured 120 Hz speed limit")
+    compare = replay_trace["input_action"]
+    if compare.shape != actual.shape:
+        raise ValueError("replay action length/dimension mismatch")
+    np.testing.assert_allclose(
+        compare[:, [0, 1, 2, 7]], actual[:, [0, 1, 2, 7]], atol=1e-6, rtol=0
+    )
+    r = Rotation.from_quat(compare[:, 3:7]).inv() * Rotation.from_quat(actual[:, 3:7])
+    angular_error = r.magnitude()
+    if angular_error.max() > 1e-6:
+        raise ValueError("replay orientation differs from exported executed pose")
+    door = episode["post_physics/door_joint_pos"][:]
+    if (
+        door.shape != (count, substeps, 3)
+        or not np.isfinite([door, replay_trace["door_joint_pos"]]).all()
+    ):
+        raise ValueError("missing post-physics or replay door states")
+    contacts = episode["post_physics/knob_contact_n"][:]
+    if contacts.shape != (count, substeps, 2) or not np.isfinite(contacts).all():
+        raise ValueError("invalid paired finger contact observations")
+    close = np.flatnonzero((executed[:-1, 6] > 0.014) & (executed[1:, 6] <= 0.014)) + 1
+    grasp = np.flatnonzero((contacts >= 3).all(axis=2).any(axis=1))
+    unlock = np.flatnonzero(
+        ((door[:, :, 1] >= np.deg2rad(43.5)) & (door[:, :, 2] >= 0.0154)).any(axis=1)
+    )
+    gap = np.flatnonzero((door[:, :, 0] >= np.deg2rad(10)).any(axis=1))
+    if not (
+        len(close)
+        and len(grasp)
+        and len(unlock)
+        and len(gap)
+        and close[0] <= grasp[0] < unlock[0] < gap[0]
+        and door[-1, -1, 0] > np.deg2rad(29)
+    ):
+        raise ValueError("gripper/grasp/unlock/gap sequence failed")
+    result = dict(
+        source_id=source,
+        parent_source_ids=parents,
+        split=split,
+        station_offset=offset.tolist(),
+        fps=fps,
+        reset_seed=int(episode.attrs["reset_seed"]),
+        frames=count,
+        close_frames=close.tolist(),
+        first_grasp=int(grasp[0]),
+        first_unlock=int(unlock[0]),
+        first_gap=int(gap[0]),
+        max_executed_replay_xyz_error_m=float(
+            np.linalg.norm(compare[:, :3] - actual[:, :3], axis=1).max()
+        ),
+        max_executed_replay_orientation_error_rad=float(angular_error.max()),
+        max_executed_replay_gripper_error_m=float(abs(compare[:, 7] - actual[:, 7]).max()),
+        replay_arm_velocity_rmse_rad_s=np.sqrt(
+            np.mean((vel - replay_velocity) ** 2, axis=(0, 1))
+        ).tolist(),
+        replay_door_rmse=np.sqrt(
+            np.mean((door - replay_trace["door_joint_pos"]) ** 2, axis=(0, 1))
+        ).tolist(),
+        recovery_frames=int(np.sum(episode["recovery_label_valid"][:])),
+        peak_arm_speed=float(abs(vel).max()),
+    )
+    for camera in ("wrist", "ego"):
+        ids = episode[f"obs_pre/{camera}_frame_id"][:]
+        if ids.shape != (count,) or np.any(np.diff(ids) <= 0):
+            raise ValueError(f"stale {camera} frames")
+    return state.astype("float32"), action, executed, result

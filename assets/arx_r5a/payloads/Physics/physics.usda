@@ -1,0 +1,503 @@
+#usda 1.0
+(
+    defaultPrim = "Asset"
+)
+
+over "Asset"
+{
+    over "joints"
+    {
+        def PhysicsRevoluteJoint "joint1" (
+            apiSchemas = ["PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular", "IsaacJointAPI"]
+        )
+        {
+            float drive:angular:physics:damping = 100
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 2000
+            float drive:angular:physics:targetPosition = -0.000044818895
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "acceleration"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </Asset/base_link>
+            rel physics:body1 = </Asset/link1>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0006653485
+            point3f physics:localPos0 = (0, 0, 0.0565)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -179.90874
+            float physics:upperLimit = 148.96901
+            rel proxyPrim = None
+            float state:angular:physics:position = -0.000044818895
+            float state:angular:physics:velocity = 0
+        }
+
+        def PhysicsRevoluteJoint "joint2" (
+            apiSchemas = ["PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular", "IsaacJointAPI"]
+        )
+        {
+            float drive:angular:physics:damping = 100
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 2000
+            float drive:angular:physics:targetPosition = 57.30792
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "acceleration"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Asset/link1>
+            rel physics:body1 = </Asset/link2>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0037239448
+            point3f physics:localPos0 = (0.02, 0, 0.047)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -0.57295775
+            float physics:upperLimit = 171.88733
+            rel proxyPrim = None
+            float state:angular:physics:position = 57.30792
+            float state:angular:physics:velocity = 0
+        }
+
+        def PhysicsRevoluteJoint "joint3" (
+            apiSchemas = ["PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular", "IsaacJointAPI"]
+        )
+        {
+            float drive:angular:physics:damping = 100
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 2000
+            float drive:angular:physics:targetPosition = 85.85867
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "acceleration"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Asset/link2>
+            rel physics:body1 = </Asset/link3>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.035661925
+            point3f physics:localPos0 = (-0.264, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.0000036199901, -1, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 179.90874
+            rel proxyPrim = None
+            float state:angular:physics:position = 85.85867
+            float state:angular:physics:velocity = 0
+        }
+
+        def PhysicsRevoluteJoint "joint4" (
+            apiSchemas = ["PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular", "IsaacJointAPI"]
+        )
+        {
+            float drive:angular:physics:damping = 100
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 2000
+            float drive:angular:physics:targetPosition = -0.10931818
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "acceleration"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Asset/link3>
+            rel physics:body1 = </Asset/link4>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.06368801
+            point3f physics:localPos0 = (0.245, -0.00005, -0.06)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -74.484505
+            float physics:upperLimit = 74.484505
+            rel proxyPrim = None
+            float state:angular:physics:position = -0.10931818
+            float state:angular:physics:velocity = 0
+        }
+
+        def PhysicsRevoluteJoint "joint5" (
+            apiSchemas = ["PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular", "IsaacJointAPI"]
+        )
+        {
+            float drive:angular:physics:damping = 100
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 2000
+            float drive:angular:physics:targetPosition = -0.000025997655
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "acceleration"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </Asset/link4>
+            rel physics:body1 = </Asset/link5>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.022717068
+            point3f physics:localPos0 = (0.073914, 0.00005, -0.083391)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -89.95437
+            float physics:upperLimit = 89.95437
+            rel proxyPrim = None
+            float state:angular:physics:position = -0.000025997655
+            float state:angular:physics:velocity = 0
+        }
+
+        def PhysicsRevoluteJoint "joint6" (
+            apiSchemas = ["PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular", "IsaacJointAPI"]
+        )
+        {
+            float drive:angular:physics:damping = 100
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 2000
+            float drive:angular:physics:targetPosition = -0.00006386364
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "acceleration"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "X"
+            rel physics:body0 = </Asset/link5>
+            rel physics:body1 = </Asset/link6>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.010907211
+            point3f physics:localPos0 = (0.025286, 0, 0.083391)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.0000036199901, 1, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -120.32112
+            float physics:upperLimit = 120.32112
+            rel proxyPrim = None
+            float state:angular:physics:position = -0.00006386364
+            float state:angular:physics:velocity = 0
+        }
+
+        def PhysicsPrismaticJoint "joint7" (
+            apiSchemas = ["PhysicsJointStateAPI:linear", "PhysxJointAPI", "PhysicsDriveAPI:linear", "IsaacJointAPI"]
+        )
+        {
+            float drive:linear:physics:damping = 50
+            float drive:linear:physics:maxForce = 60
+            float drive:linear:physics:stiffness = 3000
+            float drive:linear:physics:targetPosition = 0.027999956
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Asset/link6>
+            rel physics:body1 = </Asset/link7>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0007501024
+            point3f physics:localPos0 = (0.08657, 0.024896, -0.0002436)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.044
+            rel proxyPrim = None
+            float state:linear:physics:position = 0.027999956
+            float state:linear:physics:velocity = 0
+        }
+
+        def PhysicsPrismaticJoint "joint8" (
+            apiSchemas = ["PhysicsJointStateAPI:linear", "PhysxJointAPI", "PhysxMimicJointAPI:rotY", "IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Asset/link6>
+            rel physics:body1 = </Asset/link8>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0007495979
+            point3f physics:localPos0 = (0.08657, -0.0249, -0.00024366)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, 1, 0, 0)
+            quatf physics:localRot1 = (0, 1, 0, 0)
+            float physics:lowerLimit = -0.0088
+            float physics:upperLimit = 0.0528
+            rel proxyPrim = None
+            float state:linear:physics:position = 0.027999956
+            float state:linear:physics:velocity = 0
+        }
+    }
+
+    def PhysicsFixedJoint "root_joint" (
+        apiSchemas = ["PhysicsArticulationRootAPI", "PhysxArticulationAPI"]
+    )
+    {
+        rel physics:body0 = None
+        rel physics:body1 = </Asset/base_link>
+        rel proxyPrim = None
+        quatd xformOp:orient = (1, 0, 0, -1.4901161193847656e-8)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    over "base_link"
+    {
+        vector3f physics:angularVelocity = (0, 0, 0)
+        point3f physics:centerOfMass = (-0.00013359, 0.00006672, 0.031672)
+        float3 physics:diagonalInertia = (0.00019, 0.00019, 0.0002)
+        float physics:mass = 0.42272
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        vector3f physics:velocity = (0, 0, 0)
+
+        over "collisions"
+        {
+            over "base_link"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+            }
+        }
+    }
+
+    over "link1"
+    {
+        vector3f physics:angularVelocity = (6.639413e-7, 6.639413e-7, 7.42606)
+        point3f physics:centerOfMass = (0.0050395, -0.0077407, 0.020897)
+        float3 physics:diagonalInertia = (0.000118944925, 0.000047034584, 0.00009402048)
+        float physics:mass = 0.096804
+        quatf physics:principalAxes = (0.95224863, 0.058243714, -0.28717315, -0.08580224)
+        vector3f physics:velocity = (-0.001062306, 0.0005519735, -6.0198596e-11)
+
+        over "collisions"
+        {
+            over "link1"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+            }
+        }
+    }
+
+    over "link2"
+    {
+        vector3f physics:angularVelocity = (6.662513, 3.7660992, 7.42606)
+        point3f physics:centerOfMass = (-0.12992, -0.0011822, -0.000026366)
+        float3 physics:diagonalInertia = (0.0006495955, 0.016470404, 0.01646)
+        float physics:mass = 1.1988
+        quatf physics:principalAxes = (0.9999968, 0, 0, -0.0025283564)
+        vector3f physics:velocity = (0.012854362, -0.009218487, -0.009529074)
+
+        over "collisions"
+        {
+            over "link2"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+            }
+        }
+    }
+
+    over "link3"
+    {
+        vector3f physics:angularVelocity = (5.325655, 3.010399, 7.426054)
+        point3f physics:centerOfMass = (0.16181, 0.0011723, -0.05455)
+        float3 physics:diagonalInertia = (0.00074703374, 0.008490899, 0.008412066)
+        float physics:mass = 0.84082
+        quatf physics:principalAxes = (0.9987065, 0.014145162, -0.048630558, -0.0045219376)
+        vector3f physics:velocity = (0.009095559, -0.028156899, -0.0011281838)
+
+        over "collisions"
+        {
+            over "link3"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+            }
+        }
+    }
+
+    over "link4"
+    {
+        vector3f physics:angularVelocity = (4.2183886, 2.38449, 7.4260488)
+        point3f physics:centerOfMass = (0.041751, 0.0054236, -0.03337)
+        float3 physics:diagonalInertia = (0.00030319305, 0.00023531578, 0.000101491176)
+        float physics:mass = 0.12432
+        quatf physics:principalAxes = (0.9193862, -0.06412533, 0.31107134, -0.23205961)
+        vector3f physics:velocity = (-0.0048210905, -0.03577316, 0.011002316)
+
+        over "collisions"
+        {
+            over "link4"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+            }
+        }
+    }
+
+    over "link5"
+    {
+        vector3f physics:angularVelocity = (4.271033, 2.2914214, 0.005146356)
+        point3f physics:centerOfMass = (-0.000083435, -0.000015428, 0.052216)
+        float3 physics:diagonalInertia = (0.00084832864, 0.00082, 0.0002516713)
+        float physics:mass = 0.63601
+        quatf physics:principalAxes = (0.99824744, 0, -0.059177544, 0)
+        vector3f physics:velocity = (-0.008213967, -0.03823295, 0.013715242)
+
+        over "collisions"
+        {
+            over "link5"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+            }
+        }
+    }
+
+    over "link6"
+    {
+        vector3f physics:angularVelocity = (4.299864, 2.3975618, 0.004019676)
+        point3f physics:centerOfMass = (0.041696995, 0.000024368, 0.00014464)
+        float3 physics:diagonalInertia = (0.00038, 0.00028, 0.0005)
+        float physics:mass = 0.44089
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        vector3f physics:velocity = (-0.009490472, -0.035862595, 0.017805021)
+
+        over "collisions"
+        {
+            over "link6"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+            }
+        }
+    }
+
+    over "link7"
+    {
+        vector3f physics:angularVelocity = (4.299864, 2.3975618, 0.004019676)
+        point3f physics:centerOfMass = (-0.00035522, -0.007827, -0.0029883)
+        float3 physics:diagonalInertia = (0.00002, 0.00003, 0.00003)
+        float physics:mass = 0.064798
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        vector3f physics:velocity = (-0.011549685, -0.032296788, 0.022787321)
+
+        over "collisions"
+        {
+            over "link7"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexDecomposition"
+                }
+            }
+        }
+    }
+
+    over "link8"
+    {
+        vector3f physics:angularVelocity = (4.299864, 2.3975618, 0.004019676)
+        point3f physics:centerOfMass = (-0.00035522348, 0.007827687, 0.0024200564)
+        float3 physics:diagonalInertia = (0.00002, 0.00003, 0.00003)
+        float physics:mass = 0.06479818
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        vector3f physics:velocity = (-0.0075123413, -0.03929207, 0.018232452)
+
+        over "collisions"
+        {
+            over "link8"
+            {
+                over "node_STL_BINARY_"
+                {
+                    uniform token physics:approximation = "convexDecomposition"
+                }
+            }
+        }
+    }
+}
+

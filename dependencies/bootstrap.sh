@@ -68,22 +68,29 @@ for path in "$source_path" \
   fi
 done
 
-# The nested .gitmodules uses SSH URLs; rewrite them for this command only.
-# GIT_LFS_SKIP_SMUDGE keeps the example datasets as pointers until --with-lfs.
-if ! GIT_LFS_SKIP_SMUDGE=1 git -C "${project_root}" \
-     -c url.https://github.com/.insteadOf=git@github.com: \
-     submodule update --init --recursive --depth 1 -- "${source_path}"; then
-  echo 'Shallow fetch failed; retrying without --depth.' >&2
-  GIT_LFS_SKIP_SMUDGE=1 git -C "${project_root}" \
+# The fork is delivered as a self-contained Git bundle. Only this one checkout
+# is sourced from the bundle; Arena and Lab resolve through their published URLs.
+bundle_path="$(python3 - "${project_root}" <<'EOF'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+print((root / json.loads((root / 'dependencies/autodata.lock.json').read_text())['source']['bundle']).resolve(strict=True))
+EOF
+)"
+GIT_LFS_SKIP_SMUDGE=1 git -C "${project_root}" \
+    -c protocol.file.allow=always -c "submodule.${source_path}.url=${bundle_path}" \
+    submodule update --init -- "${source_path}"
+GIT_LFS_SKIP_SMUDGE=1 git -C "${project_root}/${source_path}" \
     -c url.https://github.com/.insteadOf=git@github.com: \
-    submodule update --init --recursive -- "${source_path}"
-fi
+    submodule update --init --depth 1 -- submodules/IsaacLab-Arena
+GIT_LFS_SKIP_SMUDGE=1 git -C "${project_root}/${source_path}/submodules/IsaacLab-Arena" \
+    -c url.https://github.com/.insteadOf=git@github.com: \
+    submodule update --init --depth 1 -- submodules/IsaacLab
 
 if [[ "${with_lfs}" == true ]]; then
   git -C "${project_root}/${source_path}" lfs install --local
-  git -C "${project_root}/${source_path}" lfs pull \
+  git -C "${project_root}/${source_path}" -c lfs.url=https://github.com/isaac-sim/AutoData.git/info/lfs lfs pull \
     --include='datasets/annotated_datasets/dataset_franka_annotated.hdf5,datasets/annotated_datasets/dataset_franka_skillgen_annotated.hdf5,autodata_tests/test_data/annotated_dataset_franka_stack_mimicgen.hdf5,autodata_tests/test_data/annotated_dataset_franka_stack_skillgen.hdf5'
 fi
 
 verify required
-echo "AutoData ready at ${source_path}. Next: bash scripts/door/autodata/run_container.sh --official"
+echo "AutoData ready at ${source_path}. Next: bash tools/run_container.sh --official"

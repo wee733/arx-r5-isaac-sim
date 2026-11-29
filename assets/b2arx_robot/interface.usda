@@ -1,0 +1,13 @@
+#usda 1.0
+(
+    defaultPrim = "my_robot"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "my_robot" (
+    prepend payload = @./payloads/base.usda@</my_robot>
+)
+{
+}
+

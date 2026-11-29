@@ -1,0 +1,164 @@
+#usda 1.0
+(
+    defaultPrim = "Door"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./payloads/Physics/physx.usda@,
+        @./payloads/base.usda@
+    ]
+    upAxis = "Z"
+)
+
+def Xform "Door" (
+    variants = {
+        string KnobFinish = "polished_chrome"
+        string PanelLook = "white_laminate"
+    }
+    prepend variantSets = ["PanelLook", "KnobFinish"]
+)
+{
+    variantSet "PanelLook" = {
+        "brushed_metal" {
+            over "door_panel"
+            {
+                over "Visuals"
+                {
+                    over "Looks"
+                    {
+                        over "Portable_White_glossy_laminate_002"
+                        {
+                            over "PreviewSurface"
+                            {
+                                color3f inputs:diffuseColor = (0.5, 0.52, 0.54)
+                                color3f inputs:diffuseColor.connect = None
+                                float inputs:metallic = 0.83
+                                float inputs:roughness = 0.37
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+        "matte_gray" {
+            over "door_panel"
+            {
+                over "Visuals"
+                {
+                    over "Looks"
+                    {
+                        over "Portable_White_glossy_laminate_002"
+                        {
+                            over "PreviewSurface"
+                            {
+                                color3f inputs:diffuseColor = (0.27, 0.27, 0.28)
+                                color3f inputs:diffuseColor.connect = None
+                                float inputs:metallic = 0
+                                float inputs:roughness = 0.82
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+        "warm_wood" {
+            over "door_panel"
+            {
+                over "Visuals"
+                {
+                    over "Looks"
+                    {
+                        over "Portable_White_glossy_laminate_002"
+                        {
+                            over "PreviewSurface"
+                            {
+                                color3f inputs:diffuseColor = (0.36, 0.155, 0.055)
+                                color3f inputs:diffuseColor.connect = None
+                                float inputs:metallic = 0
+                                float inputs:roughness = 0.48
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+        "white_laminate" {
+
+        }
+    }
+    variantSet "KnobFinish" = {
+        "polished_chrome" {
+        }
+
+        "brass" {
+            over "door_handle"
+            {
+                over "Visuals"
+                {
+                    over "Looks"
+                    {
+                        over "Portable_Polished_knob_nickel_chrome_002"
+                        {
+                            over "PreviewSurface"
+                            {
+                                color3f inputs:diffuseColor = (0.72, 0.44, 0.14)
+                                color3f inputs:diffuseColor.connect = None
+                                float inputs:metallic = 0.86
+                                float inputs:roughness = 0.24
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+        "dark_matte" {
+            over "door_handle"
+            {
+                over "Visuals"
+                {
+                    over "Looks"
+                    {
+                        over "Portable_Polished_knob_nickel_chrome_002"
+                        {
+                            over "PreviewSurface"
+                            {
+                                color3f inputs:diffuseColor = (0.08, 0.08, 0.09)
+                                color3f inputs:diffuseColor.connect = None
+                                float inputs:metallic = 0.25
+                                float inputs:roughness = 0.65
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+        "satin_steel" {
+            over "door_handle"
+            {
+                over "Visuals"
+                {
+                    over "Looks"
+                    {
+                        over "Portable_Polished_knob_nickel_chrome_002"
+                        {
+                            over "PreviewSurface"
+                            {
+                                color3f inputs:diffuseColor = (0.63, 0.65, 0.67)
+                                color3f inputs:diffuseColor.connect = None
+                                float inputs:metallic = 0.92
+                                float inputs:roughness = 0.27
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+}
+

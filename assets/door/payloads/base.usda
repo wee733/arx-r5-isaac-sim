@@ -1,0 +1,602 @@
+#usda 1.0
+(
+    defaultPrim = "Door"
+)
+
+def Xform "Door" (
+    customData = {
+        string collisionGeometrySHA256 = "6765acdcfeaa6c181e86f89ffcd5d056b38f417f410d3a7015fc2472d693b9e7"
+        string collisionGeometrySource = "collision_geometry.json"
+        string dynamicsStatus = "unmeasured_initial"
+        string mimicEquation = "latch_m - stroke_m/handle_limit_deg * handle_deg = 0"
+        bool randomization = 0
+        double3 strikePocketMaxM = (0.39, -0.30019999999999997, 0.937)
+        double3 strikePocketMinM = (0.377, -0.3162, 0.919)
+    }
+)
+{
+    def Xform "root"
+    {
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "Visuals" (
+            prepend payload = @./instances.usda@</Door/root/Visuals>
+        )
+        {
+        }
+
+        def "Colliders"
+        {
+            def Cube "post_0_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.99)
+                double3 xformOp:translate = (-0.735, -0.31, 1.025)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "post_0_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.99)
+                double3 xformOp:translate = (-0.735, 0.31, 1.025)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "post_1_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.99)
+                double3 xformOp:translate = (-0.392, -0.31, 1.025)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "post_1_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.99)
+                double3 xformOp:translate = (-0.392, 0.31, 1.025)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "strike_post_lower"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 0.889)
+                double3 xformOp:translate = (0.392, -0.31, 0.47450000000000003)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "strike_post_upper"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.083)
+                double3 xformOp:translate = (0.392, -0.31, 1.4785)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "strike_post_front_cheek"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.0088, 0.018)
+                double3 xformOp:translate = (0.392, -0.3206, 0.928)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "strike_post_rear_cheek"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.0052, 0.018)
+                double3 xformOp:translate = (0.392, -0.2976, 0.928)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "strike_post_pocket_back"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.017, 0.016, 0.018)
+                double3 xformOp:translate = (0.3985, -0.3082, 0.928)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "post_2_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.99)
+                double3 xformOp:translate = (0.392, 0.31, 1.025)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "post_3_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.99)
+                double3 xformOp:translate = (0.735, -0.31, 1.025)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "post_3_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.03, 1.99)
+                double3 xformOp:translate = (0.735, 0.31, 1.025)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "top_width_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (1.5, 0.03, 0.03)
+                double3 xformOp:translate = (0, -0.31, 2.035)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "upper_header_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.754, 0.03, 0.03)
+                double3 xformOp:translate = (0, -0.31, 1.765)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "top_width_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (1.5, 0.03, 0.03)
+                double3 xformOp:translate = (0, 0.31, 2.035)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "upper_header_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.754, 0.03, 0.03)
+                double3 xformOp:translate = (0, 0.31, 1.765)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "top_depth_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (-0.735, 0, 2.035)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "top_depth_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (-0.392, 0, 2.035)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "top_depth_2"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (0.392, 0, 2.035)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "top_depth_3"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (0.735, 0, 2.035)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_0_0_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (-0.5635, -0.31, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_0_0_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (-0.5635, 0.31, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_0_0_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (-0.735, 0, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_0_0_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (-0.392, 0, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_0_1_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (-0.5635, -0.31, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_0_1_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (-0.5635, 0.31, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_0_1_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (-0.735, 0, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_0_1_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (-0.392, 0, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_1_0_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (0.5635, -0.31, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_1_0_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (0.5635, 0.31, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_1_0_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (0.392, 0, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_1_0_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (0.735, 0, 0.015)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_1_1_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (0.5635, -0.31, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_horizontal_1_1_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.313, 0.03, 0.03)
+                double3 xformOp:translate = (0.5635, 0.31, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_1_1_0"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (0.392, 0, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "side_depth_1_1_1"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.03, 0.59, 0.03)
+                double3 xformOp:translate = (0.735, 0, 0.95)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+    }
+
+    def Xform "door_panel"
+    {
+        double3 xformOp:translate = (-0.378, -0.331, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "Visuals" (
+            prepend payload = @./instances.usda@</Door/door_panel/Visuals>
+        )
+        {
+        }
+
+        def "Colliders"
+        {
+            def Cube "panel"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.725, 0.038, 0.79)
+                double3 xformOp:translate = (0.3795, 0.022800000000000042, 0.915)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "Leaf_vertical_rail"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.02000004, 0.01999998, 0.7739999)
+                double3 xformOp:translate = (0.01100004601478577, 0.055700003862381, 0.9149999618530273)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "Leaf_vertical_rail_001"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.01999998, 0.01999998, 0.7739999)
+                double3 xformOp:translate = (0.7329999892711639, 0.055700003862381, 0.9149999618530273)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "Leaf_horizontal_rail"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.737, 0.02000004, 0.01999998)
+                double3 xformOp:translate = (0.37349999833106995, 0.055700003862381, 0.5239999890327454)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "Leaf_horizontal_rail_001"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.737, 0.02000004, 0.01999998)
+                double3 xformOp:translate = (0.37349999833106995, 0.055700003862381, 1.305999994277954)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Mesh "Front_round_knob_segment_0" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Front_round_knob_segment_0>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_1" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Front_round_knob_segment_1>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_2" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Front_round_knob_segment_2>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_3" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Front_round_knob_segment_3>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_0" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Rear_round_knob_segment_0>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_1" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Rear_round_knob_segment_1>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_2" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Rear_round_knob_segment_2>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_3" (
+                prepend references = @./geometries.usdc@</Door/door_panel/Colliders/Rear_round_knob_segment_3>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+        }
+    }
+
+    def Xform "door_handle"
+    {
+        double3 xformOp:translate = (0.313, -0.3082, 0.928)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "Visuals" (
+            prepend payload = @./instances.usda@</Door/door_handle/Visuals>
+        )
+        {
+        }
+
+        def "Colliders"
+        {
+            def Mesh "Front_round_knob_segment_0" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Front_round_knob_segment_0>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_1" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Front_round_knob_segment_1>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_2" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Front_round_knob_segment_2>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_3" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Front_round_knob_segment_3>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_4" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Front_round_knob_segment_4>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Front_round_knob_segment_5" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Front_round_knob_segment_5>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_0" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Rear_round_knob_segment_0>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_1" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Rear_round_knob_segment_1>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_2" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Rear_round_knob_segment_2>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_3" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Rear_round_knob_segment_3>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_4" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Rear_round_knob_segment_4>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+
+            def Mesh "Rear_round_knob_segment_5" (
+                prepend references = @./geometries.usdc@</Door/door_handle/Colliders/Rear_round_knob_segment_5>
+            )
+            {
+                uniform token purpose = "guide"
+            }
+        }
+
+        def Xform "grasp_target"
+        {
+            double3 xformOp:translate = (0, -0.067, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "latch_link"
+    {
+        double3 xformOp:translate = (0.371, -0.3082, 0.928)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "Visuals" (
+            prepend payload = @./instances.usda@</Door/latch_link/Visuals>
+        )
+        {
+        }
+
+        def "Colliders"
+        {
+            def Cube "bolt"
+            {
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.034, 0.012, 0.014)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+    }
+}
+

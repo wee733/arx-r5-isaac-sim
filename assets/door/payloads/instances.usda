@@ -1,0 +1,175 @@
+#usda 1.0
+(
+    defaultPrim = "Door"
+    subLayers = [
+        @./materials.usda@
+    ]
+)
+
+over "Door"
+{
+    over "root"
+    {
+        def Xform "Visuals"
+        {
+            def "Meshes"
+            {
+                def Mesh "Portable_Anodized_silver___fine_extrusion_grain_003" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/root/Visuals/Meshes/Portable_Anodized_silver___fine_extrusion_grain_003>
+                )
+                {
+                    rel material:binding = </Door/root/Visuals/Looks/Portable_Anodized_silver___fine_extrusion_grain_003>
+                }
+
+                def Mesh "Portable_Recessed_steel_and_slot_shadows_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/root/Visuals/Meshes/Portable_Recessed_steel_and_slot_shadows_002>
+                )
+                {
+                    rel material:binding = </Door/root/Visuals/Looks/Portable_Recessed_steel_and_slot_shadows_002>
+                }
+
+                def Mesh "Portable_Machined_stainless_steel_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/root/Visuals/Meshes/Portable_Machined_stainless_steel_002>
+                )
+                {
+                    rel material:binding = </Door/root/Visuals/Looks/Portable_Machined_stainless_steel_002>
+                }
+
+                def Mesh "Portable_Polished_knob_nickel_chrome_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/root/Visuals/Meshes/Portable_Polished_knob_nickel_chrome_002>
+                )
+                {
+                    rel material:binding = </Door/root/Visuals/Looks/Portable_Polished_knob_nickel_chrome_002>
+                }
+            }
+        }
+    }
+
+    over "door_panel"
+    {
+        def Xform "Visuals"
+        {
+            def "Meshes"
+            {
+                def Mesh "Portable_Machined_stainless_steel_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_Machined_stainless_steel_002>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_Machined_stainless_steel_002>
+                }
+
+                def Mesh "Portable_Polished_knob_nickel_chrome_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_Polished_knob_nickel_chrome_002>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_Polished_knob_nickel_chrome_002>
+                }
+
+                def Mesh "Portable_Recessed_steel_and_slot_shadows_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_Recessed_steel_and_slot_shadows_002>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_Recessed_steel_and_slot_shadows_002>
+                }
+
+                def Mesh "Portable_Raw_compressed_fibre_edge_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_Raw_compressed_fibre_edge_002>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_Raw_compressed_fibre_edge_002>
+                }
+
+                def Mesh "Portable_White_glossy_laminate_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_White_glossy_laminate_002>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_White_glossy_laminate_002>
+                }
+
+                def Mesh "Portable_Warm_tan_fibreboard_back_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_Warm_tan_fibreboard_back_002>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_Warm_tan_fibreboard_back_002>
+                }
+
+                def Mesh "Portable_Anodized_silver___fine_extrusion_grain_003" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_Anodized_silver___fine_extrusion_grain_003>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_Anodized_silver___fine_extrusion_grain_003>
+                }
+
+                def Mesh "Portable_Clear_repair_tape_001" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_panel/Visuals/Meshes/Portable_Clear_repair_tape_001>
+                )
+                {
+                    rel material:binding = </Door/door_panel/Visuals/Looks/Portable_Clear_repair_tape_001>
+                }
+            }
+        }
+    }
+
+    over "door_handle"
+    {
+        def Xform "Visuals"
+        {
+            def "Meshes"
+            {
+                def Mesh "Portable_Polished_knob_nickel_chrome_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_handle/Visuals/Meshes/Portable_Polished_knob_nickel_chrome_002>
+                )
+                {
+                    rel material:binding = </Door/door_handle/Visuals/Looks/Portable_Polished_knob_nickel_chrome_002>
+                }
+
+                def Mesh "Portable_Machined_stainless_steel_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_handle/Visuals/Meshes/Portable_Machined_stainless_steel_002>
+                )
+                {
+                    rel material:binding = </Door/door_handle/Visuals/Looks/Portable_Machined_stainless_steel_002>
+                }
+
+                def Mesh "Portable_Keyway_interior_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/door_handle/Visuals/Meshes/Portable_Keyway_interior_002>
+                )
+                {
+                    rel material:binding = </Door/door_handle/Visuals/Looks/Portable_Keyway_interior_002>
+                }
+            }
+        }
+    }
+
+    over "latch_link"
+    {
+        def Xform "Visuals"
+        {
+            def "Meshes"
+            {
+                def Mesh "Portable_Latch_brass_002" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @./geometries.usdc@</Door/latch_link/Visuals/Meshes/Portable_Latch_brass_002>
+                )
+                {
+                    rel material:binding = </Door/latch_link/Visuals/Looks/Portable_Latch_brass_002>
+                }
+            }
+        }
+    }
+}
+

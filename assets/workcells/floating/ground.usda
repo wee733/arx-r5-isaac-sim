@@ -1,0 +1,7 @@
+#usda 1.0
+(defaultPrim = "Asset"
+ metersPerUnit = 1
+ upAxis = "Z")
+def Xform "Asset" {
+    def Cube "geometry" (prepend references = @../fixed/ground.usd@</Asset>) {}
+}

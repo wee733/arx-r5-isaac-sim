@@ -1,0 +1,31 @@
+import argparse
+from importlib import import_module
+from pathlib import Path
+from door_stack.contracts.policy_rpc import serve
+from door_stack.data.fingerprint import directory_digest
+
+
+def main():
+    p = argparse.ArgumentParser(
+        description="Serve a mount-frame policy over a private Unix socket"
+    )
+    p.add_argument("--backend", choices=("act", "groot", "dp", "wam"), required=True)
+    p.add_argument("--checkpoint", type=Path, required=True)
+    p.add_argument("--socket", type=Path, required=True)
+    p.add_argument("--horizon", type=int, required=True)
+    p.add_argument(
+        "--factory", help="module:function(checkpoint, horizon) for an optional DP/WAM backend"
+    )
+    args = p.parse_args()
+    if args.backend == "act":
+        from training.lerobot_dp_act.act import load as factory
+    elif args.backend == "groot":
+        from door_stack.policy.groot import load as factory
+    else:
+        if not args.factory:
+            p.error("DP/WAM requires its installed backend factory")
+        module, name = args.factory.split(":")
+        factory = getattr(import_module(module), name)
+    digest = directory_digest(args.checkpoint)
+    print(f"Loading {args.backend} checkpoint {digest}", flush=True)
+    serve(args.socket, factory(args.checkpoint, args.horizon), args.horizon, 60.0, digest)

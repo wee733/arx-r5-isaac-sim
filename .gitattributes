@@ -1,11 +1,11 @@
 *.usd filter=lfs diff=lfs merge=lfs -text
-*.usda filter=lfs diff=lfs merge=lfs -text
+*.usda text diff whitespace=-blank-at-eof
 *.usdc filter=lfs diff=lfs merge=lfs -text
 *.usdz filter=lfs diff=lfs merge=lfs -text
 *.STL filter=lfs diff=lfs merge=lfs -text
 *.stl filter=lfs diff=lfs merge=lfs -text
 /assets/b2arx_robot/meshes/*.dae filter=lfs diff=lfs merge=lfs -text
-/assets/door/textures/*.png filter=lfs diff=lfs merge=lfs -text
+/assets/door/payloads/Textures/*.png filter=lfs diff=lfs merge=lfs -text
 
 # Preserved recordings and training artifacts
 *.hdf5 filter=lfs diff=lfs merge=lfs -text
@@ -19,3 +19,6 @@
 # Preserve upstream license bytes and patch context lines verbatim
 /models/groot-n17-b2arx-door/LICENSE -whitespace
 /dependencies/patches/*.patch -whitespace
+
+# The frozen design uses Markdown double-space hard line breaks.
+/docs/door/redesign_plan_20261128.md whitespace=-blank-at-eol

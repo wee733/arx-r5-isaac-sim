@@ -1,0 +1,19 @@
+schema_version: door-asset-spec/v1
+asset:
+  id: wurenyuan
+  category: venue
+  entry_usd: ./Wurenyuan_Hybrid.usda
+  physics_usd: ./Wurenyuan_Core_Physics.usda
+  hosted_physics_usd: ./adapters/hosted_physics.usda
+  default_prim: /World
+  provenance: Final November release, see SOURCES.md in the venue package.
+semantics:
+  coordinate_frame: field_center
+  frames:
+    overview_camera: Cameras/FieldOverview
+    furniture_camera: Cameras/WhiteTablesAndBlueBox
+    hanging_frames: HangingFrames/mesh
+    floor: CoreFloor/FlatCollider
+  contact_groups:
+    movable_bodies: [Furniture/WhiteDesk01, Furniture/WhiteDesk02, Furniture/WhiteDesk03, Furniture/BlueBox]
+tunables: {}

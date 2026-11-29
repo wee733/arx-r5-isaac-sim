@@ -1,0 +1,1777 @@
+#usda 1.0
+(
+    defaultPrim = "my_robot"
+)
+
+over "my_robot"
+{
+    over "joints"
+    {
+        def PhysicsRevoluteJoint "b2_description_FL_hip_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "X"
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_FL_hip>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 1.3598691
+            point3f physics:localPos0 = (0.3285, 0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -49.847324
+            float physics:upperLimit = 49.847324
+        }
+
+        def PhysicsRevoluteJoint "b2_description_FL_thigh_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_FL_hip>
+            rel physics:body1 = </my_robot/b2_description_FL_thigh>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.37440988
+            point3f physics:localPos0 = (0, 0.11973, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -53.85803
+            float physics:upperLimit = 268.7172
+        }
+
+        def PhysicsRevoluteJoint "b2_description_FL_calf_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 320
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_FL_thigh>
+            rel physics:body1 = </my_robot/b2_description_FL_calf>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.23167107
+            point3f physics:localPos0 = (0, -0.000087, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -161.57408
+            float physics:upperLimit = -24.637184
+        }
+
+        def PhysicsFixedJoint "b2_description_FL_foot_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_FL_calf>
+            rel physics:body1 = </my_robot/b2_description_FL_foot>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.023161016
+            point3f physics:localPos0 = (0, 0, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_FL_calf_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_FL_thigh>
+            rel physics:body1 = </my_robot/b2_description_FL_calf_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0015919933
+            point3f physics:localPos0 = (0, -0.05788, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_FL_thigh_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_FL_hip>
+            rel physics:body1 = </my_robot/b2_description_FL_thigh_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.00035464138
+            point3f physics:localPos0 = (0, -0.00798, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_FL_hip_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_FL_hip_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.017993433
+            point3f physics:localPos0 = (0.20205, 0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsRevoluteJoint "b2_description_FR_hip_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "X"
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_FR_hip>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 1.3531784
+            point3f physics:localPos0 = (0.3285, -0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -49.847324
+            float physics:upperLimit = 49.847324
+        }
+
+        def PhysicsRevoluteJoint "b2_description_FR_thigh_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_FR_hip>
+            rel physics:body1 = </my_robot/b2_description_FR_thigh>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.37475753
+            point3f physics:localPos0 = (0, -0.11973, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -53.85803
+            float physics:upperLimit = 268.7172
+        }
+
+        def PhysicsRevoluteJoint "b2_description_FR_calf_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 320
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_FR_thigh>
+            rel physics:body1 = </my_robot/b2_description_FR_calf>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.23171504
+            point3f physics:localPos0 = (0, 0.000087, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -161.57408
+            float physics:upperLimit = -24.637184
+        }
+
+        def PhysicsFixedJoint "b2_description_FR_foot_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_FR_calf>
+            rel physics:body1 = </my_robot/b2_description_FR_foot>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.023161095
+            point3f physics:localPos0 = (0, 0, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_FR_calf_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_FR_thigh>
+            rel physics:body1 = </my_robot/b2_description_FR_calf_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0015919984
+            point3f physics:localPos0 = (0, 0.05788, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_FR_thigh_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_FR_hip>
+            rel physics:body1 = </my_robot/b2_description_FR_thigh_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0003546415
+            point3f physics:localPos0 = (0, 0.00798, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_FR_hip_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_FR_hip_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.017994849
+            point3f physics:localPos0 = (0.20205, -0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsRevoluteJoint "b2_description_RL_hip_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "X"
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_RL_hip>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 1.3822029
+            point3f physics:localPos0 = (-0.3285, 0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -49.847324
+            float physics:upperLimit = 49.847324
+        }
+
+        def PhysicsRevoluteJoint "b2_description_RL_thigh_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_RL_hip>
+            rel physics:body1 = </my_robot/b2_description_RL_thigh>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.3744675
+            point3f physics:localPos0 = (0, 0.11973, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -53.85803
+            float physics:upperLimit = 268.7172
+        }
+
+        def PhysicsRevoluteJoint "b2_description_RL_calf_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 320
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_RL_thigh>
+            rel physics:body1 = </my_robot/b2_description_RL_calf>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.23167677
+            point3f physics:localPos0 = (0, -0.000087, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -161.57408
+            float physics:upperLimit = -24.637184
+        }
+
+        def PhysicsFixedJoint "b2_description_RL_foot_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_RL_calf>
+            rel physics:body1 = </my_robot/b2_description_RL_foot>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.023161026
+            point3f physics:localPos0 = (0, 0, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_RL_calf_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_RL_thigh>
+            rel physics:body1 = </my_robot/b2_description_RL_calf_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0015919945
+            point3f physics:localPos0 = (0, -0.05788, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_RL_thigh_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_RL_hip>
+            rel physics:body1 = </my_robot/b2_description_RL_thigh_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.00035464152
+            point3f physics:localPos0 = (0, -0.00798, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_RL_hip_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_RL_hip_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.017993836
+            point3f physics:localPos0 = (-0.20205, 0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsRevoluteJoint "b2_description_RR_hip_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "X"
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_RR_hip>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 1.3938468
+            point3f physics:localPos0 = (-0.3285, -0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -49.847324
+            float physics:upperLimit = 49.847324
+        }
+
+        def PhysicsRevoluteJoint "b2_description_RR_thigh_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 200
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_RR_hip>
+            rel physics:body1 = </my_robot/b2_description_RR_thigh>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.37481397
+            point3f physics:localPos0 = (0, -0.11973, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -53.85803
+            float physics:upperLimit = 268.7172
+        }
+
+        def PhysicsRevoluteJoint "b2_description_RR_calf_joint" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.6981317
+            float drive:angular:physics:maxForce = 320
+            float drive:angular:physics:stiffness = 13.962634
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/b2_description_RR_thigh>
+            rel physics:body1 = </my_robot/b2_description_RR_calf>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.23171891
+            point3f physics:localPos0 = (0, 0.000087, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -161.57408
+            float physics:upperLimit = -24.637184
+        }
+
+        def PhysicsFixedJoint "b2_description_RR_foot_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_RR_calf>
+            rel physics:body1 = </my_robot/b2_description_RR_foot>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.023161098
+            point3f physics:localPos0 = (0, -0.000087, -0.35)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_RR_calf_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_RR_thigh>
+            rel physics:body1 = </my_robot/b2_description_RR_calf_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0015919997
+            point3f physics:localPos0 = (0, 0.05788, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_RR_thigh_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description_RR_hip>
+            rel physics:body1 = </my_robot/b2_description_RR_thigh_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.00035464164
+            point3f physics:localPos0 = (0, 0.00798, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_RR_hip_rotor_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_RR_hip_rotor>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.017995253
+            point3f physics:localPos0 = (-0.20205, -0.072, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_joint_f_dc" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_f_dc_link>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 2.4615989e-7
+            point3f physics:localPos0 = (0.41251, 0.024997, 0.04765)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.27059576, -0.65328103, 0.6532834, -0.27059674)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_joint_f_oc" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_f_oc_link>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 2.1764589e-7
+            point3f physics:localPos0 = (0.39079, 0, -0.013433)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.4999982, -0.5, 0.50000185, -0.5)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_joint_head" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_head_Link>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.49188757
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_joint_imu" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_imu_link>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 5.7105316e-9
+            point3f physics:localPos0 = (0, -0.02341, 0.04927)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_joint_r_dc" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_r_dc_link>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 2.3870535e-7
+            point3f physics:localPos0 = (-0.4081, -0.025, 0.024861)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.27075908, -0.6532134, -0.65321577, 0.27076006)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_joint_r_oc" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_r_oc_link>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 2.1126957e-7
+            point3f physics:localPos0 = (-0.38451, 0, -0.023249)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.4999982, -0.5, -0.50000185, 0.5)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "b2_description_joint_tail" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/b2_description_tail_link>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.14818156
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "r5_to_b2" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/b2_description>
+            rel physics:body1 = </my_robot/R5a>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.5398196
+            point3f physics:localPos0 = (0.22, 0, 0.1)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsRevoluteJoint "R5a_joint1" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 1.7453293
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 34.906586
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </my_robot/R5a>
+            rel physics:body1 = </my_robot/R5a_link1>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.17006226
+            point3f physics:localPos0 = (0, 0, 0.0565)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -179.90874
+            float physics:upperLimit = 148.96901
+        }
+
+        def PhysicsRevoluteJoint "R5a_joint2" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 1.7453293
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 34.906586
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/R5a_link1>
+            rel physics:body1 = </my_robot/R5a_link2>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.11828338
+            point3f physics:localPos0 = (0.02, 0, 0.047)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 171.88733
+        }
+
+        def PhysicsRevoluteJoint "R5a_joint3" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 1.7453293
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 34.906586
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/R5a_link2>
+            rel physics:body1 = </my_robot/R5a_link3>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.052715946
+            point3f physics:localPos0 = (-0.264, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.0000036199901, -1, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 179.90874
+        }
+
+        def PhysicsRevoluteJoint "R5a_joint4" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 1.7453293
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 34.906586
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/R5a_link3>
+            rel physics:body1 = </my_robot/R5a_link4>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.23787153
+            point3f physics:localPos0 = (0.245, -0.00005, -0.06)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -74.484505
+            float physics:upperLimit = 74.484505
+        }
+
+        def PhysicsRevoluteJoint "R5a_joint5" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 1.7453293
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 34.906586
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </my_robot/R5a_link4>
+            rel physics:body1 = </my_robot/R5a_link5>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.025563551
+            point3f physics:localPos0 = (0.073914, 0.00005, -0.083391)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -89.95437
+            float physics:upperLimit = 89.95437
+        }
+
+        def PhysicsRevoluteJoint "R5a_joint6" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:angular", "PhysxJointAPI", "PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 1.7453293
+            float drive:angular:physics:maxForce = 100
+            float drive:angular:physics:stiffness = 34.906586
+            float drive:angular:physics:targetPosition = 0
+            uniform token drive:angular:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "X"
+            rel physics:body0 = </my_robot/R5a_link5>
+            rel physics:body1 = </my_robot/R5a_link6>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.011237834
+            point3f physics:localPos0 = (0.025286, 0, 0.083391)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.0000036199901, 1, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -120.32112
+            float physics:upperLimit = 120.32112
+        }
+
+        def PhysicsPrismaticJoint "R5a_joint7" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:linear", "PhysxJointAPI", "PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = 60
+            float drive:linear:physics:maxForce = 60
+            float drive:linear:physics:stiffness = 1200
+            float drive:linear:physics:targetPosition = 0
+            uniform token drive:linear:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/R5a_link6>
+            rel physics:body1 = </my_robot/R5a_link7>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0007512055
+            point3f physics:localPos0 = (0.08657, 0.024896, -0.0002436)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.044
+        }
+
+        def PhysicsPrismaticJoint "R5a_joint8" (
+            prepend apiSchemas = ["IsaacJointAPI", "PhysicsJointStateAPI:linear", "PhysxJointAPI", "PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = 60
+            float drive:linear:physics:maxForce = 60
+            float drive:linear:physics:stiffness = 1200
+            float drive:linear:physics:targetPosition = 0
+            uniform token drive:linear:physics:type = "force"
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </my_robot/R5a_link6>
+            rel physics:body1 = </my_robot/R5a_link8>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 0.0007506998
+            point3f physics:localPos0 = (0.08657, -0.0249, -0.0002437)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, 1, 0, 0)
+            quatf physics:localRot1 = (0, 1, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.044
+        }
+
+        def PhysicsFixedJoint "R5a_joint_ee" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+            string isaac:nameOverride
+            float[] isaac:physics:AccelerationLimit
+            int isaac:physics:index
+            float[] isaac:physics:JerkLimit
+            int isaac:physics:Rot_X:DofOffset
+            int isaac:physics:Rot_Y:DofOffset
+            int isaac:physics:Rot_Z:DofOffset
+            int isaac:physics:Tr_X:DofOffset
+            int isaac:physics:Tr_Y:DofOffset
+            int isaac:physics:Tr_Z:DofOffset
+            rel physics:body0 = </my_robot/R5a_link6>
+            rel physics:body1 = </my_robot/R5a_ee>
+            float physics:breakForce = 3.4028235e38
+            float physics:breakTorque = 3.4028235e38
+            float physics:JointEquivalentInertia = 1.20543975e-8
+            point3f physics:localPos0 = (0.08657, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+    }
+
+    over "b2_description"
+    {
+        point3f physics:centerOfMass = (0.000458, 0.005261, 0.000665)
+        float3 physics:diagonalInertia = (0.2746486, 1.0617845, 1.1825268)
+        float physics:mass = 35.86
+        quatf physics:principalAxes = (0.9999818, 0.005766102, 0.0017364881, 0.00038202474)
+    }
+
+    over "b2_description_FL_hip"
+    {
+        point3f physics:centerOfMass = (-0.003841, -0.009068, 0)
+        float3 physics:diagonalInertia = (0.003315511, 0.0048775887, 0.0037087)
+        float physics:mass = 2.673
+        quatf physics:principalAxes = (0.9997366, -0.000019509609, -0.000507811, -0.022948382)
+    }
+
+    over "b2_description_FL_thigh"
+    {
+        point3f physics:centerOfMass = (-0.006279, -0.032049, -0.057835)
+        float3 physics:diagonalInertia = (0.062294323, 0.06293581, 0.0066675623)
+        float physics:mass = 4.536
+        quatf physics:principalAxes = (0.93973833, 0.060530547, 0.05703569, -0.33162454)
+    }
+
+    over "b2_description_FL_calf"
+    {
+        point3f physics:centerOfMass = (0.012422, 0, -0.12499)
+        float3 physics:diagonalInertia = (0.011467127, 0.011534, 0.00029387316)
+        float physics:mass = 0.404
+        quatf physics:principalAxes = (0.9995842, 0, -0.028833987, 0)
+    }
+
+    over "b2_description_FL_foot"
+    {
+        point3f physics:centerOfMass = (-0.006511, 0, -0.010144)
+        float3 physics:diagonalInertia = (0.00002881966, 0.000041, 0.000051180337)
+        float physics:mass = 0.126
+        quatf physics:principalAxes = (0.94014674, 0, 0.34076986, 0)
+    }
+
+    over "b2_description_FL_calf_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_FL_thigh_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_FL_hip_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_FR_hip"
+    {
+        point3f physics:centerOfMass = (-0.009305, 0.010228, 0.000264)
+        float3 physics:diagonalInertia = (0.002624995, 0.004690907, 0.003420799)
+        float physics:mass = 2.673
+        quatf physics:principalAxes = (0.99889237, 0.0032482008, -0.0036828418, 0.0467961)
+    }
+
+    over "b2_description_FR_thigh"
+    {
+        point3f physics:centerOfMass = (-0.006279, 0.032049, -0.057835)
+        float3 physics:diagonalInertia = (0.062294494, 0.06293603, 0.0066675707)
+        float physics:mass = 4.536
+        quatf physics:principalAxes = (0.9397624, -0.06053434, 0.057031117, 0.3315566)
+    }
+
+    over "b2_description_FR_calf"
+    {
+        point3f physics:centerOfMass = (0.012422, 0, -0.12499)
+        float3 physics:diagonalInertia = (0.011467127, 0.011534, 0.00029387316)
+        float physics:mass = 0.404
+        quatf physics:principalAxes = (0.9995842, 0, -0.028833987, 0)
+    }
+
+    over "b2_description_FR_foot"
+    {
+        point3f physics:centerOfMass = (-0.006511, 0, -0.010144)
+        float3 physics:diagonalInertia = (0.00002881966, 0.000041, 0.000051180337)
+        float physics:mass = 0.126
+        quatf physics:principalAxes = (0.94014674, 0, 0.34076986, 0)
+    }
+
+    over "b2_description_FR_calf_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_FR_thigh_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_FR_hip_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_RL_hip"
+    {
+        point3f physics:centerOfMass = (0.009305, -0.010228, 0.000264)
+        float3 physics:diagonalInertia = (0.002624995, 0.004690907, 0.003420799)
+        float physics:mass = 2.673
+        quatf physics:principalAxes = (0.99889237, -0.0032482008, 0.0036828418, 0.0467961)
+    }
+
+    over "b2_description_RL_thigh"
+    {
+        point3f physics:centerOfMass = (-0.006279, -0.032049, -0.057835)
+        float3 physics:diagonalInertia = (0.062294494, 0.06293603, 0.0066675707)
+        float physics:mass = 4.536
+        quatf physics:principalAxes = (0.9397624, 0.06053434, 0.057031117, -0.3315566)
+    }
+
+    over "b2_description_RL_calf"
+    {
+        point3f physics:centerOfMass = (0.012422, 0, -0.12499)
+        float3 physics:diagonalInertia = (0.011467127, 0.011534, 0.00029387316)
+        float physics:mass = 0.404
+        quatf physics:principalAxes = (0.9995842, 0, -0.028833987, 0)
+    }
+
+    over "b2_description_RL_foot"
+    {
+        point3f physics:centerOfMass = (-0.006511, 0, -0.010144)
+        float3 physics:diagonalInertia = (0.00002881966, 0.000041, 0.000051180337)
+        float physics:mass = 0.126
+        quatf physics:principalAxes = (0.94014674, 0, 0.34076986, 0)
+    }
+
+    over "b2_description_RL_calf_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_RL_thigh_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_RL_hip_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_RR_hip"
+    {
+        point3f physics:centerOfMass = (0.003841, 0.009068, 0)
+        float3 physics:diagonalInertia = (0.003315511, 0.0048775887, 0.0037087)
+        float physics:mass = 2.673
+        quatf physics:principalAxes = (0.9997366, 0.000019509609, 0.000507811, -0.022948382)
+    }
+
+    over "b2_description_RR_thigh"
+    {
+        point3f physics:centerOfMass = (-0.006279, 0.032049, -0.057835)
+        float3 physics:diagonalInertia = (0.062294323, 0.06293581, 0.0066675623)
+        float physics:mass = 4.536
+        quatf physics:principalAxes = (0.93973833, -0.060530547, 0.05703569, 0.33162454)
+    }
+
+    over "b2_description_RR_calf"
+    {
+        point3f physics:centerOfMass = (0.012422, 0, -0.12499)
+        float3 physics:diagonalInertia = (0.011467127, 0.011534, 0.00029387316)
+        float physics:mass = 0.404
+        quatf physics:principalAxes = (0.9995842, 0, -0.028833987, 0)
+    }
+
+    over "b2_description_RR_foot"
+    {
+        point3f physics:centerOfMass = (-0.006511, 0, -0.010144)
+        float3 physics:diagonalInertia = (0.00002881966, 0.000041, 0.000051180337)
+        float physics:mass = 0.126
+        quatf physics:principalAxes = (0.94014674, 0, 0.34076986, 0)
+    }
+
+    over "b2_description_RR_calf_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_RR_thigh_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_RR_hip_rotor"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0001445, 0.0001445, 0.0002631)
+        float physics:mass = 0.2734
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_f_dc_link"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (1e-9, 1e-9, 1e-9)
+        float physics:mass = 0.000001
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_f_oc_link"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (1e-9, 1e-9, 1e-9)
+        float physics:mass = 0.000001
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_head_Link"
+    {
+        point3f physics:centerOfMass = (0.33989, -0.000168, 0.12029)
+        float3 physics:diagonalInertia = (0.026630076, 0.02922137, 0.0107425535)
+        float physics:mass = 3.6885
+        quatf physics:principalAxes = (0.9986002, -0.0006849909, -0.052611195, -0.005425413)
+    }
+
+    over "b2_description_imu_link"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (1e-9, 1e-9, 1e-9)
+        float physics:mass = 0.000001
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_r_dc_link"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (1e-9, 1e-9, 1e-9)
+        float physics:mass = 0.000001
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_r_oc_link"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (1e-9, 1e-9, 1e-9)
+        float physics:mass = 0.000001
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "b2_description_tail_link"
+    {
+        point3f physics:centerOfMass = (-0.37448, 0.000488, 0.006495)
+        float3 physics:diagonalInertia = (0.002811029, 0.0047509326, 0.0029158394)
+        float physics:mass = 0.795
+        quatf physics:principalAxes = (0.9992921, -0.004482029, -0.03703546, -0.0048825545)
+    }
+
+    over "R5a"
+    {
+        point3f physics:centerOfMass = (-0.0001336, 0.0000667, 0.031672)
+        float3 physics:diagonalInertia = (0.00019, 0.00019, 0.0002)
+        float physics:mass = 0.42272
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "R5a_link1"
+    {
+        point3f physics:centerOfMass = (0.0050395, -0.0077407, 0.020897)
+        float3 physics:diagonalInertia = (0.000118944925, 0.000047034584, 0.00009402048)
+        float physics:mass = 0.096804
+        quatf physics:principalAxes = (0.95224863, 0.058243714, -0.28717315, -0.08580224)
+    }
+
+    over "R5a_link2"
+    {
+        point3f physics:centerOfMass = (-0.12992, -0.0011822, -0.0000264)
+        float3 physics:diagonalInertia = (0.0006495955, 0.016470404, 0.01646)
+        float physics:mass = 1.1988
+        quatf physics:principalAxes = (0.9999968, 0, 0, -0.0025283564)
+    }
+
+    over "R5a_link3"
+    {
+        point3f physics:centerOfMass = (0.16181, 0.0011723, -0.05455)
+        float3 physics:diagonalInertia = (0.00074703374, 0.008490899, 0.008412066)
+        float physics:mass = 0.84082
+        quatf physics:principalAxes = (0.9987065, 0.014145162, -0.048630558, -0.0045219376)
+    }
+
+    over "R5a_link4"
+    {
+        point3f physics:centerOfMass = (0.041751, 0.0054236, -0.03337)
+        float3 physics:diagonalInertia = (0.00030319305, 0.00023531578, 0.000101491176)
+        float physics:mass = 0.12432
+        quatf physics:principalAxes = (0.9193862, -0.06412533, 0.31107134, -0.23205961)
+    }
+
+    over "R5a_link5"
+    {
+        point3f physics:centerOfMass = (-0.0000834, -0.0000154, 0.052216)
+        float3 physics:diagonalInertia = (0.00084832864, 0.00082, 0.0002516713)
+        float physics:mass = 0.63601
+        quatf physics:principalAxes = (0.99824744, 0, -0.059177544, 0)
+    }
+
+    over "R5a_link6"
+    {
+        point3f physics:centerOfMass = (0.041697, 0.0000244, 0.0001446)
+        float3 physics:diagonalInertia = (0.00038, 0.00028, 0.0005)
+        float physics:mass = 0.44089
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "R5a_link7"
+    {
+        point3f physics:centerOfMass = (-0.0003552, -0.007827, -0.0029883)
+        float3 physics:diagonalInertia = (0.00002, 0.00003, 0.00003)
+        float physics:mass = 0.064798
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "R5a_link8"
+    {
+        point3f physics:centerOfMass = (-0.0003552, 0.0078277, 0.0024201)
+        float3 physics:diagonalInertia = (0.00002, 0.00003, 0.00003)
+        float physics:mass = 0.0647982
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+
+    over "R5a_ee"
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (1e-9, 1e-9, 1e-9)
+        float physics:mass = 0.000001
+        quatf physics:principalAxes = (1, 0, 0, 0)
+    }
+}
+
+over "colliders"
+{
+    over "R5a"
+    {
+        over "base_link"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link1"
+    {
+        over "link1"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link2"
+    {
+        over "link2"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link3"
+    {
+        over "link3"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link4"
+    {
+        over "link4"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link5"
+    {
+        over "link5"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link6"
+    {
+        over "link6"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link7"
+    {
+        over "link7"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    over "R5a_link8"
+    {
+        over "link8"
+        {
+            over "node_STL_BINARY_"
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+        }
+    }
+
+    def PhysicsCollisionGroup "robotCollisionGroup"
+    {
+        prepend rel collection:colliders:includes = </my_robot>
+    }
+
+    def PhysicsCollisionGroup "collidersCollisionGroup"
+    {
+        prepend rel collection:colliders:includes = </colliders>
+        prepend rel physics:filteredGroups = </colliders/robotCollisionGroup>
+    }
+}
+

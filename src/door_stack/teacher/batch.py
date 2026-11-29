@@ -1,0 +1,78 @@
+"""Reuse Kit for a batch of independent stages. Retain every acceptance and rejection."""
+import argparse
+import json
+from math import isfinite
+from time import monotonic
+import h5py
+
+from door_stack.data.auditor import file_digest
+from .collect import run
+from .feedback_expert import EpisodeRejected
+
+
+def run_batch(args):
+    if args.batch_phase is None or args.batch_root is None or args.stations is None:
+        raise ValueError("batch mode requires --batch-phase, --batch-root and --stations")
+    if args.batch_phase == "collect" and args.physics_only:
+        raise ValueError("training collection requires both RGB streams")
+    specs = json.loads(args.batch_plan.read_text())
+    rows = json.loads(args.stations.read_text())["stations"]["training"]
+    allowed = {row["source"] for row in rows}
+    if not specs or len(specs) != len({spec["source_id"] for spec in specs}):
+        raise ValueError("expected unique station IDs per batch")
+    if any(spec["source_id"] not in allowed for spec in specs):
+        raise ValueError("batch contains a station outside the frozen training region")
+    if (args.qualified_source is None) != (args.control_gate is None):
+        raise ValueError("--qualified-source and --control-gate must be supplied together")
+    args.batch_root.mkdir(exist_ok=True, parents=True)
+    provider = None
+    if args.qualified_source is not None:
+        if args.batch_phase != "collect":
+            raise ValueError("independent replay reads only the exported action sequence")
+        from door_stack.autodata_plugin.collect import prepare_seed_provider
+        provider = prepare_seed_provider(source=args.qualified_source, gate=args.control_gate, stations=args.stations,
+                                         output=args.batch_root, configs=args.assets.parent / "configs/autodata")
+    for spec in specs:
+        source = spec["source_id"]
+        seed = int(spec["seed"])
+        disturbance = float(spec["disturbance_m"])
+        if not isfinite(disturbance) or disturbance < 0:
+            raise ValueError("batch disturbance must be finite and nonnegative")
+        output = args.batch_root / source
+        receipt = output / ("result.json" if args.batch_phase == "collect" else "replay.json")
+        if receipt.is_file():
+            prior = json.loads(receipt.read_text())
+            if prior["condition"] != args.condition or prior["reset_seed"] != seed:
+                raise ValueError(f"resume requested with different controls for {source}")
+            if not prior["passed"] and "failure_type" in prior and prior["failure_type"] != "EpisodeRejected":
+                raise RuntimeError(f"unresolved infrastructure failure for {source}: {prior['error']}")
+            with h5py.File(output / "episode.h5") as f:
+                ep = f["episode"]
+                if (ep.attrs["source_id"] != source or ep.attrs["split"] != "training"
+                        or ep.attrs["disturbance_m"] != disturbance or ep.attrs["condition"] != args.condition
+                        or ep.attrs["reset_seed"] != seed):
+                    raise ValueError(f"resume does not match the registered trial for {source}")
+                if args.batch_phase == "collect":
+                    expected = [] if provider is None else [provider.source_id]
+                    parents = json.loads(ep.attrs["parent_sources_json"]) if "parent_sources_json" in ep.attrs else []
+                    if parents != expected or (parents and ep.attrs["parent_episode_sha256"] != provider.parent_digest):
+                        raise ValueError(f"resume has a different AutoData parent for {source}")
+            if (args.batch_phase == "replay" and (prior["source_hdf5_sha256"] != file_digest(output / "episode.h5")
+                    or prior["exported_action_sha256"] != file_digest(output / "wire_actions.npy"))):
+                raise ValueError(f"completed replay is bound to a different artifact for {source}")
+            continue
+        if args.batch_phase == "replay":
+            if not json.loads((output / "result.json").read_text())["passed"]:
+                continue
+            replay = output / "episode.h5"
+        else:
+            replay = None
+        trial_args = argparse.Namespace(**vars(args))
+        trial_args.output, trial_args.replay = output, replay
+        trial_args.source_id, trial_args.seed, trial_args.disturbance_m = source, seed, disturbance
+        started = monotonic()
+        try:
+            passed = run(trial_args, pregrasp_provider=provider)
+        except EpisodeRejected:
+            passed = False
+        print(f"BATCH {args.batch_phase} {source} passed={passed} wall_s={monotonic() - started:.2f}", flush=True)

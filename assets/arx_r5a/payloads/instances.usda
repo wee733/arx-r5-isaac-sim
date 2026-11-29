@@ -1,0 +1,674 @@
+#usda 1.0
+(
+    defaultPrim = "Asset"
+)
+
+over "Asset"
+{
+    over "base_link"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "base_link"
+            {
+                rel material:binding = </Asset/Looks/material_E5EAED> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/base_link/visuals/base_link/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "base_link"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/base_link/collisions/base_link/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link1"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link1"
+            {
+                rel material:binding = </Asset/Looks/material_909090> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link1/visuals/link1/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link1"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link1/collisions/link1/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link2"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link2"
+            {
+                rel material:binding = </Asset/Looks/material_CAD1EE> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link2/visuals/link2/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link2"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link2/collisions/link2/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link3"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link3"
+            {
+                rel material:binding = </Asset/Looks/material_E5EAED> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link3/visuals/link3/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link3"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link3/collisions/link3/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link4"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link4"
+            {
+                rel material:binding = </Asset/Looks/material_CAD1EE> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link4/visuals/link4/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link4"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link4/collisions/link4/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link5"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link5"
+            {
+                rel material:binding = </Asset/Looks/material_B2B2B2> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link5/visuals/link5/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link5"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link5/collisions/link5/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link6"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link6"
+            {
+                rel material:binding = </Asset/Looks/material_E5EAED> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link6/visuals/link6/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link6"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link6/collisions/link6/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link7"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link7"
+            {
+                rel material:binding = </Asset/Looks/material_100100100> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link7/visuals/link7/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link7"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysxConvexDecompositionCollisionAPI", "PhysxCollisionAPI", "PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link7/collisions/link7/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+
+    over "link8"
+    {
+        def Xform "visuals" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link8"
+            {
+                rel material:binding = </Asset/Looks/material_100100100> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                rel proxyPrim = None
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link8/visuals/link8/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+
+        def Xform "collisions" (
+            instanceable = false
+        )
+        {
+            rel proxyPrim = None
+
+            def Xform "link8"
+            {
+                rel proxyPrim = None
+                uniform token purpose = "guide"
+                token visibility = "inherited"
+                quatd xformOp:orient = (1, 0, 0, 0)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Xform "node_STL_BINARY_" (
+                    apiSchemas = ["PhysxConvexDecompositionCollisionAPI", "PhysxCollisionAPI", "PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                    kind = "component"
+                )
+                {
+                    rel proxyPrim = None
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    over "mesh"
+                    {
+                        rel material:binding = </Asset/link8/collisions/link8/node_STL_BINARY_/Looks/DefaultMaterial>
+                    }
+                }
+            }
+        }
+    }
+}
+

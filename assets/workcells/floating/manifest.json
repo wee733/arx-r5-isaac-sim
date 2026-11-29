@@ -1,0 +1,229 @@
+{
+  "schema": "arx-autodata-assets-v1",
+  "camera": {
+    "mount_source_prim": "/R5a/link6/TeachingWristCamera",
+    "mount_link": "link6",
+    "mount_convention": "opengl",
+    "mount_transform": [
+      [
+        2.7618310083354913e-08,
+        0.5000000539386819,
+        -0.8660253726429241,
+        0.1044276157
+      ],
+      [
+        -0.9999999999999997,
+        2.761831030539953e-08,
+        -1.5945437470410443e-08,
+        -0.0115000179
+      ],
+      [
+        1.5945438025521952e-08,
+        0.8660253726429242,
+        0.5000000539386821,
+        0.0767273606
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "prim_path": "{ENV_REGEX_NS}/WristCamera",
+    "width": 640,
+    "height": 480,
+    "attributes": {
+      "focalLength": 1.9299999475479126,
+      "horizontalAperture": 3.8959999084472656,
+      "verticalAperture": 2.921999931335449,
+      "horizontalApertureOffset": 0.0,
+      "verticalApertureOffset": 0.0,
+      "clippingRange": [
+        0.009999999776482582,
+        10.0
+      ],
+      "focusDistance": 0.0
+    },
+    "update_period_s": 0.0,
+    "use_tiled_camera": false
+  },
+  "overview_camera": {
+    "prim_path": "{ENV_REGEX_NS}/OverviewCamera",
+    "convention": "opengl",
+    "position": [
+      2.2,
+      -3.1,
+      2.0999999999999996
+    ],
+    "quaternion_xyzw": [
+      0.5540897346047303,
+      0.19436418408415795,
+      0.26793312453629986,
+      0.7638186766027488
+    ],
+    "width": 960,
+    "height": 720,
+    "attributes": {
+      "focalLength": 30.0,
+      "horizontalAperture": 20.954999923706055,
+      "verticalAperture": 15.290800094604492,
+      "horizontalApertureOffset": 0.0,
+      "verticalApertureOffset": 0.0,
+      "clippingRange": [
+        1.0,
+        1000000.0
+      ],
+      "focusDistance": 0.0
+    }
+  },
+  "source_settings": {
+    "scene_path": "/physicsScene",
+    "values": {
+      "broadphaseType": "MBP",
+      "enableGPUDynamics": false,
+      "enableCCD": true,
+      "solverType": "TGS",
+      "enableStabilization": false,
+      "frictionCorrelationDistance": 0.025,
+      "frictionOffsetThreshold": 0.04,
+      "bounceThreshold": 0.0,
+      "enableExternalForcesEveryIteration": false,
+      "minPositionIterationCount": 1,
+      "maxPositionIterationCount": 255,
+      "minVelocityIterationCount": 0,
+      "maxVelocityIterationCount": 255,
+      "frictionType": "patch",
+      "timeStepsPerSecond": 120
+    },
+    "value_origins": {
+      "broadphaseType": "authored_source",
+      "enableGPUDynamics": "authored_source",
+      "enableCCD": "authored_source",
+      "solverType": "authored_source",
+      "enableStabilization": "authored_source",
+      "frictionCorrelationDistance": "reviewed_sim51_schema_fallback",
+      "frictionOffsetThreshold": "reviewed_sim51_schema_fallback",
+      "bounceThreshold": "reviewed_sim51_schema_fallback",
+      "enableExternalForcesEveryIteration": "reviewed_sim51_schema_fallback",
+      "minPositionIterationCount": "reviewed_sim51_schema_fallback",
+      "maxPositionIterationCount": "reviewed_sim51_schema_fallback",
+      "minVelocityIterationCount": "reviewed_sim51_schema_fallback",
+      "maxVelocityIterationCount": "reviewed_sim51_schema_fallback",
+      "frictionType": "reviewed_sim51_schema_fallback",
+      "timeStepsPerSecond": "authored_source"
+    },
+    "current_schema_values": {
+      "broadphaseType": "MBP",
+      "enableGPUDynamics": false,
+      "enableCCD": true,
+      "solverType": "TGS",
+      "enableStabilization": false,
+      "frictionCorrelationDistance": null,
+      "frictionOffsetThreshold": null,
+      "bounceThreshold": null,
+      "enableExternalForcesEveryIteration": null,
+      "minPositionIterationCount": null,
+      "maxPositionIterationCount": null,
+      "minVelocityIterationCount": null,
+      "maxVelocityIterationCount": null,
+      "frictionType": null,
+      "timeStepsPerSecond": 120
+    },
+    "gravity": {
+      "gravityDirection": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "gravityMagnitude": 9.8100004196167
+    },
+    "reference_source_profile": "Core_Sim5.1_CPU",
+    "reviewed_reference": "generated/door_quality/fresh51_skillgen_target_chain_20261002/source_cpu_physics_spec.json"
+  },
+  "env_spacing_m": 5.0,
+  "assets": {
+    "robot": {
+      "initial_pose": {
+        "position": [
+          0.4,
+          -1.2,
+          0.65
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.7071067811865476,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "door": {
+      "initial_pose": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "workcell": {
+      "usd_path": "workcell.usda",
+      "initial_pose": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "ground": {
+      "usd_path": "ground.usda",
+      "initial_pose": {
+        "position": [
+          0.0,
+          0.0,
+          -0.05
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          5.0,
+          5.0,
+          0.10000000149011612
+        ]
+      }
+    }
+  }
+}

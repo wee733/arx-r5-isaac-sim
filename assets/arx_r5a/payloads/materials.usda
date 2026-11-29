@@ -1,0 +1,2748 @@
+#usda 1.0
+(
+    defaultPrim = "Asset"
+)
+
+over "Asset"
+{
+    def Scope "Looks"
+    {
+        rel proxyPrim = None
+
+        def Material "material_E5EAED"
+        {
+            token outputs:mdl:displacement.connect = </Asset/Looks/material_E5EAED/Shader.outputs:out>
+            token outputs:mdl:surface.connect = </Asset/Looks/material_E5EAED/Shader.outputs:out>
+            token outputs:mdl:volume.connect = </Asset/Looks/material_E5EAED/Shader.outputs:out>
+
+            def Shader "Shader"
+            {
+                uniform token info:implementationSource = "sourceAsset"
+                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                color3f inputs:diffuse_color_constant = (0.89804, 0.91765, 0.92941)
+                token outputs:out
+            }
+        }
+
+        def Material "material_909090"
+        {
+            token outputs:mdl:displacement.connect = </Asset/Looks/material_909090/Shader.outputs:out>
+            token outputs:mdl:surface.connect = </Asset/Looks/material_909090/Shader.outputs:out>
+            token outputs:mdl:volume.connect = </Asset/Looks/material_909090/Shader.outputs:out>
+
+            def Shader "Shader"
+            {
+                uniform token info:implementationSource = "sourceAsset"
+                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                color3f inputs:diffuse_color_constant = (0.56471, 0.56471, 0.56471)
+                token outputs:out
+            }
+        }
+
+        def Material "material_CAD1EE"
+        {
+            token outputs:mdl:displacement.connect = </Asset/Looks/material_CAD1EE/Shader.outputs:out>
+            token outputs:mdl:surface.connect = </Asset/Looks/material_CAD1EE/Shader.outputs:out>
+            token outputs:mdl:volume.connect = </Asset/Looks/material_CAD1EE/Shader.outputs:out>
+
+            def Shader "Shader"
+            {
+                uniform token info:implementationSource = "sourceAsset"
+                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                color3f inputs:diffuse_color_constant = (0.79216, 0.81961, 0.93333)
+                token outputs:out
+            }
+        }
+
+        def Material "material_B2B2B2"
+        {
+            token outputs:mdl:displacement.connect = </Asset/Looks/material_B2B2B2/Shader.outputs:out>
+            token outputs:mdl:surface.connect = </Asset/Looks/material_B2B2B2/Shader.outputs:out>
+            token outputs:mdl:volume.connect = </Asset/Looks/material_B2B2B2/Shader.outputs:out>
+
+            def Shader "Shader"
+            {
+                uniform token info:implementationSource = "sourceAsset"
+                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                color3f inputs:diffuse_color_constant = (0.69804, 0.69804, 0.69804)
+                token outputs:out
+            }
+        }
+
+        def Material "material_100100100"
+        {
+            token outputs:mdl:displacement.connect = </Asset/Looks/material_100100100/Shader.outputs:out>
+            token outputs:mdl:surface.connect = </Asset/Looks/material_100100100/Shader.outputs:out>
+            token outputs:mdl:volume.connect = </Asset/Looks/material_100100100/Shader.outputs:out>
+
+            def Shader "Shader"
+            {
+                uniform token info:implementationSource = "sourceAsset"
+                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                color3f inputs:diffuse_color_constant = (1, 1, 1)
+                token outputs:out
+            }
+        }
+    }
+
+    over "base_link"
+    {
+        over "visuals"
+        {
+            over "base_link"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/base_link/visuals/base_link/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/base_link/visuals/base_link/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/base_link/visuals/base_link/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "base_link"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/base_link/collisions/base_link/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/base_link/collisions/base_link/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/base_link/collisions/base_link/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link1"
+    {
+        over "visuals"
+        {
+            over "link1"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link1/visuals/link1/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link1/visuals/link1/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link1/visuals/link1/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link1"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link1/collisions/link1/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link1/collisions/link1/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link1/collisions/link1/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link2"
+    {
+        over "visuals"
+        {
+            over "link2"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link2/visuals/link2/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link2/visuals/link2/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link2/visuals/link2/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link2"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link2/collisions/link2/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link2/collisions/link2/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link2/collisions/link2/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link3"
+    {
+        over "visuals"
+        {
+            over "link3"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link3/visuals/link3/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link3/visuals/link3/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link3/visuals/link3/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link3"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link3/collisions/link3/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link3/collisions/link3/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link3/collisions/link3/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link4"
+    {
+        over "visuals"
+        {
+            over "link4"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link4/visuals/link4/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link4/visuals/link4/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link4/visuals/link4/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link4"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link4/collisions/link4/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link4/collisions/link4/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link4/collisions/link4/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link5"
+    {
+        over "visuals"
+        {
+            over "link5"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link5/visuals/link5/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link5/visuals/link5/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link5/visuals/link5/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link5"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link5/collisions/link5/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link5/collisions/link5/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link5/collisions/link5/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link6"
+    {
+        over "visuals"
+        {
+            over "link6"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link6/visuals/link6/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link6/visuals/link6/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link6/visuals/link6/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link6"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link6/collisions/link6/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link6/collisions/link6/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link6/collisions/link6/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link7"
+    {
+        over "visuals"
+        {
+            over "link7"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link7/visuals/link7/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link7/visuals/link7/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link7/visuals/link7/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link7"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link7/collisions/link7/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link7/collisions/link7/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link7/collisions/link7/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "link8"
+    {
+        over "visuals"
+        {
+            over "link8"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link8/visuals/link8/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link8/visuals/link8/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link8/visuals/link8/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        over "collisions"
+        {
+            over "link8"
+            {
+                over "node_STL_BINARY_"
+                {
+                    def Scope "Looks"
+                    {
+                        rel proxyPrim = None
+
+                        def Material "DefaultMaterial"
+                        {
+                            token outputs:mdl:displacement.connect = </Asset/link8/collisions/link8/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:surface.connect = </Asset/link8/collisions/link8/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+                            token outputs:mdl:volume.connect = </Asset/link8/collisions/link8/node_STL_BINARY_/Looks/DefaultMaterial/DefaultMaterial.outputs:out>
+
+                            def Shader "DefaultMaterial"
+                            {
+                                uniform token info:implementationSource = "sourceAsset"
+                                uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+                                uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+                                color3f inputs:diffuse_color_constant = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Albedo"
+                                    displayName = "Base Color"
+                                )
+                                color3f inputs:emissive_color = (1, 1, 1) (
+                                    customData = {
+                                        float3 default = (1, 1, 1)
+                                        dictionary range = {
+                                            float3 max = (1, 1, 1)
+                                            float3 min = (0, 0, 0)
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Color"
+                                )
+                                float inputs:emissive_intensity = 10000 (
+                                    customData = {
+                                        float default = 10000
+                                        dictionary range = {
+                                            float max = 100000
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Emissive Intensity"
+                                )
+                                bool inputs:enable_emission = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Emissive"
+                                    displayName = "Enable Emission"
+                                )
+                                bool inputs:enable_opacity = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity"
+                                )
+                                bool inputs:enable_opacity_texture = 0 (
+                                    customData = {
+                                        bool default = 0
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Enable Opacity Texture"
+                                )
+                                float inputs:opacity_constant = 1 (
+                                    customData = {
+                                        float default = 1
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Amount"
+                                )
+                                int inputs:opacity_mode = 1 (
+                                    customData = {
+                                        int default = 1
+                                        dictionary range = {
+                                            int max = 3
+                                            int min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Mono Source"
+                                    renderType = "::base::mono_mode"
+                                    sdrMetadata = {
+                                        string __SDR__enum_value = "mono_average"
+                                        string options = "mono_alpha:0|mono_average:1|mono_luminance:2|mono_maximum:3"
+                                    }
+                                )
+                                float inputs:opacity_threshold = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 1
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "Opacity"
+                                    displayName = "Opacity Threshold"
+                                )
+                                float inputs:texture_rotate = 0 (
+                                    customData = {
+                                        float default = 0
+                                        dictionary range = {
+                                            float max = 360
+                                            float min = 0
+                                        }
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Rotate"
+                                )
+                                float2 inputs:texture_scale = (1, 1) (
+                                    customData = {
+                                        float2 default = (1, 1)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Scale"
+                                )
+                                float2 inputs:texture_translate = (0, 0) (
+                                    customData = {
+                                        float2 default = (0, 0)
+                                    }
+                                    displayGroup = "UV"
+                                    displayName = "Texture Translate"
+                                )
+                                token outputs:out
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

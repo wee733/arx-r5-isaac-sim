@@ -1,0 +1,143 @@
+"""Per-step physics, pre-action images and expert labels for one fixed-base trial."""
+import io
+
+import h5py
+import numpy as np
+from PIL import Image
+from scipy.spatial.transform import Rotation
+
+from .feedback_expert import PHASES
+
+
+def append(group, key, value):
+    data = np.asarray(value)
+    if key not in group:
+        group.create_dataset(key, shape=(0, *data.shape), maxshape=(None, *data.shape),
+                             chunks=True, dtype=data.dtype)
+    dataset = group[key]
+    size = len(dataset)
+    dataset.resize(size + 1, axis=0)
+    dataset[size] = data
+
+
+def append_camera(group, key, pixels):
+    data = np.ascontiguousarray(pixels)
+    if data.ndim != 3 or data.shape[-1] != 3 or data.dtype != np.uint8 or np.ptp(data) == 0:
+        raise ValueError(f"invalid {key} RGB frame")
+    if key not in group:
+        dataset = group.create_dataset(key, shape=(0,), maxshape=(None,), chunks=True,
+                                       dtype=h5py.vlen_dtype(np.uint8))
+        dataset.attrs.update(encoding="jpeg", height=data.shape[0], width=data.shape[1])
+    buffer = io.BytesIO()
+    Image.fromarray(data).save(buffer, "JPEG", quality=90)
+    dataset = group[key]
+    size = len(dataset)
+    dataset.resize(size + 1, axis=0)
+    dataset[size] = np.frombuffer(buffer.getvalue(), dtype=np.uint8)
+
+
+class Trial:
+    def __init__(self, env, session, episode, rgb, replay=False):
+        from door_stack.sim.acceptance import acceptance_state
+        self.env, self.session, self.episode = env, session, episode
+        self.rgb, self.replay = rgb, replay
+        self.strict = acceptance_state(env)
+        self.events, self.phases, self.input, self.joints, self.velocities = {}, [], [], [], []
+        self.recovery_rows = []
+        self.first_failure = None
+        self.hold_steps = 0
+        self.last_phase = None
+
+    def prepare_rgb(self):
+        from door_stack.sim.camera_rig import prepare_rgb
+        self.events["camera_readiness"] = prepare_rgb(self.env, self.session)
+
+    def step(self, executed, expert, phase):
+        from door_stack.sim import mdp
+        from door_stack.sim.acceptance import as_numpy
+        from door_stack.sim.recorders import _body_pose, capture_pre_step
+
+        if phase != self.last_phase:
+            self.phases.append({"name": phase, "start_frame": len(self.input)})
+            print(f"PHASE {phase} frame={len(self.input)}", flush=True)
+            self.last_phase = phase
+        step = self.session
+        mount = np.linalg.inv(_body_pose(self.env, "robot", "base_link")[0])
+        tool = mount @ _body_pose(self.env, "robot", "link6")[0]
+        goal = self.read_grasp_target()
+        if phase == "recover_alignment":
+            error = goal[:3, 3] - tool[:3, 3]
+            correction = executed[:3] - tool[:3, 3]
+            self.recovery_rows.append([float(np.linalg.norm(error)), float(error @ correction)])
+        if not self.replay:
+            group = self.episode["obs_pre"]
+            append(group, "grasp_target_mount", goal)
+            sensed = as_numpy(mdp.robot_state(self.env))[0]
+            state = np.r_[tool[:3, 3], Rotation.from_matrix(tool[:3, :3]).as_rotvec(), sensed[6], sensed[:6]]
+            append(group, "state", state.astype("float32"))
+            append(group, "timestamp_s", step.tick / step.control.physics_hz)
+            append(group, "object_pose_mount", mount @ _body_pose(self.env, "door", "root")[0])
+            if self.rgb:
+                _, obs = capture_pre_step(self.env)
+                for camera in ("wrist", "ego"):
+                    append_camera(group, camera + "_rgb", as_numpy(obs[camera + "_rgb"])[0])
+                    frame = as_numpy(self.env.scene.sensors[camera + "_camera"].frame)[0]
+                    append(group, camera + "_frame_id", int(frame))
+            append(self.episode, "executed_action", executed)
+            valid = phase != "grasp_offset" and np.array_equal(executed, expert)
+            append(self.episode, "expert_recovery_action", expert if valid else np.full(8, np.nan, dtype=np.float32))
+            append(self.episode, "phase_id", PHASES.index(phase))
+            append(self.episode, "expert_label_valid", valid)
+            append(self.episode, "recovery_label_valid", phase == "recover_alignment")
+
+        ticks, doors, fingers = [], [], []
+
+        def observe(tick, physical):
+            ticks.append(tick)
+            doors.append(physical["door_joint_pos"][0].copy())
+            fingers.append(np.linalg.norm(physical["finger_contacts"][0, :, 0], axis=-1))
+
+        samples, post = step.execute(executed, substep_observer=observe)
+        self.door = np.asarray(doors[-1])
+        self.knob_contact_n = fingers[-1]
+        velocities = np.stack([row[3] for row in samples])
+        peak = np.max(np.abs(velocities))
+        self.velocities.append(velocities)
+        self.input.append(executed.copy())
+        self.joints.append(doors)
+        self.strict.update([0], post["door_joint_pos"], post["finger_contacts"], post["arm_contacts"],
+                           post["camera_clearance"], panel_normal=post["panel_pose"][:, :3, 1])
+        self.hold_steps = self.hold_steps + 1 if self.strict.accepted()[0] else 0
+        if not self.replay:
+            group = self.episode["post_physics"]
+            for key, value in (("timestamp_s", np.array(ticks) / 120), ("arm_velocity", velocities),
+                               ("door_joint_pos", doors), ("knob_contact_n", fingers)):
+                append(group, key, value)
+        if self.first_failure is None and (peak > step.control.speed_limit or self.strict.max_arm[0] > 2
+                  or self.strict.min_clearance[0] < .01 or self.strict.first_loss[0] >= 0):
+            self.first_failure = {"phase": phase, "tick": int(step.tick), "peak_arm_rad_s": float(peak),
+                                  "arm_contact_n": float(self.strict.max_arm[0]),
+                                  "min_camera_clearance_m": float(self.strict.min_clearance[0]),
+                                  "first_hold_loss": int(self.strict.first_loss[0])}
+
+    def result(self, needs_recovery):
+        speeds = np.abs(self.velocities).max(axis=2) if self.velocities else np.array([[0.]])
+        strict = bool(self.input and self.strict.accepted()[0] and self.first_failure is None and
+                      self.hold_steps >= self.session.control.hold_steps)
+        if needs_recovery and self.recovery_rows:
+            observed = np.asarray(self.recovery_rows)
+            material = observed[:, 0] > .005
+            self.events.update(recovery_entry_error_m=float(observed[0, 0]),
+                               recovery_exit_error_m=float(observed[-1, 0]),
+                               correction_points_toward_target=bool(material.any() and
+                                                                    np.all(observed[material, 1] > 0)))
+        recovery_verified = bool(needs_recovery and self.recovery_rows and
+                                 self.events["recovery_entry_error_m"] > .012 and
+                                 self.events["recovery_exit_error_m"] < .004 and
+                                 self.events["correction_points_toward_target"])
+        return {"passed": strict and (not needs_recovery or recovery_verified),
+                "recovery_passed": strict and recovery_verified, "strict": strict, "frames": len(self.input), "phases": self.phases,
+                "events": self.events, "first_failure": self.first_failure,
+                "peak_arm_rad_s": float(speeds.max()), "seconds_above_limit": float((speeds > 1).sum() / 120),
+                "physical": self.strict.summary(0), "hold_s": self.hold_steps / self.session.control.policy_hz,
+                "recovery_requested": needs_recovery}

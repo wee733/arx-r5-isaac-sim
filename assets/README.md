@@ -1,48 +1,33 @@
-# GR00T 数据生成配套资产
+# 开门仿真资产
 
-本目录保存开门演示采集、AutoData 增广和回放使用的机器人与门源资产。
-GR00T 微调读取导出的图像、状态和动作数据；URDF/USD 用于生成这些数据的仿真与规划环境。
-
-| 资产 | 入口 | 配套内容 |
+| 资产 | 入口 | 约定 |
 |---|---|---|
-| B2 + ARX 整机 | [my_robot.urdf](b2arx_robot/my_robot.urdf)、[my_robot.usd](b2arx_robot/my_robot/my_robot.usd) | `meshes/`、`my_robot/configuration/` 四个 USD 子层 |
-| ARX R5A 机械臂 | [r5a_cumotion.urdf](arx_r5a/urdf/r5a_cumotion.urdf)、[r5a.xrdf](arx_r5a/xrdf/r5a.xrdf) | 原始 URDF、STL 网格、SRDF、ROS 描述包及配置 |
-| 开门对象 | [door.usda](door/door.usda) | `door_visuals.usdc` 和 `textures/`，含白玉色门面贴图 |
+| 固定基座 ARX R5A | [interface.usda](arx_r5a/interface.usda) · [asset_spec.yaml](arx_r5a/asset_spec.yaml) | 六臂关节、主动指与被动 Mimic 指。cuRobo 使用同包的 URDF 和 XRDF。 |
+| 浮动 B2 + ARX | [interface.usda](b2arx_robot/interface.usda) · [asset_spec.yaml](b2arx_robot/asset_spec.yaml) | 浮动基座、12 个腿关节、6 个臂关节与两指。无几何的末端坐标系保留为空 Xform。 |
+| 单扇圆旋钮门 | [interface.usda](door/interface.usda) · [asset_spec.yaml](door/asset_spec.yaml) | 旋钮行程 45°，锁舌行程 16 mm；结构与初始标定见 [门说明](door/README.md)。 |
+| 无人院共享场馆 | [部署用规范](wurenyuan_asset_spec.yaml) · [工位配准](../configs/sim/wurenyuan_rect24.yaml) | 正式米制、Z 向上、场地中心坐标。Wurenyuan_Hybrid.usda 提供 NuRec 外观、地面和家具，adapters/hosted_physics.usda 供已有物理世界的宿主加载。 |
+| 工位与照明 | [固定工位](workcells/fixed/manifest.json) | 与机器人和门组合的独立支撑、地面、初始位姿与相机参数。 |
 
-当前发布的 [B2ARX GR00T 模型](../models/groot-n17-b2arx-door/README.md) 使用整机演示。
-机械臂描述包同时供单臂流程和整机规划器的 XRDF 配置使用。
+本仓机器人和门通过相对 payload 引用几何、材质、实例与物理层。上游 URDF、网格和描述包仍在各自目录。历史整机转换件在 [legacy/robot_conversions](../legacy/robot_conversions)。机器人驱动单位及未辨识项在各资产规范中列出。
 
-## 下载
-
-USD、STL、DAE 网格及门贴图通过 Git LFS 保存。已有仓库中运行：
+## 安装与检查
 
 ```bash
 git lfs install
-git lfs pull --include='assets/arx_r5a/**,assets/b2arx_robot/**,assets/door/**'
+git lfs pull --include='assets/arx_r5a/**,assets/b2arx_robot/**,assets/door/**,assets/workcells/**'
 ```
 
-保持目录结构不变：整机 URDF 使用相对 `meshes/` 路径，USD 需要配套子层；
-机械臂 URDF 使用 ROS 包名 `isaac_ros_manipulation_arx_r5a_robot_description`，
-其包根为 `assets/arx_r5a/`，由 ROS 包解析器或项目规划适配器解析网格路径。
+整套无人院场馆来自[共享场馆发布](https://drive.google.com/drive/folders/1-QB0QXFAqlmKsxtB3ZyUw5BY12UhybPL)。本机符号链接为 `assets/wurenyuan`，其他安装位置可设置 `WURENYUAN_ASSET_ROOT`。将薄规范安装在正式场馆目录，保留原目录结构与 USD 内容。
 
-## 源资产与运行配置
+```bash
+export WURENYUAN_ASSET_ROOT="$(realpath assets/wurenyuan)"
+install -m 644 assets/wurenyuan_asset_spec.yaml "$WURENYUAN_ASSET_ROOT/asset_spec.yaml"
+mkdir -p generated/asset_qc
+bash tools/run_container.sh --output generated/asset_qc --exec /isaac-sim/python.sh \
+  tools/validate_asset.py assets/{door,arx_r5a,b2arx_robot}/asset_spec.yaml \
+  "$WURENYUAN_ASSET_ROOT/asset_spec.yaml" --report /outputs/validate.json
+```
 
-`b2arx_robot/my_robot/my_robot.usd` 是已有的浮动基座转换结果。
-[prepare_b2arx.py](../scripts/door/autodata/prepare_b2arx.py) 在源资产基础上生成独立运行包，
-移除工作台支撑，并可调整手指碰撞分解；控制增益、自碰撞和传感器等还由环境配置设置。
-这些源文件不能单独替代完整训练场景或复现已验收的回放。
+校验逐层解析相对依赖、检查内部引用和资产语义，随后独立加载每个包并执行 120 Hz PhysX 步进，从 PhysX 回读各刚体位姿。场馆资产可用 [door_stack.sim.scenes.venue_3dgs](../src/door_stack/sim/scenes/venue_3dgs.py) 绑定到预注册工位。
 
-发布前已检查三份 URDF 的网格路径、整机五个 USD 文件、门的两个 USD 文件及六张贴图。
-用 Blender 自带 OpenUSD 检查时，整机材质依赖 Isaac Sim 提供的 `OmniPBR.mdl`，
-且源模型已有 `R5a_ee/visuals` 指向缺失 `/visuals/R5a_ee` prim 的警告；本次保留原始 USD，
-没有修补该引用或重新进行物理回放验证。
-
-无人院原始扫描 `wurenyuan/`、生成的运行包及轨迹 `generated/`、转换缓存和含本机路径的
-转换配置不随本次资产发布。复现完整场馆数据生成仍需这些本地输入。
-
-## 来源
-
-资产来自本项目现有的本地机器人描述包、整机转换包和门模型，本次未重新转换几何或修改动力学。
-ARX 描述包的上游信息与许可声明保留在 [package.xml](arx_r5a/package.xml)，
-门模型的来源记录见 [door/README.md](door/README.md)。
-第三方网格和贴图的原有权利归属保持不变；仓库代码的 Apache-2.0 许可不自动适用于这些素材。
+ARX 资产来源和许可证见 [package.xml](arx_r5a/package.xml)。第三方网格、贴图和场馆沿用各自的授权。

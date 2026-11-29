@@ -1,0 +1,13 @@
+#usda 1.0
+(
+    defaultPrim = "Asset"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "Asset" (
+    prepend payload = @./payloads/base.usda@</Asset>
+)
+{
+}
+

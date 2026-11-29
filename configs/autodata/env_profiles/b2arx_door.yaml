@@ -1,0 +1,4 @@
+name: b2arx_door
+description: Floating B2 with R5a mount-frame planning, whole-body support checks and live door-link collision updates.
+base_env: B2Arx-Door-Expert-v0
+planner: b2arx_door

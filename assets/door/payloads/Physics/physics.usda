@@ -1,0 +1,664 @@
+#usda 1.0
+(
+    defaultPrim = "Door"
+)
+
+over "Door"
+{
+    def Material "PhysicsMaterial" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.4
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "root" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 1.025)
+        float3 physics:diagonalInertia = (5.78125, 8.065625, 3.340625)
+        float physics:mass = 15
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        bool physics:rigidBodyEnabled = 1
+
+        over "Colliders"
+        {
+            over "post_0_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "post_0_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "post_1_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "post_1_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "strike_post_lower" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "strike_post_upper" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "strike_post_front_cheek" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "strike_post_rear_cheek" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "strike_post_pocket_back" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "post_2_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "post_3_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "post_3_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "top_width_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "upper_header_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "top_width_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "upper_header_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "top_depth_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "top_depth_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "top_depth_2" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "top_depth_3" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_0_0_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_0_0_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_0_0_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_0_0_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_0_1_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_0_1_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_0_1_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_0_1_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_1_0_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_1_0_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_1_0_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_1_0_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_1_1_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_horizontal_1_1_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_1_1_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "side_depth_1_1_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+        }
+    }
+
+    over "door_panel" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsFilteredPairsAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.3795, 0.0228, 0.915)
+        float3 physics:diagonalInertia = (0.156386, 0.28743124, 0.13176724)
+        rel physics:filteredPairs = [
+            </Door/door_handle>,
+            </Door/latch_link>,
+        ]
+        float physics:mass = 3
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        bool physics:rigidBodyEnabled = 1
+
+        over "Colliders"
+        {
+            over "panel" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Leaf_vertical_rail" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Leaf_vertical_rail_001" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Leaf_horizontal_rail" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Leaf_horizontal_rail_001" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+        }
+    }
+
+    over "door_handle" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsFilteredPairsAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.0008597, 0.0001352, 0.0008597)
+        rel physics:filteredPairs = </Door/latch_link>
+        float physics:mass = 0.3
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        bool physics:rigidBodyEnabled = 1
+
+        over "Colliders"
+        {
+            over "Front_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_4" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Front_round_knob_segment_5" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_4" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+
+            over "Rear_round_knob_segment_5" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+            }
+        }
+    }
+
+    over "latch_link" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (8.5e-7, 0.00000338, 0.00000325)
+        float physics:mass = 0.03
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        bool physics:rigidBodyEnabled = 1
+
+        over "Colliders"
+        {
+            over "bolt" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Door/PhysicsMaterial>
+                bool physics:collisionEnabled = 1
+            }
+        }
+    }
+
+    def PhysicsFixedJoint "root_joint" (
+        prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+    )
+    {
+        rel physics:body1 = </Door/root>
+        bool physics:collisionEnabled = 1
+        point3f physics:localPos0 = (0, 0, 0)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsRevoluteJoint "hinge_joint" (
+        prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+    )
+    {
+        float drive:angular:physics:damping = 0.0017453292
+        float drive:angular:physics:maxForce = 2
+        float drive:angular:physics:stiffness = 0
+        float drive:angular:physics:targetPosition = 0
+        float drive:angular:physics:targetVelocity = 0
+        uniform token drive:angular:physics:type = "force"
+        uniform token physics:axis = "Z"
+        rel physics:body0 = </Door/root>
+        rel physics:body1 = </Door/door_panel>
+        bool physics:collisionEnabled = 1
+        point3f physics:localPos0 = (-0.378, -0.331, 0)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0, 1, 0, 0)
+        quatf physics:localRot1 = (0, 1, 0, 0)
+        float physics:lowerLimit = 0
+        float physics:upperLimit = 110
+    }
+
+    def PhysicsRevoluteJoint "handle_joint" (
+        prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+    )
+    {
+        float drive:angular:physics:damping = 0.0006981317
+        float drive:angular:physics:maxForce = 2
+        float drive:angular:physics:stiffness = 0.010471975
+        float drive:angular:physics:targetPosition = 0
+        float drive:angular:physics:targetVelocity = 0
+        uniform token drive:angular:physics:type = "force"
+        uniform token physics:axis = "Y"
+        rel physics:body0 = </Door/door_panel>
+        rel physics:body1 = </Door/door_handle>
+        bool physics:collisionEnabled = 1
+        point3f physics:localPos0 = (0.691, 0.0228, 0.928)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0, 0, 0, 1)
+        quatf physics:localRot1 = (0, 0, 0, 1)
+        float physics:lowerLimit = 0
+        float physics:upperLimit = 45
+    }
+
+    def PhysicsPrismaticJoint "latch_joint"
+    {
+        uniform token physics:axis = "X"
+        rel physics:body0 = </Door/door_panel>
+        rel physics:body1 = </Door/latch_link>
+        bool physics:collisionEnabled = 1
+        point3f physics:localPos0 = (0.749, 0.0228, 0.928)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0, 0, 0, 1)
+        quatf physics:localRot1 = (0, 0, 0, 1)
+        float physics:lowerLimit = 0
+        float physics:upperLimit = 0.016
+    }
+}
+

@@ -1,0 +1,149 @@
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import traceback
+
+import h5py
+import numpy as np
+import yaml
+
+from door_stack.contracts.control import Control
+from door_stack.contracts.pose_codec import decode, encode
+from door_stack.sim.fixed import build_fixed, FixedStep
+from .feedback_expert import FeedbackExpert, PHASES
+from .recording import Trial
+
+
+def export_actions(episode, path):
+    """Persist the model-facing 7D float32 action sequence before independent replay."""
+    with path.open("xb") as stream:
+        np.save(stream, encode(episode["executed_action"][:]), allow_pickle=False)
+
+
+def run(args, *, pregrasp_provider=None):
+    if args.replay:
+        source = h5py.File(args.replay, "r")
+        episode = source["episode"]
+        offset = episode.attrs["station_offset"]
+        seed, condition = int(episode.attrs["reset_seed"]), episode.attrs["condition"]
+        disturbance = float(episode.attrs["disturbance_m"])
+        output = args.replay.parent
+        receipt = output / "replay.json"
+    else:
+        output, seed, condition, disturbance = args.output, args.seed, args.condition, args.disturbance_m
+        output.mkdir(parents=True, exist_ok=False)
+        receipt = output / "result.json"
+        if args.source_id == "diagnostic_origin":
+            split, offset = "diagnostic", [0., 0., 0.]
+        else:
+            stations = json.loads(args.stations.read_text())["stations"]["training"]
+            row, = [s for s in stations if s["source"] == args.source_id]
+            split, offset = "training", row["offset"]
+        source = h5py.File(output / "episode.h5", "x")
+        episode = source.create_group("episode")
+        for key in ("obs_pre", "post_physics"):
+            episode.create_group(key)
+        episode.attrs.update(source_id=args.source_id, split=split, station_offset=offset, reset_seed=seed,
+                             condition=condition, phase_names=json.dumps(PHASES), disturbance_m=disturbance,
+                             env_name="DoorStack-Fixed-v0", station_offset_units="m,m,deg",
+                             diagnostic_only=args.physics_only, object_ref="door")
+    result = {"passed": False, "reset_seed": seed, "condition": condition, "station_offset": list(offset)}
+    env = trial = None
+    try:
+        if pregrasp_provider is not None:
+            pregrasp_provider.bind(episode)
+        control = Control.load(args.contract, condition)
+        env = build_fixed(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only)
+        session = FixedStep(env, control)
+        trial = Trial(env, session, episode, not args.physics_only, replay=bool(args.replay))
+        door_spec = yaml.safe_load((args.assets / "door/asset_spec.yaml").read_text())
+        teacher = FeedbackExpert(env, session, args.assets.parent, door_spec, trial)
+        if trial.rgb and not trial.replay:
+            trial.prepare_rgb()
+        if args.replay:
+            with args.replay.open("rb") as f:
+                result["source_hdf5_sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
+            result["action_source"] = "decoded_export"
+            wire = output / "wire_actions.npy"
+            with wire.open("rb") as stream:
+                result["exported_action_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+                stream.seek(0)
+                exported = np.load(stream, allow_pickle=False)
+            if exported.dtype != np.float32:
+                raise ValueError("expected float32 model-exported actions")
+            actions = decode(exported)
+            phase_names = json.loads(episode.attrs["phase_names"])
+            for i, (action, phase) in enumerate(zip(actions, episode["phase_id"], strict=True)):
+                trial.step(action, None, phase_names[phase])
+            np.savez_compressed(output / "replay.npz", input_action=trial.input,
+                                arm_velocity=trial.velocities, door_joint_pos=trial.joints)
+        else:
+            episode.attrs["fps"] = control.policy_hz
+            teacher.run(disturbance, pregrasp=pregrasp_provider(env) if pregrasp_provider else None)
+        result.update(trial.result(bool(disturbance)))
+        if args.replay:
+            recorded_success = bool(episode.attrs["strict"])
+            if not recorded_success or len(trial.input) != len(actions):
+                result["passed"] = False
+        return result["passed"]
+    except Exception as e:
+        result["failure_type"] = type(e).__name__
+        if trial is not None and trial.input:
+            result.update(trial.result(bool(disturbance)))
+        result.update(passed=False, strict=False, recovery_passed=False, error=str(e), traceback=traceback.format_exc())
+        print(result["traceback"], flush=True)
+        raise
+    finally:
+        if not args.replay:
+            episode.attrs["strict"] = bool(result["passed"])
+            if result["passed"]:
+                export_actions(episode, output / "wire_actions.npy")
+        source.close()
+        receipt.write_text(json.dumps(result, allow_nan=False, indent=2) + "\n")
+        if env is not None:
+            env.close()
+
+
+def main(*, recovery=False):
+    from isaaclab.app import AppLauncher
+    parser = argparse.ArgumentParser(description="Run or independently replay the fixed-arm feedback expert.")
+    root = Path(__file__).resolve().parents[3]
+    parser.add_argument("--assets", type=Path, default=root / "assets")
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--contract", type=Path, default=root / "configs/contracts/arx_fixed.yaml")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--replay", type=Path)
+    mode.add_argument("--batch-plan", type=Path, help="frozen JSON list of training attempts")
+    parser.add_argument("--batch-root", type=Path)
+    parser.add_argument("--batch-phase", choices=("collect", "replay"))
+    parser.add_argument("--qualified-source", type=Path, help="independently replayed parent training episode")
+    parser.add_argument("--control-gate", type=Path, help="controller and recovery qualification for the parent")
+    parser.add_argument("--stations", type=Path)
+    parser.add_argument("--source-id", default="diagnostic_origin")
+    parser.add_argument("--condition", choices=list("ABC"), default="A")
+    parser.add_argument("--seed", type=int, default=101)
+    parser.add_argument("--physics-only", action="store_true", help="diagnostic, omit image observations")
+    if recovery:
+        parser.add_argument("--disturbance-m", type=float, default=.045)
+    else:
+        parser.set_defaults(disturbance_m=0.)
+    args = parser.parse_args()
+    if not np.isfinite(args.disturbance_m) or (recovery and args.disturbance_m <= 0):
+        parser.error("expected a positive finite displacement for recovery")
+    app = AppLauncher(headless=True, enable_cameras=not args.physics_only, device="cpu").app
+    code = 1
+    try:
+        if args.batch_plan:
+            from .batch import run_batch
+            run_batch(args)
+            code = 0
+        else:
+            code = 0 if run(args) else 2
+    except Exception:
+        traceback.print_exc()
+        raise
+    finally:
+        app.close(exit_code=code)
+    raise SystemExit(code)
