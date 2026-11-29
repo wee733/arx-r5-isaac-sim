@@ -8,6 +8,7 @@ import h5py
 import numpy as np
 
 from door_stack.contracts.control import Control
+from door_stack.contracts.takeover import recorded_door_offset, training_door_offset
 from door_stack.contracts.disturbance import displacement_m, recovery_displacement_m
 from door_stack.contracts.pose_codec import decode, encode
 from door_stack.sim.fixed import build_fixed, FixedStep
@@ -19,11 +20,16 @@ from .recording import Trial
 def export_actions(episode, path):
     """Persist the model-facing 7D float32 action sequence before independent replay."""
     with path.open("xb") as stream:
-        wire = episode["loaded/wire_action"][:] if "loaded" in episode else encode(episode["executed_action"][:])
+        if "online" in episode:
+            wire = episode["online/wire_action"][:]
+        elif "loaded" in episode:
+            wire = episode["loaded/wire_action"][:]
+        else:
+            wire = encode(episode["executed_action"][:])
         np.save(stream, wire, allow_pickle=False)
 
 
-def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodiment="fixed", substeps_only=False):
+def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodiment="fixed", substeps_only=False, door_offset=(0., 0., 0.)):
     floating = embodiment == "b2arx"
     environment_name = {"fixed": "DoorStack-Fixed-v0", "b2arx": "DoorStack-Floating-v0"}[embodiment]
     loaded = loaded_prefix is not None
@@ -32,9 +38,11 @@ def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodi
         episode = source["episode"]
         loaded = "intervention_kind" in episode.attrs and episode.attrs["intervention_kind"] == "loaded_takeover"
         offset = episode.attrs["station_offset"]
+        if "online" in episode:
+            door_offset = recorded_door_offset(episode["online"])
         seed, condition = int(episode.attrs["reset_seed"]), episode.attrs["condition"]
         disturbance = displacement_m(episode.attrs["disturbance_m"])
-        needs_recovery = loaded or bool(disturbance) or "policy_approach" in json.loads(episode.attrs["phase_names"])
+        needs_recovery = loaded or "online" in episode or bool(disturbance) or "policy_approach" in json.loads(episode.attrs["phase_names"])
         output = args.replay.parent
         receipt = output / "replay.json"
         if receipt.exists():
@@ -60,14 +68,19 @@ def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodi
         if args.source_id == "diagnostic_origin":
             split, offset = "diagnostic", [0., 0., 0.]
         else:
-            stations = json.loads(args.stations.read_text())["stations"]["training"]
-            row, = [s for s in stations if s["source"] == args.source_id]
+            manifest = json.loads(args.stations.read_text())
+            row, = [s for s in manifest["stations"]["training"] if s["source"] == args.source_id]
             split, offset = "training", row["offset"]
         source = h5py.File(output / "episode.h5", "x")
         episode = source.create_group("episode")
         for key in ("obs_pre", "post_physics"):
             episode.create_group(key)
-        phases = PHASES if policy is None else (*PHASES, "policy_approach")
+        phases = PHASES
+        if policy is not None:
+            phases = (*PHASES, "policy_control", "reopen", *LOADED_PHASES[1:])
+            door_offset = training_door_offset(door_offset, offset, manifest["config"]["bounds"]["training"])
+            episode.create_group("online").attrs["door_offset_station_xyz_m"] = door_offset
+            episode.attrs["intervention_kind"] = "online_dagger"
         if loaded:
             phases = (*PHASES, *LOADED_PHASES)
             episode.attrs["intervention_kind"] = "loaded_takeover"
@@ -103,11 +116,24 @@ def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodi
             result["embodiment"] = embodiment
             result["standing"] = session.settle(output, name="replay_standing" if args.replay else "standing")
         else:
-            env = build_fixed(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only)
+            env = build_fixed(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only, door_offset=door_offset)
             session = FixedStep(env, control)
         recorder = LoadedTrial if loaded else Trial
         trial = recorder(env, session, episode, not args.physics_only, replay=bool(args.replay), floating=floating)
         teacher = FeedbackExpert(env, session, Path(__file__).resolve().parents[3], trial, floating=floating)
+        if trial.online:
+            from scipy.spatial.transform import Rotation
+            initial = json.loads(args.manifest.read_text())["assets"]
+            nominal = np.asarray(initial["door"]["initial_pose"]["position"])
+            basis = initial["robot"]["initial_pose"]["quaternion_xyzw"]
+            requested_root = nominal + Rotation.from_quat(basis).apply(door_offset)
+            actual_root = teacher.body_pose("door", "root")[:3, 3]
+            np.testing.assert_allclose(actual_root, requested_root, rtol=0, atol=2e-6,
+                                       err_msg="physical door root differs from its requested reset")
+            trial.events["door_reset"] = dict(door_offset_station_xyz_m=list(door_offset),
+                                              nominal_door_root_world_m=nominal.tolist(),
+                                              nominal_station_quaternion_xyzw=basis,
+                                              door_root_world_m=actual_root.tolist())
         if trial.rgb and not trial.replay:
             trial.prepare_rgb()
         if args.replay:
@@ -118,6 +144,8 @@ def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodi
                 else:
                     trial.step(action, None, phase_names[phase])
             trace = dict(input_action=trial.input, arm_velocity=trial.velocities, door_joint_pos=trial.joints)
+            if trial.online_trace:
+                trace["online_post_observation"] = np.asarray(trial.online_trace)
             if trial.policy_trace:
                 trace["policy_post_error_grip_min_knob_force"] = np.asarray(trial.policy_trace)
             if not substeps_only:
@@ -130,7 +158,6 @@ def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodi
                 teacher.run(disturbance, pregrasp=pregrasp_provider(env) if pregrasp_provider else None)
             else:
                 from .sim_dagger import run_policy_takeover
-                episode.attrs["intervention_kind"] = "policy_takeover"
                 run_policy_takeover(teacher, *policy, seed)
         result.update(trial.result(needs_recovery))
         if args.replay:
@@ -193,12 +220,19 @@ def main(*, recovery=False):
     intervention.add_argument("--disturbance-m", type=recovery_displacement_m if recovery else displacement_m,
                               help="signed displacement along arm-mount Z, in metres")
     if recovery:
-        intervention.add_argument("--policy-socket", type=Path, help="learned approach and measured takeover")
+        intervention.add_argument("--policy-socket", type=Path, help="online policy control from reset with privileged measured takeover")
         intervention.add_argument("--loaded-prefix", type=Path, help="qualified recorded policy-prefix attempt directory")
         parser.add_argument("--policy-origin", type=Path, help="original RGB training-policy trial directory")
         parser.add_argument("--checkpoint-id")
+        parser.add_argument("--door-offset-station-xyz-m", nargs=3, type=float, metavar=("X", "Y", "Z"),
+                            help="physically move door at policy reset in station forward/lateral/up metres")
         parser.add_argument("--rpc-timeout", type=float, default=30.)
     args = parser.parse_args()
+    door_offset = (0., 0., 0.)
+    if recovery and args.door_offset_station_xyz_m is not None:
+        if not args.policy_socket or not args.output:
+            parser.error("physical door perturbation is supplied only for a single online policy rollout")
+        door_offset = args.door_offset_station_xyz_m
     if not (recovery and args.loaded_prefix is not None):
         args.source_id = args.source_id if args.source_id is not None else "diagnostic_origin"
         args.seed = args.seed if args.seed is not None else 101
@@ -224,17 +258,23 @@ def main(*, recovery=False):
             parser.error("loaded takeover control rate differs from its qualified source")
         args.disturbance_m = 0.
     elif recovery and args.policy_socket is not None:
-        if (not args.output or args.physics_only or args.condition != "B" or args.stations is None
-                or args.source_id == "diagnostic_origin" or not args.checkpoint_id or not np.isfinite(args.rpc_timeout)
+        if (not (args.output or (args.batch_plan and args.batch_phase == "collect")) or args.physics_only
+                or args.condition != "B" or args.stations is None or args.embodiment != "fixed"
+                or (not args.batch_plan and args.source_id == "diagnostic_origin") or not args.checkpoint_id or not np.isfinite(args.rpc_timeout)
                 or args.rpc_timeout <= 0):
             parser.error("learned takeover requires an RGB training station, controller B, checkpoint ID and timeout")
         policy = (args.policy_socket, args.checkpoint_id, args.rpc_timeout)
         args.disturbance_m = 0.
+        if args.batch_plan:
+            from .batch import read_plan
+            specs = read_plan(args.batch_plan)
+            if any(row["disturbance_m"] != 0 for row in specs) or args.qualified_source or args.control_gate:
+                parser.error("online batch uses live policy actions only and no injected scripted offsets")
     elif args.replay:
         with h5py.File(args.replay) as f:
             ep = f["episode"]
             disturbance = displacement_m(ep.attrs["disturbance_m"])
-            if recovery and not ("intervention_kind" in ep.attrs and ep.attrs["intervention_kind"] in ("policy_takeover", "loaded_takeover")):
+            if recovery and not ("intervention_kind" in ep.attrs and ep.attrs["intervention_kind"] in ("policy_takeover", "loaded_takeover", "online_dagger")):
                 recovery_displacement_m(disturbance)
     elif args.batch_plan:
         from .batch import read_plan
@@ -247,11 +287,11 @@ def main(*, recovery=False):
     try:
         if args.batch_plan:
             from .batch import run_batch
-            run_batch(args, specs=specs)
+            run_batch(args, specs=specs, policy=policy)
             print(f"BATCH_COMPLETE {args.batch_phase} {args.batch_plan.name}", flush=True)
             code = 0
         else:
-            code = 0 if run(args, policy=policy, loaded_prefix=loaded_prefix, embodiment=args.embodiment) else 2
+            code = 0 if run(args, policy=policy, loaded_prefix=loaded_prefix, embodiment=args.embodiment, door_offset=door_offset) else 2
     except Exception:
         traceback.print_exc()
         raise

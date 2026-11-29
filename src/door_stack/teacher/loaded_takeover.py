@@ -9,6 +9,7 @@ from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.outcome import STRICT_THRESHOLDS, validate_physics
 from door_stack.contracts.pose_codec import decode, encode
+from door_stack.contracts.takeover import unlock_margin
 from door_stack.data.auditor import file_digest
 from .feedback_expert import EpisodeRejected, interpolate, pose_action
 from .recording import Trial, append
@@ -192,12 +193,6 @@ class LoadedTrial(Trial):
     def step(self, executed, expert, phase):
         self.send(encode(executed[None])[0], phase)
 
-    def command_pose(self):
-        pose = np.eye(4)
-        pose[:3, :3] = Rotation.from_rotvec(self.last_wire[3:6].astype(float)).as_matrix()
-        pose[:3, 3] = self.last_wire[:3]
-        return pose
-
     def result(self, needs_recovery):
         row = super().result(False)
         phase_names = [p["name"] for p in self.phases]
@@ -214,15 +209,23 @@ def run_loaded_takeover(teacher, prefix):
     for wire in prefix.native["wire_action"]:
         trial.send(wire, "policy_prefix")
     prefix.confirm(trial)
-    if (trial.strict.knob_grasp[0] < 0 or trial.strict.unlock[0] >= 0 or trial.strict.gap_tick[0] >= 0
+    continue_loaded(teacher, stable=False)
+
+
+def continue_loaded(teacher, *, stable):
+    """Turn from the last physically issued pose without releasing the existing preload."""
+    trial = teacher.record
+    target_reached = unlock_margin if stable else strictly_unlocked
+    if (trial.strict.knob_grasp[0] < 0 or (not stable and trial.strict.unlock[0] >= 0) or trial.strict.gap_tick[0] >= 0
             or np.min(trial.knob_contact_n) < STRICT_THRESHOLDS["finger_force_n"] or trial.last_wire[6] != 0):
         raise EpisodeRejected("takeover requires loaded closed fingers before unlock and gap")
     baseline = trial.command_pose()
     command = baseline.copy()
     start_angle = float(np.rad2deg(trial.door[1]))
     applied = 0.
+    settled = False
     for limit in (45., 47., 49., 51.):
-        while applied < limit - start_angle - 1e-6 and not strictly_unlocked(trial.door):
+        while applied < limit - start_angle - 1e-6 and not settled:
             handle = float(np.rad2deg(trial.door[1]))
             extra = min(2., max(.25, 45. - handle), limit - start_angle - applied)
             target = baseline.copy()
@@ -230,10 +233,12 @@ def run_loaded_takeover(teacher, prefix):
             for pose in interpolate(command, target, max(1, round(.8 * teacher.hz * extra / 2))):
                 action = pose_action(pose, 0.)
                 trial.step(action, action, "loaded_unlock")
-                if strictly_unlocked(trial.door):
-                    break
+                if target_reached(trial.door):
+                    settled = not stable or teacher.settled_unlock(trial.command_pose(), "loaded_unlock")
+                    if settled:
+                        break
             command = trial.command_pose()
             applied += extra
-    if not strictly_unlocked(trial.door) or trial.strict.unlock[0] < 0 or trial.strict.gap_tick[0] >= 0:
+    if not settled or trial.strict.unlock[0] < 0 or trial.strict.gap_tick[0] >= 0:
         raise EpisodeRejected("loaded feedback exhausted twist budget before strict unlock")
     teacher.pull_and_hold(command, pull_phase="loaded_pull", hold_phase="loaded_hold", use_sent_pose=True)

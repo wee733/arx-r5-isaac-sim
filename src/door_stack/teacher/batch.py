@@ -6,6 +6,7 @@ from time import monotonic
 import h5py
 
 from door_stack.data.auditor import file_digest
+from door_stack.contracts.takeover import recorded_door_offset
 from door_stack.contracts.disturbance import displacement_m, recovery_displacement_m
 from .collect import run
 from .feedback_expert import EpisodeRejected
@@ -19,14 +20,15 @@ def read_plan(path, *, recovery=False):
     return specs
 
 
-def run_batch(args, *, specs=None):
+def run_batch(args, *, specs=None, policy=None):
     if args.batch_phase is None or args.batch_root is None or args.stations is None:
         raise ValueError("batch mode requires --batch-phase, --batch-root and --stations")
     if args.batch_phase == "collect" and args.physics_only:
         raise ValueError("training collection requires both RGB streams")
     if specs is None:
         specs = read_plan(args.batch_plan)
-    rows = json.loads(args.stations.read_text())["stations"]["training"]
+    manifest = json.loads(args.stations.read_text())
+    rows = manifest["stations"]["training"]
     allowed = {row["source"] for row in rows}
     if not specs or len(specs) != len({spec["source_id"] for spec in specs}):
         raise ValueError("expected unique station IDs per batch")
@@ -34,6 +36,14 @@ def run_batch(args, *, specs=None):
         raise ValueError("batch contains a station outside the frozen training region")
     if (args.qualified_source is None) != (args.control_gate is None):
         raise ValueError("--qualified-source and --control-gate must be supplied together")
+    if policy is not None:
+        from door_stack.contracts.takeover import training_door_offset
+        geometry = {row["source"]: row["offset"] for row in rows}
+        for spec in specs:
+            spec["door_offset_station_xyz_m"] = training_door_offset(spec.get("door_offset_station_xyz_m", (0., 0., 0.)),
+                    geometry[spec["source_id"]], manifest["config"]["bounds"]["training"]).tolist()
+    elif args.batch_phase == "collect" and any("door_offset_station_xyz_m" in spec for spec in specs):
+        raise ValueError("only online training accepts physical door reset perturbations")
     args.batch_root.mkdir(exist_ok=True, parents=True)
     provider = None
     if args.qualified_source is not None:
@@ -64,7 +74,13 @@ def run_batch(args, *, specs=None):
                         or ep.attrs["disturbance_m"] != disturbance or ep.attrs["condition"] != args.condition
                         or ep.attrs["reset_seed"] != seed):
                     raise ValueError(f"resume does not match the registered trial for {source}")
+                if "online" in ep and recorded_door_offset(ep["online"]).tolist() != spec.get("door_offset_station_xyz_m", [0., 0., 0.]):
+                    raise ValueError(f"physical door reset differs from batch plan for {source}")
                 if args.batch_phase == "collect":
+                    if policy is not None and ("online" not in ep or ep.attrs["policy_checkpoint"] != policy[1]):
+                        raise ValueError(f"resume has a different live policy for {source}")
+                    if policy is None and "online" in ep:
+                        raise ValueError(f"resume is missing the online policy for {source}")
                     expected = [] if provider is None else [provider.source_id]
                     parents = json.loads(ep.attrs["parent_sources_json"]) if "parent_sources_json" in ep.attrs else []
                     if parents != expected or (parents and ep.attrs["parent_episode_sha256"] != provider.parent_digest):
@@ -89,7 +105,8 @@ def run_batch(args, *, specs=None):
         trial_args.source_id, trial_args.seed, trial_args.disturbance_m = source, seed, disturbance
         started = monotonic()
         try:
-            passed = run(trial_args, pregrasp_provider=provider)
+            passed = run(trial_args, pregrasp_provider=provider, policy=policy,
+                         door_offset=spec["door_offset_station_xyz_m"] if policy is not None else (0., 0., 0.))
         except EpisodeRejected:
             passed = False
         print(f"BATCH {args.batch_phase} {source} passed={passed} wall_s={monotonic() - started:.2f}", flush=True)

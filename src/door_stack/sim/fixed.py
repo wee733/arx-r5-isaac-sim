@@ -40,11 +40,14 @@ def open_workcell(config, seed, with_cameras):
     return env
 
 
-def build_fixed(manifest_path, asset_root, control, seed, offset, *, with_cameras=True):
+def build_fixed(manifest_path, asset_root, control, seed, offset, *, with_cameras=True, door_offset=(0., 0., 0.)):
     from door_stack.sim.env_door import build
     prepare_stage()
     spec = assemble_workcell(manifest_path, asset_root, "fixed")
-    offset_pose(spec["assets"]["robot"]["initial_pose"], offset)
+    robot = spec["assets"]["robot"]["initial_pose"]
+    door = spec["assets"]["door"]["initial_pose"]
+    door["position"] = (door["position"] + Rotation.from_quat(robot["quaternion_xyzw"]).apply(door_offset)).tolist()
+    offset_pose(robot, offset)
     config = build(spec, 1, name="DoorStack-Fixed-v0", ego_camera={}, policy_hz=control.policy_hz)
     return open_workcell(config, seed, with_cameras)
 

@@ -1,4 +1,4 @@
-"""Run a learned policy at pregrasp and take over from measured off-target behavior."""
+"""Run a learned policy from reset and continue a measured failure with tactile feedback."""
 from collections import deque
 import hashlib
 
@@ -7,6 +7,7 @@ from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.policy_rpc import PolicyRPC
 from door_stack.contracts.pose_codec import decode
+from door_stack.contracts.takeover import LOADED_REASONS, OPEN_M, trigger
 from .feedback_expert import EpisodeRejected, pose_action
 
 
@@ -45,12 +46,10 @@ class LearnedApproach:
             self.requests.append(dict(timestamp_s=stamp, state_sha256=hashlib.sha256(state).hexdigest(),
                 wrist_sha256=hashlib.sha256(wrist_history).hexdigest(), ego_sha256=hashlib.sha256(ego_history).hexdigest()))
         self.last_raw = self.chunk[slot].copy()
-        wire = self.last_raw.copy()
-        # Use the same physical finger travel as the deployed policy client.
-        # The unprojected 7D network output is also preserved in the recording.
-        wire[6] = np.clip(wire[6], 0, .044)
+        if self.last_raw[6] not in (0., OPEN_M):
+            raise ValueError(f"online DAgger requires a binary policy gripper, got {self.last_raw[6]}")
         self.frame += 1
-        return decode(wire[None])[0]
+        return decode(self.last_raw[None])[0]
 
 
 def centered_command(measured, desired):
@@ -81,7 +80,7 @@ def center_open_fingers(expert):
     settled = 0
     while frames_remaining:
         measured, desired = expert.tool(), expert.grasp()
-        action = pose_action(centered_command(measured, desired), .044)
+        action = pose_action(centered_command(measured, desired), OPEN_M)
         trial.step(action, action, "recover_alignment")
         if trial.first_failure is not None:
             raise EpisodeRejected("physical safety threshold failed during learned-policy recovery")
@@ -102,20 +101,23 @@ def recover_off_target(expert):
     from door_stack.sim import mdp
     from door_stack.sim.acceptance import as_numpy
     trial = expert.record
-    release = pose_action(expert.tool(), .044)
+    release = pose_action(expert.tool(), OPEN_M)
     for _ in range(3 * expert.hz):
-        trial.step(release, release, "grasp_offset")
-        if float(as_numpy(mdp.robot_state(expert.env))[0, 6]) >= .042:
+        trial.step(release, release, "reopen")
+        if float(as_numpy(mdp.robot_state(expert.env))[0, 6]) >= .026:
             break
     else:
         raise EpisodeRejected("fingers did not reopen at the measured off-target pose")
+    if np.linalg.norm(expert.tool()[:3, 3] - expert.grasp()[:3, 3]) > .12:
+        # Route a far miss through the collision-checked free-space planner.
+        expert.transit()
     trial.events["recovered_error_m"] = center_open_fingers(expert)
     expert.hold(expert.grasp(), .028, "grasp_knob", .8)
     expert.finish_contact()
 
 
 def run_policy_takeover(expert, socket, checkpoint_id, timeout, reset_seed):
-    expert.transit()
+    from .loaded_takeover import continue_loaded
     trial = expert.record
     control = expert.session.control
     rpc = PolicyRPC(socket, control.horizon_steps, timeout, reset_seed)
@@ -125,18 +127,24 @@ def run_policy_takeover(expert, socket, checkpoint_id, timeout, reset_seed):
         trial.episode.attrs["policy_checkpoint"] = rpc.checkpoint_id
         trial.episode.create_group("policy")
         policy = LearnedApproach(rpc, control)
-        for _ in range(4 * expert.hz):
-            trial.step(None, None, "policy_approach", policy=policy)
+        for _ in range(60 * expert.hz):
+            trial.step(None, None, "policy_control", policy=policy)
             if trial.first_failure is not None:
-                raise EpisodeRejected("learned approach violated physical limits before a recoverable miss")
-            event = failure_case(trial.policy_trace, expert.hz)
-            if event:
+                raise EpisodeRejected(f"policy violated strict physics: {trial.first_failure}")
+            reason = trigger(trial.online_trace, expert.hz)
+            if reason:
                 break
+            if trial.hold_steps >= control.hold_steps:
+                raise EpisodeRejected("policy completed task without an intervention")
         else:
-            raise EpisodeRejected("learned approach produced no measured off-target failure")
-        trial.events["takeover"] = event | {"frame": len(trial.input), "checkpoint": checkpoint_id,
-                                             "rpc_requests": policy.requests}
+            raise EpisodeRejected("no measured recoverable policy failure within 60 seconds")
+        trial.events["takeover"] = dict(reason=reason, frame=len(trial.input), checkpoint=checkpoint_id,
+                                        offset_mount_xyz_m=trial.online_trace[-1][:3].tolist(),
+                                        rpc_requests=policy.requests)
     finally:
         rpc.close()
-    trial.events["offset_error_m"] = event["residual_m"]
-    recover_off_target(expert)
+    if reason in LOADED_REASONS:
+        continue_loaded(expert, stable=True)
+    else:
+        trial.events["offset_error_m"] = float(np.linalg.norm(trial.online_trace[-1][:3]))
+        recover_off_target(expert)

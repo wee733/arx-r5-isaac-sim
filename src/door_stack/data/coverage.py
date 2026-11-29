@@ -71,6 +71,12 @@ def inventory(campaign, station_file, order_file):
                             raise ValueError(f"independent replay control frequency differs at {name}")
                         if episode.attrs["disturbance_m"] != attempt["disturbance_m"]:
                             raise ValueError(f"unregistered disturbance in {name}")
+                        if "online" in episode:
+                            from door_stack.contracts.takeover import recorded_door_offset
+                            reset = recorded_door_offset(episode["online"]).tolist()
+                            if reset != attempt.get("door_offset_station_xyz_m", [0., 0., 0.]):
+                                raise ValueError(f"unregistered physical door reset in {name}")
+                            record["door_offset_station_xyz_m"] = reset
                         *_, audit = columns(episode, stations, replay, trace)
                         if audit["source_id"] != name or audit["split"] != "training":
                             raise ValueError(f"training source identity differs at {name}")

@@ -117,7 +117,7 @@ def test_replay_trial_requires_the_measured_signed_entry(displacement):
         velocities=[np.zeros((4, 6))], input=[1], first_failure=None, hold_steps=30,
         strict=SimpleNamespace(accepted=lambda: [True], summary=lambda _: {}),
         session=SimpleNamespace(control=SimpleNamespace(hold_steps=30, policy_hz=30)),
-        recovery_rows=[[.044, .0001, displacement], [.003, .00001, 0.]], events={}, policy_trace=[], phases=[],
+        recovery_rows=[[.044, .0001, displacement], [.003, .00001, 0.]], events={}, policy_trace=[], online=False, phases=[],
     )
     assert Trial.result(trial, True)["passed"]
     trial.recovery_rows[0][2] *= -1

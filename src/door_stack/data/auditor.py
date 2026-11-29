@@ -181,6 +181,9 @@ def columns(episode, stations, replay, replay_trace):
         "intervention_kind" in episode.attrs
         and episode.attrs["intervention_kind"] == "loaded_takeover"
     )
+    online = "intervention_kind" in episode.attrs and episode.attrs["intervention_kind"] == "online_dagger"
+    if online != ("policy_control" in names and "online" in episode):
+        raise ValueError("misclassified online policy source")
     if loaded != ("policy_prefix" in names or "loaded" in episode):
         raise ValueError("misclassified recorded policy prefix")
     if wire.dtype != np.float32:
@@ -192,6 +195,16 @@ def columns(episode, stations, replay, replay_trace):
         provenance = verify(
             episode, wire, names, phases, labels, recovery, original, replay, replay_trace
         )
+        executed = wire
+        action[labels] = wire[labels]
+    elif online:
+        from door_stack.contracts.takeover import recorded_door_offset, training_door_offset
+        from .takeover import verify_online
+
+        training_door_offset(recorded_door_offset(episode["online"]), offset,
+                             stations["config"]["bounds"]["training"])
+
+        provenance = verify_online(episode, wire, names, phases, labels, recovery, original, replay, replay_trace, fps, stations["config"])
         executed = wire
         action[labels] = wire[labels]
     else:
@@ -308,6 +321,8 @@ def columns(episode, stations, replay, replay_trace):
     )
     if loaded:
         result["loaded_takeover"] = provenance
+    if online:
+        result["online_dagger"] = provenance
     verify_camera_clock(
         episode["obs_pre/wrist_frame_id"][:], episode["obs_pre/ego_frame_id"][:], count
     )

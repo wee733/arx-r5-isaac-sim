@@ -2,6 +2,8 @@
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
+from door_stack.contracts.takeover import HOLD_MARGIN_S, unlock_margin
+
 PHASES = ("transit_pregrasp", "approach_knob", "grasp_offset", "recover_alignment",
           "grasp_knob", "unlock", "pull", "hold")
 
@@ -77,7 +79,6 @@ class FeedbackExpert:
         self.body_pose = lambda name, body: _body_pose(env, name, body)[0]
         self.floating = floating
         self.initial_mount_inverse = np.linalg.inv(self.body_pose("robot", "arm_mount"))
-        self.spec = env.cfg.asset_bindings["door"]["semantics"]
         self.knob = KnobTarget(env)
         self.env, self.session, self.root, self.record = env, session, root, recorder
         recorder.read_grasp_target = self.grasp
@@ -165,20 +166,30 @@ class FeedbackExpert:
         # Use the last commanded loaded pose as the next segment's start
         # to keep the stored contact preload through unlock, pull and hold.
         command = grasp.copy()
-        acceptance = self.spec["acceptance_semantics"]
         for angle in (45., 47., 49., 51.):
             target = grasp.copy()
             target[:3, :3] = grasp[:3, :3] @ Rotation.from_euler("x", -angle, degrees=True).as_matrix()
             self.move(target, 0., "unlock", 3. if angle == 45. else .8, start=command)
             command = target
-            _, handle, latch = self.record.door
             if min(self.record.knob_contact_n) < 3.:
                 raise EpisodeRejected("knob contact lost under unlock torque")
-            if np.degrees(handle) >= acceptance["unlock_actuator_angle_deg"] and latch >= acceptance["unlock_latch_retract_m"]:
+            if self.settled_unlock(command, "unlock"):
                 break
         else:
             raise EpisodeRejected("loaded twist failed to retract latch")
         self.pull_and_hold(command)
+
+    def settled_unlock(self, command, phase):
+        if not unlock_margin(self.record.door):
+            return False
+        action = pose_action(command, 0.)
+        for _ in range(round(HOLD_MARGIN_S * self.hz)):
+            self.record.step(action, action, phase)
+            if np.any(self.record.frame_finger_forces < 3.) or self.record.strict.gap_tick[0] >= 0:
+                raise EpisodeRejected("bilateral preload or closed panel lost before pulling")
+            if not np.all(unlock_margin(np.asarray(self.record.joints[-1]))):
+                return False
+        return True
 
     def pull_and_hold(self, command, *, pull_phase="pull", hold_phase="hold", use_sent_pose=False):
         for _ in range(20):

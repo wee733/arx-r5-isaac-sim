@@ -78,3 +78,94 @@ def verify(episode, frames, labels, original, replay, replay_trace, fps):
         if r["state_sha256"] != hashlib.sha256(x).hexdigest():
             raise ValueError("RPC state differs from the recorded pre-action state")
     return switch["reason"]
+
+
+def verify_online(ep, wire, names, phases, labels, recovery, original, replay, replay_trace, fps, station_config):
+    from door_stack.contracts.pose_codec import decode
+    from door_stack.contracts.takeover import HOLD_MARGIN_S, LOADED_REASONS, OPEN_M, trigger, unlock_margin, recorded_door_offset
+
+    delta = recorded_door_offset(ep["online"])
+    actual = replay["events"]["door_reset"]
+    np.testing.assert_array_equal(actual["door_offset_station_xyz_m"], delta)
+    expected = actual["nominal_door_root_world_m"] + Rotation.from_quat(actual["nominal_station_quaternion_xyzw"]).apply(delta)
+    np.testing.assert_allclose(actual["door_root_world_m"], expected, rtol=0, atol=2e-6)
+    # Independently reconstruct the original world-space door from the measured
+    # first body pose; this also qualifies nominal unperturbed recordings.
+    x, y, yaw = ep.attrs["station_offset"]
+    origin_rotation = Rotation.from_euler("z", station_config["origin_yaw_deg"], degrees=True)
+    mount_xyz = station_config["origin_world_m"] + origin_rotation.apply([x, y, 0.])
+    rot = origin_rotation * Rotation.from_euler("z", yaw, degrees=True)
+    observed = mount_xyz + rot.apply(ep["obs_pre/object_pose_mount"][0, :3, 3])
+    np.testing.assert_allclose(observed, expected, rtol=0, atol=2e-6)
+    if np.any(delta) or "door_reset" in original["events"]:
+        reset = original["events"]["door_reset"]
+        np.testing.assert_array_equal(reset["door_offset_station_xyz_m"], delta)
+        np.testing.assert_allclose(reset["door_root_world_m"], observed, rtol=0, atol=2e-6)
+    policy = ep["policy"]
+    n = len(policy["frame"])
+    if not 0 < n < len(phases) or ep.attrs["disturbance_m"] != 0:
+        raise ValueError("expected a spontaneous policy failure followed by a live expert intervention")
+    np.testing.assert_array_equal(policy["frame"][:], np.arange(n))
+    phase = np.asarray(names)[phases]
+    np.testing.assert_array_equal(phase == "policy_control", np.arange(len(phase)) < n)
+    np.testing.assert_array_equal(labels, np.arange(len(phase)) >= n)
+    np.testing.assert_array_equal(recovery, np.isin(phase, ["reopen", "recover_alignment", "loaded_unlock"]))
+    if not np.all(np.isin(wire[:, 6], [0., OPEN_M])):
+        raise ValueError("live policy or teacher issued a non-binary gripper command")
+    np.testing.assert_array_equal(policy["raw_action"][:], wire[:n])
+    np.testing.assert_array_equal(wire, ep["online/wire_action"][:])
+    np.testing.assert_array_equal(decode(wire), ep["executed_action"][:])
+    np.testing.assert_array_equal(decode(wire[labels]), ep["expert_recovery_action"][:][labels])
+
+    state = ep["obs_pre/state"][:n + 1]
+    offset = state[1:, :3] - ep["obs_pre/grasp_target_mount"][1:n + 1, :3, 3]
+    source_trace = policy["post_observation"][:]
+    door = ep["post_physics/door_joint_pos"][:]
+    force = ep["post_physics/knob_contact_n"][:]
+    np.testing.assert_allclose(source_trace, np.c_[offset, state[1:, 6], force[:n, -1].min(1),
+                                                   door[:n, -1], wire[:n, 6]], rtol=0, atol=1e-6)
+    switch = original["events"]["takeover"]
+    if switch["frame"] != n or switch["checkpoint"] != ep.attrs["policy_checkpoint"]:
+        raise ValueError("wrong policy checkpoint or online switch frame")
+    reason = switch["reason"]
+    for trace, receipt in ((source_trace, original), (replay_trace["online_post_observation"], replay)):
+        if trace.shape != (n, 9) or not np.isfinite(trace).all():
+            raise ValueError("incomplete live policy physics")
+        first = next(((i, why) for i in range(n) if (why := trigger(trace[:i + 1], fps))), None)
+        if first != (n - 1, reason) or receipt["events"]["policy_failure"]["reason"] != reason:
+            raise ValueError("handover does not agree with the first measured policy failure")
+    np.testing.assert_allclose(switch["offset_mount_xyz_m"], offset[-1], rtol=0, atol=1e-6)
+    requested = np.arange(n)[::round(fps * 4 / 15)]
+    requests = switch["rpc_requests"]
+    np.testing.assert_allclose([r["timestamp_s"] for r in requests], requested / fps, rtol=0, atol=1e-6)
+    for r, x in zip(requests, state[requested], strict=True):
+        if r["state_sha256"] != hashlib.sha256(x).hexdigest():
+            raise ValueError("RPC state differs from the recorded pre-action state")
+
+    if reason in LOADED_REASONS:
+        sequence = phase[np.r_[True, phase[1:] != phase[:-1]]].tolist()
+        if sequence != ["policy_control", "loaded_unlock", "loaded_pull", "loaded_hold"]:
+            raise ValueError("online loaded intervention must preserve preload from its switch")
+        pull = np.flatnonzero(phase == "loaded_pull")[0]
+        if np.any(wire[n:, 6] != 0) or np.any(force[n:pull] < 3):
+            raise ValueError("bilateral load dropped before the secured pull")
+    else:
+        pull = np.flatnonzero(phase == "pull")[0]
+        if (phase[n] != "reopen" or not np.any(phase == "recover_alignment")
+                or not np.any(phase == "grasp_knob")):
+            raise ValueError("failed grasp was not reopened, aligned and regrasped")
+        align = phase == "recover_alignment"
+        x = ep["obs_pre/state"][:][align, :3]
+        goals = ep["obs_pre/grasp_target_mount"][:][align, :3, 3]
+        residual = goals - x
+        dist = np.linalg.norm(residual, axis=1)
+        active = dist > .005
+        if dist[-1] >= .004 or np.any((residual[active] * (wire[align, :3][active] - x[active])).sum(1) <= 0):
+            raise ValueError("online grasp correction does not center the disturbed gripper")
+    dwell = round(fps * HOLD_MARGIN_S)
+    for joints in (door, replay_trace["door_joint_pos"]):
+        if pull - dwell < n or not np.all(unlock_margin(joints[pull-dwell:pull])):
+            raise ValueError("pull began before a continuous measured handle and latch margin")
+    return dict(reason=reason, policy_frames=n, checkpoint=ep.attrs["policy_checkpoint"],
+                door_offset_station_xyz_m=delta.tolist(),
+                offset_mount_xyz_m=offset[-1].tolist(), secured_frames=dwell)
