@@ -39,7 +39,8 @@ def pregrasp_plan(env, root, target, hz, *, floating=False):
     import torch
     from autodata_core.pool import DataGenInfoPool
     from autodata_interfaces.datastream import Datastream
-    from autodata_interfaces.embodiments import embodiment_adapter_from_yaml
+    from autodata_interfaces.embodiments import embodiment_adapter_from_dict
+    from door_stack.autodata_plugin.embodiment import descriptor
     from autodata_interfaces.tasks.task_descriptor import TaskDescriptor
     from autodata_interfaces.motion_planners.curobo.curobo_planner import CuroboPlanner
     from door_stack.sim.acceptance import as_numpy
@@ -50,11 +51,11 @@ def pregrasp_plan(env, root, target, hz, *, floating=False):
     else:
         from door_stack.sim.arx_planner import planner_profile
     embodiment = "b2arx" if floating else "arx_r5a"
-    emb = embodiment_adapter_from_yaml(config / "embodiments" / f"{embodiment}.yaml")
+    emb = embodiment_adapter_from_dict(descriptor(config / "embodiments" / f"{embodiment}.yaml", env.cfg.asset_bindings))
     task = TaskDescriptor.from_yaml(str(config / "tasks/arx_door_knob_hold_open.yaml"))
     pool = DataGenInfoPool(task, emb, env.device, False)
     stream = Datastream(env, task, emb, source_pool=pool)
-    planner = CuroboPlanner(stream, planner_profile(), env_id=0, interpolation_dt=1 / hz)
+    planner = CuroboPlanner(stream, planner_profile(env.cfg.asset_bindings), env_id=0, interpolation_dt=1 / hz)
     planner.update_world()
     if not planner.plan_motion(torch.as_tensor(target, dtype=torch.float32, device=env.device)):
         raise EpisodeRejected("cuRobo rejected pregrasp")
@@ -69,16 +70,15 @@ def pregrasp_plan(env, root, target, hz, *, floating=False):
 
 
 class FeedbackExpert:
-    def __init__(self, env, session, root, door_spec, recorder, *, floating=False):
+    def __init__(self, env, session, root, recorder, *, floating=False):
         from door_stack.sim.knob import KnobTarget
         from door_stack.sim.recorders import _body_pose
 
         self.body_pose = lambda name, body: _body_pose(env, name, body)[0]
         self.floating = floating
-        self.initial_mount_inverse = np.linalg.inv(self.body_pose("robot", "base_link"))
-        self.spec = door_spec["semantics"]
-        self.knob = KnobTarget(self.spec)
-        self.panel_body = self.knob.panel
+        self.initial_mount_inverse = np.linalg.inv(self.body_pose("robot", "arm_mount"))
+        self.spec = env.cfg.asset_bindings["door"]["semantics"]
+        self.knob = KnobTarget(env)
         self.env, self.session, self.root, self.record = env, session, root, recorder
         recorder.read_grasp_target = self.grasp
         self.hz = session.control.policy_hz
@@ -86,11 +86,11 @@ class FeedbackExpert:
     @property
     def mount_inverse(self):
         if self.floating:
-            return np.linalg.inv(self.body_pose("robot", "base_link"))
+            return np.linalg.inv(self.body_pose("robot", "arm_mount"))
         return self.initial_mount_inverse
 
     def tool(self):
-        return self.mount_inverse @ self.body_pose("robot", "link6")
+        return self.mount_inverse @ self.body_pose("robot", "end_effector")
 
     def grasp(self):
         return self.knob.in_mount(self.env, self.mount_inverse)
@@ -181,7 +181,7 @@ class FeedbackExpert:
             delta = min(3., 32. - angle)
             if delta <= .15:
                 break
-            center = (self.mount_inverse @ self.body_pose("door", self.panel_body))[:3, 3]
+            center = self.knob.hinge_center(self.mount_inverse @ self.body_pose("door", "panel"))
             rot = Rotation.from_euler("z", -delta, degrees=True).as_matrix()
             target = command.copy()
             target[:3, 3] = center + rot @ (command[:3, 3] - center)

@@ -3,11 +3,10 @@
 from pathlib import Path
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[3]
 PROFILE_NAME = "b2arx_door"
 
 
-def robot_config_file(output_dir):
+def robot_config_file(bindings, output_dir):
     """Reuse arm sphere geometry in identical link frames, with full-model names."""
     import yaml
     from curobo.types.file_path import ContentPath
@@ -15,12 +14,14 @@ def robot_config_file(output_dir):
 
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    old = ROOT / "assets/arx_r5a/xrdf/r5a.xrdf"
-    names = {
-        "base_link": "R5a",
-        **{f"link{i}": f"R5a_link{i}" for i in range(1, 9)},
-        **{f"joint{i}": f"R5a_joint{i}" for i in range(1, 9)},
-    }
+    fixed, floating = bindings["reference_robot"], bindings["robot"]
+    old = Path(fixed["planning"]["xrdf"])
+    def arm_model_names(robot):
+        groups, joints = robot["contact_groups"], robot["joints"]
+        return [robot["bodies"]["arm_mount"], *groups["arm_chain"], *groups["grasp_bodies"],
+                *joints["arm"], *joints["fingers"]]
+
+    names = dict(zip(arm_model_names(fixed), arm_model_names(floating), strict=True))
 
     def rename(v):
         if isinstance(v, dict):
@@ -31,7 +32,7 @@ def robot_config_file(output_dir):
 
     xrdf = rename(yaml.safe_load(old.read_text()))
     # No attached-object link is necessary for a door handle that stays articulated.
-    xrdf["modifiers"] = [{"set_base_frame": "R5a"}]
+    xrdf["modifiers"] = [{"set_base_frame": floating["bodies"]["arm_mount"]}]
     for section in ("collision", "self_collision"):
         if "buffer_distance" in xrdf[section]:
             xrdf[section]["buffer_distance"].pop("attached_object", None)
@@ -40,7 +41,7 @@ def robot_config_file(output_dir):
         xrdf["self_collision"]["ignore"][key] = [x for x in items if x != "attached_object"]
     xp = output / "b2arx.xrdf"
     xp.write_text(yaml.safe_dump(xrdf, sort_keys=False))
-    urdf = ROOT / "assets/b2arx_robot/my_robot.urdf"
+    urdf = Path(floating["planning"]["urdf"])
     cfg = convert_xrdf_to_curobo(
         ContentPath(
             robot_urdf_absolute_path=str(urdf),
@@ -52,8 +53,10 @@ def robot_config_file(output_dir):
     cfg = cfg.get("robot_cfg", cfg)
     kin = cfg["kinematics"]
     kin.update(urdf_path=str(urdf), asset_root_path=str(urdf.parent))
+    if kin["ee_link"] != floating["bodies"]["end_effector"]:
+        raise ValueError(f"converted XRDF tool frame {kin['ee_link']!r} differs from the floating asset spec")
     # Both fingers in this URDF are independent prismatic joints.
-    kin["lock_joints"] = {"R5a_joint7": 0.044, "R5a_joint8": 0.044}
+    kin["lock_joints"] = {name: 0.044 for name in floating["joints"]["fingers"]}
     if any(v < 0 for v in kin["collision_sphere_buffer"].values()):
         raise ValueError(
             "negative world collision exemptions are forbidden for the floating robot"
@@ -63,12 +66,18 @@ def robot_config_file(output_dir):
     return path
 
 
-def planner_profile(*, shared_venue=False):
+def planner_profile(bindings, *, shared_venue=False):
     from autodata_interfaces.motion_planners.curobo.curobo_planner_cfg import CuroboPlannerCfg
 
-    arms = ["R5a", *(f"R5a_link{i}" for i in range(1, 9)), "R5a_ee"]
+    robot = bindings["robot"]
+    frames, groups = robot["semantics"]["frames"], robot["semantics"]["contact_groups"]
+    arms = [frames["arm_mount"], *groups["arm_chain"], *groups["grasp_bodies"], frames["tool_frame"]]
+    instance = robot["instance_path"]
+    prefix = instance.removeprefix("{ENV_REGEX_NS}")
+    fingers = robot["joints"]["fingers"]
+    end_effector = robot["bodies"]["end_effector"]
     # Keep body and leg colliders in the world. cuRobo owns the arm's self collision.
-    ignore = [f"/R5a/{name}/" for name in arms] + [
+    ignore = [f"{prefix}/{name}/" for name in arms] + [
         "/curobo",
         "WristCamera",
         "EgoCamera",
@@ -77,16 +86,16 @@ def planner_profile(*, shared_venue=False):
     roots = ["/World/ground"]
     if shared_venue:
         roots.append("/World/SharedReconstruction")
-    cfg_path = robot_config_file(tempfile.mkdtemp(prefix="door_b2_kinematics_"))
+    cfg_path = robot_config_file(bindings, tempfile.mkdtemp(prefix="door_b2_kinematics_"))
     return CuroboPlannerCfg(
         robot_config_file=str(cfg_path),
         robot_name="b2arx",
-        ee_link_name="R5a_link6",
-        gripper_joint_names=["R5a_joint7", "R5a_joint8"],
-        gripper_open_positions={f"R5a_joint{i}": 0.044 for i in (7, 8)},
-        gripper_closed_positions={f"R5a_joint{i}": 0.0 for i in (7, 8)},
-        hand_link_names=["R5a_link6", "R5a_link7", "R5a_link8"],
-        base_body_path="{env}/R5a/R5a",
+        ee_link_name=end_effector,
+        gripper_joint_names=fingers,
+        gripper_open_positions={name: 0.044 for name in fingers},
+        gripper_closed_positions={name: 0.0 for name in fingers},
+        hand_link_names=[end_effector, *robot["contact_groups"]["grasp_bodies"]],
+        base_body_path=instance.replace("{ENV_REGEX_NS}", "{env}") + "/" + frames["arm_mount"],
         linkwise_sync=True,
         shared_pool_size=1,
         shared_collision_roots=roots,
@@ -101,7 +110,3 @@ def planner_profile(*, shared_venue=False):
         visualize_spheres=False,
         visualize_plan=False,
     )
-
-
-def shared_profile():
-    return planner_profile(shared_venue=True)

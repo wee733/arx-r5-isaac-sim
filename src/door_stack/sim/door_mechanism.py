@@ -34,21 +34,25 @@ def evaluate(samples, thresholds):
     }
 
 
-def simulate(asset_path, spec):
+def simulate(spec):
     import numpy as np
     import omni.physics.tensors as tensors
     from omni.physx import get_physx_simulation_interface
     from pxr import Usd, UsdGeom, UsdPhysics, UsdUtils, PhysxSchema
 
+    from door_stack.sim.asset_loader import bind_asset
+    from door_stack.sim.asset_queries import door_state_names
+
+    instance_path = "/World/Fixture"
+    binding = bind_asset(spec, instance_path, "articulated_door")
     stage = Usd.Stage.CreateInMemory()
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, "Z")
     scene = UsdPhysics.Scene.Define(stage, "/PhysicsScene")
     PhysxSchema.PhysxSceneAPI.Apply(scene.GetPrim()).CreateEnableGPUDynamicsAttr(False)
     # Reference through a different root. Internal joint relationships must remap.
-    instance_path = "/World/Fixture"
     instance = UsdGeom.Xform.Define(stage, instance_path)
-    instance.GetPrim().GetReferences().AddReference(str(asset_path))
+    instance.GetPrim().GetReferences().AddReference(str(spec.entry_usd))
     cache = UsdUtils.StageCache.Get()
     stage_id = cache.Insert(stage).ToLongInt()
     engine = get_physx_simulation_interface()
@@ -62,8 +66,7 @@ def simulate(asset_path, spec):
     if door.count != 1:
         raise RuntimeError(f"expected one door articulation, found {door.count}")
     names = list(door.shared_metatype.dof_names)
-    joints = spec["semantics"]["joints"]
-    dofs = [names.index(joints[key]) for key in ("hinge", "actuator", "latch")]
+    dofs = [names.index(name) for name in door_state_names({"door": binding})]
     env_index = np.array([0], dtype=np.uint32)
     efforts = np.zeros((1, len(names)), dtype=np.float32)
     # First and last phases use identical hinge torque. A zero latch effort leaves
@@ -82,28 +85,27 @@ def simulate(asset_path, spec):
     del door, sim
     engine.detach_stage()
     cache.Erase(stage)
-    return {"engine": "PhysX", "dt_s": 1 / 120, "unforced_initialization_steps": 1, "asset": str(asset_path),
+    return {"engine": "PhysX", "dt_s": 1 / 120, "unforced_initialization_steps": 1, "asset": str(spec.entry_usd),
             "dof_names": names, "phases_name_steps_hinge_Nm_knob_Nm": phases,
             "columns": ["time_s", "phase", "hinge_deg", "handle_deg", "latch_m"],
-            **evaluate(rows, spec["semantics"]["acceptance_semantics"]), "samples": rows}
+            **evaluate(rows, spec.semantics["acceptance_semantics"]), "samples": rows}
 
 
 def main():
-    import yaml
+    from door_stack.contracts.asset_spec import AssetSpec
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experience", required=True, type=Path)
     parser.add_argument("--spec", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    spec = yaml.safe_load(args.spec.read_text())
-    asset = (args.spec.parent / spec["asset"]["entry_usd"]).resolve(strict=True)
+    spec = AssetSpec.load(args.spec)
     from isaacsim import SimulationApp
 
     app = SimulationApp({"headless": True, "hide_ui": True}, experience=str(args.experience.resolve(strict=True)))
     exit_code = 1
     try:
-        result = simulate(asset, spec)
+        result = simulate(spec)
         args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
         if not result["passed"]:
             raise RuntimeError(f"door mechanism failed: {result['checks']}")

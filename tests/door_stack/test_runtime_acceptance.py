@@ -216,6 +216,7 @@ def fake_scene_env():
     class Scene(dict):
         pass
     scene = Scene(robot=robot, door=door)
+    scene.env_prim_paths = [f"/World/envs/env_{i}" for i in range(2)]
     scene.sensors = {
         'wrist_camera': camera, 'ego_camera': ego, 'left_panel_contact': SimpleNamespace(data=sensor_data),
         'right_panel_contact': SimpleNamespace(data=sensor_data),
@@ -223,7 +224,13 @@ def fake_scene_env():
     }
     env = SimpleNamespace(num_envs=2, step_dt=1/30, scene=scene, device='cpu',
                           active_episode_mask=np.ones(2, bool), cfg=SimpleNamespace(behavior_family='knob_hold_open',
-                          robot_body_names={'link6':'link6'}, arm_state_names=robot.joints,
+                          asset_bindings={
+                              'robot': {'bodies': {'end_effector': robot.bodies[0]},
+                                        'joints': {'arm': robot.joints[:6], 'fingers': robot.joints[6:]}},
+                              'door': {'bodies': {'panel': door.bodies[0]},
+                                       'joints': dict(zip(('hinge', 'actuator', 'latch'), door.joints)),
+                                       'semantics': {'panel_box': {'center_m': [.3795, .0228, .915],
+                                                                   'half_size_m': [.3625, .019, .395]}}}},
                           arx_wrist_mount=np.eye(4), decimation=4), sim=SimpleNamespace(render=lambda: None),
                           obs_buf={'policy': {'extra': np.ones((2, 1)), 'joint_pos': np.zeros((2, 7))}})
     from door_stack.sim.recorders import initialize_recording
@@ -350,7 +357,7 @@ def test_transient_preopening_slip_does_not_reject_a_valid_120hz_hold():
     assert state.accepted()[0]
     assert state.summary(0)["knob_hold_120hz"] == {"samples": 16, "first_gap_tick": 9, "first_loss_tick": None}
 
-@pytest.mark.parametrize("missing", ["ego_camera", "policy", "robot_body_names", "active_episode_mask", "sensor_prims"])
+@pytest.mark.parametrize("missing", ["ego_camera", "policy", "asset_bindings", "active_episode_mask", "sensor_prims"])
 def test_required_capture_inputs_fail_before_acceptance_advances(missing):
     from door_stack.sim.recorders import capture_pre_step
     env = fake_scene_env()
@@ -358,8 +365,8 @@ def test_required_capture_inputs_fail_before_acceptance_advances(missing):
         del env.scene.sensors["ego_camera"]
     elif missing == "policy":
         del env.obs_buf["policy"]
-    elif missing == "robot_body_names":
-        del env.cfg.robot_body_names
+    elif missing == "asset_bindings":
+        del env.cfg.asset_bindings
     elif missing == "active_episode_mask":
         del env.active_episode_mask
     else:

@@ -10,7 +10,6 @@ import traceback
 from uuid import uuid4
 
 import numpy as np
-import yaml
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.control import Control
@@ -44,9 +43,7 @@ def run(args):
         standing = arm.settle(args.output) if floating else None
         camera_readiness = prepare_rgb(env, arm)
         strict = acceptance_state(env)
-        reference = KnobTarget(
-            yaml.safe_load((args.assets / "door/asset_spec.yaml").read_text())["semantics"]
-        )
+        reference = KnobTarget(env)
         grasp_errors, premature_closures, open_at_target = [], [], []
         wrist, ego = deque(maxlen=2), deque(maxlen=2)
         logs, physical = [], []
@@ -124,8 +121,8 @@ def run(args):
                         raise ValueError("policy images come from missing or different capture ticks")
                     camera_frames.append(frame_ids)
                     video.stdin.write(np.concatenate([wrist[-1], ego[-1]], axis=1).tobytes())
-                    base = np.linalg.inv(_body_pose(env, "robot", "base_link")[0])
-                    tool = base @ _body_pose(env, "robot", "link6")[0]
+                    base = np.linalg.inv(_body_pose(env, "robot", "arm_mount")[0])
+                    tool = base @ _body_pose(env, "robot", "end_effector")[0]
                     joints = as_numpy(observation["joint_pos"])[0]
                     state = np.r_[
                         tool[:3, 3],

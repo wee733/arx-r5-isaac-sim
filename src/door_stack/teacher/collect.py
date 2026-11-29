@@ -6,7 +6,6 @@ import traceback
 
 import h5py
 import numpy as np
-import yaml
 
 from door_stack.contracts.control import Control
 from door_stack.contracts.pose_codec import decode, encode
@@ -98,8 +97,7 @@ def run(args, *, pregrasp_provider=None, policy=None, embodiment="fixed", subste
             env = build_fixed(args.manifest, args.assets, control, seed, offset, with_cameras=not args.physics_only)
             session = FixedStep(env, control)
         trial = Trial(env, session, episode, not args.physics_only, replay=bool(args.replay), floating=floating)
-        door_spec = yaml.safe_load((args.assets / "door/asset_spec.yaml").read_text())
-        teacher = FeedbackExpert(env, session, args.assets.parent, door_spec, trial, floating=floating)
+        teacher = FeedbackExpert(env, session, Path(__file__).resolve().parents[3], trial, floating=floating)
         if trial.rgb and not trial.replay:
             trial.prepare_rgb()
         if args.replay:

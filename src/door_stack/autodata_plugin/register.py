@@ -16,6 +16,7 @@ this callback returns.
 from __future__ import annotations
 
 import argparse
+from functools import partial
 from pathlib import Path
 import sys
 
@@ -54,20 +55,21 @@ def parse_environment_args(argv: list[str]) -> argparse.Namespace:
 
 def register() -> list[str]:
     """Register the door env and the ARX planner profile; return unconsumed argv."""
-    from door_stack.sim.workcell_manifest import assemble_workcell
+    from door_stack.sim.workcell_manifest import load_asset_manifest
     from autodata_interfaces.motion_planners.curobo.curobo_planner_cfg import PLANNER_PROFILES
 
     args = parse_environment_args(sys.argv[1:])
-    assets = Path(__file__).resolve().parents[3] / "assets"
-    manifest = assemble_workcell(args.assets, assets, args.embodiment)
+    manifest = load_asset_manifest(args.assets)
+    if manifest["embodiment"] != args.embodiment:
+        raise ValueError(f"{args.assets} does not describe the requested {args.embodiment} workcell")
     if args.embodiment == "b2arx":
         from door_stack.sim.b2arx import build
         from door_stack.sim.floating_recorders import passed
         from isaaclab.managers import TerminationTermCfg
         from door_stack.sim.scenes.venue_3dgs import grid_layout
-        from door_stack.sim.b2_planner import planner_profile, shared_profile, PROFILE_NAME
+        from door_stack.sim.b2_planner import planner_profile, PROFILE_NAME
 
-        profile = shared_profile if args.shared_venue else planner_profile
+        profile = partial(planner_profile, manifest["bindings"], shared_venue=args.shared_venue)
         env_id, cfg, _ = build(
             manifest,
             num_envs=args.num_envs,
@@ -82,7 +84,9 @@ def register() -> list[str]:
             cfg.observations.camera_obs = None
     else:
         from door_stack.sim.env_door import build
-        from door_stack.sim.arx_planner import planner_profile as profile, PROFILE_NAME
+        from door_stack.sim.arx_planner import planner_profile, PROFILE_NAME
+
+        profile = partial(planner_profile, manifest["bindings"])
 
         env_id, cfg, _ = build(
             manifest,
@@ -92,9 +96,13 @@ def register() -> list[str]:
             name=args.task,
             ego_camera={},
         )
-    if PROFILE_NAME in PLANNER_PROFILES and PLANNER_PROFILES[PROFILE_NAME] is not profile:
-        raise ValueError(f"cuRobo planner profile {PROFILE_NAME!r} is already registered")
-    PLANNER_PROFILES[PROFILE_NAME] = profile
+    if PROFILE_NAME in PLANNER_PROFILES:
+        existing = PLANNER_PROFILES[PROFILE_NAME]
+        if (not isinstance(existing, partial) or existing.func is not profile.func
+                or existing.args != profile.args or existing.keywords != profile.keywords):
+            raise ValueError(f"cuRobo planner profile {PROFILE_NAME!r} is already registered")
+    else:
+        PLANNER_PROFILES[PROFILE_NAME] = profile
     _REGISTERED.update(
         embodiment=args.embodiment,
         shared_venue=args.shared_venue,

@@ -14,7 +14,7 @@ def test_gate_rejects_an_unregistered_source_before_loading_sim(tmp_path):
     gate.write_text(json.dumps({"normal_replay_passed":True, "recovery_replay_passed":True,
                                 "source_hdf5_sha256":"different"}))
     with pytest.raises(ValueError, match="does not admit"):
-        annotate_source(source, gate, tmp_path / "stations.json", tmp_path / "annotated.h5")
+        annotate_source(source, gate, tmp_path / "stations.json", tmp_path / "annotated.h5", tmp_path)
     assert not (tmp_path / "annotated.h5").exists()
 
 

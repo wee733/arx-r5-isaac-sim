@@ -67,7 +67,7 @@ class CameraBank:
         from pxr import Gf
 
         expected = {"wrist": _expected_camera_pose(self.env),
-                    "ego": _body_pose(self.env, "robot", "b2_description") @ self.ego_local}
+                    "ego": _body_pose(self.env, "robot", "chassis") @ self.ego_local}
         actual = {view: np.full_like(pose, np.nan) for view, pose in expected.items()}
         images = {i: {} for i in ids}
         pixels = {i: {} for i in ids}
@@ -100,7 +100,7 @@ class CameraBank:
                         continue
                     try:
                         measured, count = verify_instance_view(image, camera_params, instances,
-                                                               expected[view][i], f"/World/envs/env_{i}")
+                                                               expected[view][i], str(self.env.scene.env_prim_paths[i]))
                     except ValueError as error:
                         unavailable[i, view] = str(error)
                         continue

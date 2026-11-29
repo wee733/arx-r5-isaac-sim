@@ -16,27 +16,27 @@ def station_poses(assets, floating, offset):
     from pxr import Usd, UsdGeom
     from door_stack.contracts.asset_spec import AssetSpec
 
-    fixed = json.loads((assets / "workcells/fixed/manifest.json").read_text())
+    fixed = json.loads((assets / floating["paired_standing_reset"]["reference_workcell"]).read_text())
     reference = fixed["assets"]["robot"]["initial_pose"]
     offset_pose(reference, offset)
 
-    def root_from_mount(name):
-        spec = AssetSpec.load(assets / name / "asset_spec.yaml")
+    def root_from_mount(binding):
+        spec = AssetSpec.load(binding["spec_path"])
         stage = Usd.Stage.Open(str(spec.entry_usd))
         root = stage.GetDefaultPrim()
-        mount = root.GetChild(spec.semantics["frames"]["arm_mount"])
+        mount = root.GetPrimAtPath(spec.semantics["frames"]["arm_mount"])
         if not mount:
-            raise ValueError(f"missing {name} installation frame")
+            raise ValueError(f"missing {spec.path} installation frame")
         transform, reset = UsdGeom.XformCache().ComputeRelativeTransform(mount, root)
         if reset:
-            raise ValueError(f"arm installation frame on {name} has no rigid root transform")
+            raise ValueError(f"arm installation frame on {spec.path} has no rigid root transform")
         return np.asarray(transform).T
 
     target = np.eye(4)
     target[:3, :3] = Rotation.from_quat(reference["quaternion_xyzw"]).as_matrix()
     target[:3, 3] = reference["position"]
-    target = target @ root_from_mount("arx_r5a")
-    chassis = target @ np.linalg.inv(root_from_mount("b2arx_robot"))
+    target = target @ root_from_mount(floating["bindings"]["reference_robot"])
+    chassis = target @ np.linalg.inv(root_from_mount(floating["bindings"]["robot"]))
     measured = np.asarray(
         floating["paired_standing_reset"]["measured_horizontal_settling_shift_m"]
     )
@@ -69,11 +69,9 @@ class FloatingStep(FixedStep):
     """Apply identical IK target shaping to ARX and observe the free chassis after every PhysX step."""
 
     def __init__(self, env, control):
-        from .b2arx import ARM
-
         if env.scene["robot"].is_fixed_base:
             raise ValueError("floating workcell has a fixed robot root")
-        super().__init__(env, control, joint_names=ARM)
+        super().__init__(env, control)
         self.stability = Stability(env)
         self.trace = defaultdict(list)
         self.first_support_failure = None
@@ -81,8 +79,8 @@ class FloatingStep(FixedStep):
     def settle(self, output, *, name="standing"):
         """Let gravity load the feet for 2 s, then verify another 2 s at physics frequency."""
         pose = np.linalg.solve(
-            _body_pose(self.env, "robot", "base_link")[0],
-            _body_pose(self.env, "robot", "link6")[0],
+            _body_pose(self.env, "robot", "arm_mount")[0],
+            _body_pose(self.env, "robot", "end_effector")[0],
         )
         hold = np.r_[pose[:3, 3], Rotation.from_matrix(pose[:3, :3]).as_quat(), 0.028].astype(
             np.float32
@@ -93,7 +91,7 @@ class FloatingStep(FixedStep):
         for _ in range(2 * self.control.policy_hz):
             super().execute(hold, substep_observer=self._sample)
         standing = self.stability.summary()
-        measured = _body_pose(self.env, "robot", "base_link")[0]
+        measured = _body_pose(self.env, "robot", "arm_mount")[0]
         target = np.asarray(self.env.cfg.paired_arm_mount)
         residual = np.linalg.solve(target, measured)
         standing.update(

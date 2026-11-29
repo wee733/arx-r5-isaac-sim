@@ -3,6 +3,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 from .acceptance import as_numpy
+from .asset_queries import joint_indices
 from .recorders import _field, _body_pose
 
 THRESHOLDS = dict(
@@ -22,23 +23,18 @@ THRESHOLDS = dict(
 
 class Stability:
     def __init__(self, env, env_index=0):
-        from .b2arx import ARM, LEGS
-
         self.env = env
         self.robot = env.scene["robot"]
         self.reference = None
         self.count = 0
         self.env_index = env_index
-        self.feet = [
-            self.robot.body_names.index("b2_description_" + l + "_foot")
-            for l in ("FL", "FR", "RL", "RR")
-        ]
-        self.foot_sensor_order = [
-            env.scene.sensors["feet_contact"].body_names.index("b2_description_" + l + "_foot")
-            for l in ("FL", "FR", "RL", "RR")
-        ]
-        self.arm = self.robot.find_joints(ARM, preserve_order=True)[0]
-        self.legs = self.robot.find_joints(LEGS, preserve_order=True)[0]
+        binding = env.cfg.asset_bindings["robot"]
+        feet = binding["contact_groups"]["feet"]
+        self.feet = [self.robot.body_names.index(name) for name in feet]
+        sensor_names = env.scene.sensors["feet_contact"].body_names
+        self.foot_sensor_order = [sensor_names.index(name) for name in feet]
+        self.arm = joint_indices(self.robot, binding["joints"]["arm"])
+        self.legs = joint_indices(self.robot, binding["joints"]["legs"])
         self.limits = as_numpy(self.robot.data.joint_pos_limits)[env_index].copy()
         self.effort_limits = as_numpy(self.robot.data.joint_effort_limits)[env_index].copy()
         self.extrema = dict(
@@ -86,9 +82,9 @@ class Stability:
             leg_force=_field(self.env.scene.sensors["leg_contact"].data, "net_normal_forces_w")[
                 i
             ].copy(),
-            world_mount=_body_pose(self.env, "robot", "base_link")[i],
-            world_eef=_body_pose(self.env, "robot", "link6")[i],
-            world_door=_body_pose(self.env, "door", "door_panel")[i],
+            world_mount=_body_pose(self.env, "robot", "arm_mount")[i],
+            world_eef=_body_pose(self.env, "robot", "end_effector")[i],
+            world_door=_body_pose(self.env, "door", "panel")[i],
         )
 
     def start(self):

@@ -1,6 +1,7 @@
 """Reuse Kit for a batch of independent stages. Retain every acceptance and rejection."""
 import argparse
 import json
+from pathlib import Path
 from math import isfinite
 from time import monotonic
 import h5py
@@ -31,7 +32,7 @@ def run_batch(args):
             raise ValueError("independent replay reads only the exported action sequence")
         from door_stack.autodata_plugin.collect import prepare_seed_provider
         provider = prepare_seed_provider(source=args.qualified_source, gate=args.control_gate, stations=args.stations,
-                                         output=args.batch_root, configs=args.assets.parent / "configs/autodata")
+                                         output=args.batch_root, configs=Path(__file__).resolve().parents[3] / "configs/autodata")
     for spec in specs:
         source = spec["source_id"]
         seed = int(spec["seed"])

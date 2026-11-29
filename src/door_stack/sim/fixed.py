@@ -5,6 +5,7 @@ from door_stack.sim.workcell_manifest import assemble_workcell
 from scipy.spatial.transform import Rotation
 
 from door_stack.control.position import PositionCommand
+from .asset_queries import joint_indices
 
 
 def prepare_stage():
@@ -50,13 +51,11 @@ def build_fixed(manifest_path, asset_root, control, seed, offset, *, with_camera
 
 class FixedStep:
     """Advance PhysX and sample sensed velocities after each scene-buffer update."""
-    def __init__(self, env, control, *, joint_names=tuple(f"joint{i}" for i in range(1, 7))):
+    def __init__(self, env, control):
         from door_stack.sim.acceptance import as_numpy
         self.env, self.control = env, control
         self.robot = env.scene["robot"]
-        self.ids, names = self.robot.find_joints(list(joint_names), preserve_order=True)
-        if names != list(joint_names):
-            raise ValueError(f"controlled arm joints differ from the workcell: {names}")
+        self.ids = joint_indices(self.robot, env.cfg.asset_bindings["robot"]["joints"]["arm"])
         self.shape = PositionCommand(control, as_numpy(self.robot.data.joint_pos)[0, self.ids])
         self.tick = 0
 

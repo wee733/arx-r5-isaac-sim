@@ -4,6 +4,7 @@ from pathlib import Path
 
 import h5py
 import numpy as np
+import yaml
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.pose_codec import decode, encode
@@ -47,7 +48,7 @@ def _probe_replay(directory, controller, recovery):
         require_substeps(directory, replay, fps)
 
 
-def annotate_source(source: Path, gate_path: Path, stations: Path, output: Path | None):
+def annotate_source(source: Path, gate_path: Path, stations: Path, output: Path | None, configs: Path):
     """Materialize only fixed-size numeric datagen inputs. Preserve the source recording by digest."""
     gate = json.loads(gate_path.read_text())
     digest = file_digest(source)
@@ -83,6 +84,8 @@ def annotate_source(source: Path, gate_path: Path, stations: Path, output: Path 
             result[:, :3, :3] = rot.as_matrix()
             result[:, :3, 3] = pos
             return result
+        task = yaml.safe_load((configs / "tasks/arx_door_knob_hold_open.yaml").read_text())
+        (eef,) = task["subtasks"]
         audit.update(source_hdf5_sha256=digest, controller=gate["controller"], pregrasp_frame=int(start+1))
         if output is None:
             return audit
@@ -96,8 +99,8 @@ def annotate_source(source: Path, gate_path: Path, stations: Path, output: Path 
                               source_id=ep.attrs["source_id"], split="training", source_hdf5_sha256=digest)
             demo["actions"] = actions
             info = demo.create_group("obs/datagen_info")
-            info["eef_pose/link6"] = matrices(state[:,:3], Rotation.from_rotvec(state[:,3:6]))
-            info["target_eef_pose/link6"] = matrices(actions[:,:3], Rotation.from_quat(actions[:,3:7]))
+            info[f"eef_pose/{eef}"] = matrices(state[:,:3], Rotation.from_rotvec(state[:,3:6]))
+            info[f"target_eef_pose/{eef}"] = matrices(actions[:,:3], Rotation.from_quat(actions[:,3:7]))
             info["object_pose/door"] = obj.astype("float32")
             info["subtask_start_signals/knob_interaction"] = (np.arange(len(state)) > start)[:,None]
             info.create_group("subtask_term_signals")

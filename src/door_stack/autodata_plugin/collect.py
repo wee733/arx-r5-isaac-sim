@@ -27,7 +27,7 @@ def main():
     try:
         from door_stack.teacher.collect import run
         provider = make_pregrasp_provider(args.annotated, json.loads(args.source_audit.read_text()),
-                                         args.assets.parent/"configs/autodata")
+                                         Path(__file__).resolve().parents[3]/"configs/autodata")
         status = 0 if run(args, pregrasp_provider=provider) else 2
     finally:
         app.close(exit_code=status)

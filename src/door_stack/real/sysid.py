@@ -39,6 +39,15 @@ def replay(captures, usd, output):
     from omni.physx import get_physx_simulation_interface
     from pxr import Usd, UsdGeom, UsdPhysics, UsdUtils, PhysxSchema
 
+    from door_stack.contracts.asset_spec import AssetSpec
+    from door_stack.sim.asset_loader import bind_asset
+
+    spec = AssetSpec.load(usd.parent / "asset_spec.yaml")
+    if usd.resolve(strict=True) != spec.entry_usd:
+        raise ValueError(f"{usd} differs from the declared asset entry {spec.entry_usd}")
+    binding = bind_asset(spec, "/Robot", "robot")
+    if not spec.semantics["fixed_base"]:
+        raise ValueError("position-response identification requires a fixed-base arm")
     stage = Usd.Stage.CreateInMemory()
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, "Z")
@@ -49,7 +58,7 @@ def replay(captures, usd, output):
     px.CreateSolverTypeAttr("TGS")
     px.CreateEnableCCDAttr(True)
     instance = UsdGeom.Xform.Define(stage, "/Robot")
-    instance.GetPrim().GetReferences().AddReference(str(usd.resolve(strict=True)))
+    instance.GetPrim().GetReferences().AddReference(str(spec.entry_usd))
     cache = UsdUtils.StageCache.Get()
     stage_id = cache.Insert(stage).ToLongInt()
     engine = get_physx_simulation_interface()
@@ -63,7 +72,7 @@ def replay(captures, usd, output):
     ]
     robot = sim.create_articulation_view(str(root.GetPath()))
     names = list(robot.shared_metatype.dof_names)
-    ids = np.array([names.index(f"joint{i}") for i in range(1, 7)])
+    ids = np.array([names.index(name) for name in binding["joints"]["arm"]])
     index = np.array([0], np.uint32)
     steps = 1
     rows = []

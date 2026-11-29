@@ -41,7 +41,7 @@ def main():
             parser.error("augmentation requires a destination distinct from the parent source")
     args.output.mkdir(parents=True, exist_ok=False)
     annotated = args.output / "source.hdf5"
-    audit = annotate_source(args.source, args.gate, args.stations, annotated)
+    audit = annotate_source(args.source, args.gate, args.stations, annotated, root / "configs/autodata")
     audit["annotation_sha256"] = file_digest(annotated)
     (args.output / "source.json").write_text(json.dumps(audit, indent=2))
     candidate = args.output / "candidate"

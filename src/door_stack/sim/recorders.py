@@ -6,17 +6,11 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import re
 
 import numpy as np
 
+from .asset_queries import arm_state_names, door_state_names, joint_indices
 from .acceptance import RuntimeAcceptance, acceptance_state, as_numpy, reset_acceptance
-
-
-ARM_STATE_NAMES = [*(f'joint{i}' for i in range(1, 7)), 'joint7']
-DOOR_STATE_NAMES = ['hinge_joint', 'handle_joint', 'latch_joint']
-PANEL_BOX_CENTER = np.array((.3795, .0228, .915))
-PANEL_BOX_HALF_SIZE = np.array((.3625, .019, .395))
 
 
 def _tensor(env, value):
@@ -26,9 +20,7 @@ def _tensor(env, value):
 
 def _joint_state(env, asset_name, names):
     asset = env.scene[asset_name]
-    ids, matched = asset.find_joints(names, preserve_order=True)
-    if list(matched) != names:
-        raise ValueError(f'{asset_name} joints do not match {names}: {matched}')
+    ids = joint_indices(asset, names)
     return as_numpy(asset.data.joint_pos)[:, ids].copy()
 
 
@@ -45,9 +37,8 @@ def _pose(positions, quaternions):
     return result
 
 
-def _body_pose(env, asset_name, body_name):
-    if asset_name == 'robot':
-        body_name = env.cfg.robot_body_names[body_name]
+def _body_pose(env, asset_name, role):
+    body_name = env.cfg.asset_bindings[asset_name]["bodies"][role]
     asset = env.scene[asset_name]
     ids, matched = asset.find_bodies([body_name], preserve_order=True)
     if list(matched) != [body_name]:
@@ -73,13 +64,13 @@ def initialize_recording(env, env_ids):
 
 
 def _expected_camera_pose(env):
-    return _body_pose(env, 'robot', 'link6') @ env._approved_wrist_mount
+    return _body_pose(env, 'robot', 'end_effector') @ env._approved_wrist_mount
 
 
-def _camera_clearance(camera_pose, panel_pose):
-    center = panel_pose[:, :3, 3] + np.einsum('nij,j->ni', panel_pose[:, :3, :3], PANEL_BOX_CENTER)
+def _camera_clearance(camera_pose, panel_pose, box):
+    center = panel_pose[:, :3, 3] + np.einsum('nij,j->ni', panel_pose[:, :3, :3], box["center_m"])
     point = np.einsum('nji,nj->ni', panel_pose[:, :3, :3], camera_pose[:, :3, 3] - center)
-    delta = np.abs(point) - PANEL_BOX_HALF_SIZE
+    delta = np.abs(point) - box["half_size_m"]
     return (np.linalg.norm(np.maximum(delta, 0), axis=-1)
             + np.minimum(np.max(delta, axis=-1), 0))[:, None]
 
@@ -97,14 +88,14 @@ def read_physical_state(env) -> dict[str, np.ndarray]:
         if forces.shape != (env.num_envs, 1, 2, 3):
             raise ValueError(f'{name} must filter panel then knob for every environment')
         fingers.append(forces[:, 0, [1, 0]])
-    panel_pose = _body_pose(env, 'door', 'door_panel')
+    panel_pose = _body_pose(env, 'door', 'panel')
     expected = _expected_camera_pose(env)
     return {
-        'door_joint_pos': _joint_state(env, 'door', DOOR_STATE_NAMES),
+        'door_joint_pos': _joint_state(env, 'door', door_state_names(env.cfg.asset_bindings)),
         'finger_contacts': np.stack(fingers, axis=1),
         'arm_contacts': _field(env.scene.sensors['arm_contacts'].data,
                                'net_normal_forces_w').copy(),
-        'camera_clearance': _camera_clearance(expected, panel_pose),
+        'camera_clearance': _camera_clearance(expected, panel_pose, env.cfg.asset_bindings["door"]["semantics"]["panel_box"]),
         'panel_pose': panel_pose,
     }
 
@@ -122,7 +113,7 @@ def capture_pre_step(env):
     sensor = env.scene.sensors['wrist_camera']
     expected = _expected_camera_pose(env)
     if expected.shape != (env.num_envs, 4, 4):
-        raise ValueError('link6 camera poses must have one row per environment')
+        raise ValueError('end-effector camera poses must have one row per environment')
     quaternions = Rotation.from_matrix(expected[:, :3, :3]).as_quat()
     before_frame_ids = _camera_frame_ids(sensor, env.num_envs)
     sensor.set_world_poses(_tensor(env, expected[:, :3, 3]), _tensor(env, quaternions),
@@ -143,7 +134,7 @@ def capture_pre_step(env):
         raise RuntimeError('wrist camera must expose a distinct initialized prim for each environment')
     for env_id, camera_prim in enumerate(sensor._sensor_prims):
         path = str(camera_prim.GetPath())
-        if re.search(rf'/env_{env_id}/', path) is None:
+        if not path.startswith(str(env.scene.env_prim_paths[env_id]) + '/'):
             raise RuntimeError(f'wrist camera batch row {env_id} belongs to {path}')
     pos_error = np.linalg.norm(actual[:, :3, 3] - expected[:, :3, 3], axis=1)
     relative = np.swapaxes(actual[:, :3, :3], 1, 2) @ expected[:, :3, :3]
@@ -160,7 +151,7 @@ def capture_pre_step(env):
     if (np.any(frame_ids[ids] <= before_frame_ids[ids])
             or np.any(frame_ids[ids] <= env._arx_last_camera_frame[ids])):
         raise RuntimeError('wrist camera frame did not advance')
-    panel_pose = _body_pose(env, 'door', 'door_panel')
+    panel_pose = _body_pose(env, 'door', 'panel')
     arms = _field(env.scene.sensors['arm_contacts'].data, 'net_normal_forces_w')
     frame = state.frames.copy()
     pre_action_camera = {
@@ -171,7 +162,7 @@ def capture_pre_step(env):
     # Replaces the official flat policy recorder rather than double-appending
     # obs/joint_pos. Preserve additional Arena policy fields in the same record.
     obs = dict(env.obs_buf['policy'])
-    obs['joint_pos'] = _tensor(env, _joint_state(env, 'robot', env.cfg.arm_state_names))
+    obs['joint_pos'] = _tensor(env, _joint_state(env, 'robot', arm_state_names(env.cfg.asset_bindings)))
     obs['wrist_rgb'] = _tensor(env, rgb[..., :3])
     ego = env.scene.sensors['ego_camera']
     before_ego = _camera_frame_ids(ego, env.num_envs)
@@ -184,7 +175,7 @@ def capture_pre_step(env):
     if np.any(ego_ids[ids] <= before_ego[ids]) or not np.array_equal(ego_ids[ids], frame_ids[ids]):
         raise RuntimeError('ego camera must advance on the same capture tick as wrist')
     obs['ego_rgb'] = _tensor(env, ego_rgb[..., :3])
-    state.observe_safety(ids, arms[ids], _camera_clearance(expected, panel_pose)[ids])
+    state.observe_safety(ids, arms[ids], _camera_clearance(expected, panel_pose, env.cfg.asset_bindings["door"]["semantics"]["panel_box"])[ids])
     env._arx_camera_steps[ids] += 1
     env._arx_last_camera_frame[ids] = frame_ids[ids]
     env._arx_pre_action_camera = pre_action_camera
@@ -200,10 +191,7 @@ def capture_joint_target_substep(env):
     command held for the whole control period.
     """
     robot = env.scene['robot']
-    state_names = env.cfg.arm_state_names
-    ids, names = robot.find_joints(state_names, preserve_order=True)
-    if list(names) != list(state_names):
-        raise ValueError('actuator target joint order differs from the state contract')
+    ids = joint_indices(robot, arm_state_names(env.cfg.asset_bindings))
     env._arx_joint_target_substeps.append(
         as_numpy(robot.actuators.target_command.position)[:, ids].copy())
 

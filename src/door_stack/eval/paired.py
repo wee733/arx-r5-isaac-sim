@@ -118,7 +118,7 @@ def evaluate(args):
                     *np.linalg.norm(post["finger_contacts"][0, :, 0], axis=-1),
                     post["camera_clearance"][0, 0],
                     np.max(np.linalg.norm(post["arm_contacts"][0], axis=-1)),
-                    *_body_pose(env, "robot", "link6")[0, :3, 3],
+                    *_body_pose(env, "robot", "end_effector")[0, :3, 3],
                 ]
             )
             checks = strict._checks(np.array([0]))

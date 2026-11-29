@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import MISSING
 
 import torch
 
@@ -15,6 +16,7 @@ from isaaclab.managers import ActionTermCfg, SceneEntityCfg
 from isaaclab.managers.action_manager import ActionTerm
 from isaaclab.utils import configclass
 
+from .asset_queries import arm_state_names, door_state_names, joint_indices
 from .lab_tensors import (
     as_torch,
     contact_force_matrix,
@@ -24,25 +26,14 @@ from .lab_tensors import (
 from door_stack.contracts.behavior import KNOB_HOLD_OPEN, normalize_behavior_family
 
 
-ARM_JOINT_NAMES = tuple(f'joint{index}' for index in range(1, 7))
-GRIPPER_JOINT_NAMES = ('joint7', 'joint8')
-
-
 class MirroredGripperAction(ActionTerm):
-    """Preserve a 7-D external action while driving joint7 and joint8."""
+    """Preserve a 7-D external action while driving both physical fingers."""
 
     cfg: MirroredGripperActionCfg
 
     def __init__(self, cfg: MirroredGripperActionCfg, env) -> None:
         super().__init__(cfg, env)
-        self._joint_ids, names = self._asset.find_joints(
-            list(cfg.joint_names),
-            preserve_order=True,
-        )
-        if tuple(names) != tuple(cfg.joint_names):
-            raise ValueError(
-                f'expected gripper joints {cfg.joint_names}, resolved {names}'
-            )
+        self._joint_ids = joint_indices(self._asset, cfg.joint_names)
         self._raw_actions = torch.zeros(
             self.num_envs,
             1,
@@ -88,16 +79,16 @@ class MirroredGripperActionCfg(ActionTermCfg):
     """One action value mapped to both physical finger joints."""
 
     class_type: type[ActionTerm] = MirroredGripperAction
-    joint_names: tuple[str, str] = GRIPPER_JOINT_NAMES
+    joint_names: tuple[str, str] = MISSING
 
 
 def robot_state(
     env,
     asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
 ) -> torch.Tensor:
-    """Return six arm joints plus the active joint7 coordinate."""
+    """Return six arm joints plus the active finger coordinate."""
     robot = env.scene[asset_cfg.name]
-    ids, _ = robot.find_joints([*ARM_JOINT_NAMES, 'joint7'], preserve_order=True)
+    ids = joint_indices(robot, arm_state_names(env.cfg.asset_bindings))
     return as_torch(robot.data.joint_pos)[:, ids]
 
 
@@ -107,7 +98,7 @@ def robot_velocity(
 ) -> torch.Tensor:
     """Return velocity in the same seven-dimensional order as state."""
     robot = env.scene[asset_cfg.name]
-    ids, _ = robot.find_joints([*ARM_JOINT_NAMES, 'joint7'], preserve_order=True)
+    ids = joint_indices(robot, arm_state_names(env.cfg.asset_bindings))
     return as_torch(robot.data.joint_vel)[:, ids]
 
 
@@ -117,10 +108,7 @@ def door_joint_state(
 ) -> torch.Tensor:
     """Return hinge, handle, and latch coordinates for diagnostics."""
     door = env.scene[asset_cfg.name]
-    ids, _ = door.find_joints(
-        ['hinge_joint', 'handle_joint', 'latch_joint'],
-        preserve_order=True,
-    )
+    ids = joint_indices(door, door_state_names(env.cfg.asset_bindings))
     return as_torch(door.data.joint_pos)[:, ids]
 
 
@@ -145,23 +133,22 @@ def _body_pose(asset, body_name: str) -> tuple[torch.Tensor, torch.Tensor]:
     return state[:, :3], state[:, 3:7]
 
 
-def _eef_in_base(env, body_name: str, asset_cfg: SceneEntityCfg) -> tuple[torch.Tensor, torch.Tensor]:
+def _eef_in_base(env, asset_cfg: SceneEntityCfg) -> tuple[torch.Tensor, torch.Tensor]:
     robot = env.scene[asset_cfg.name]
-    position, quaternion = _body_pose(robot, body_name)
-    return math_utils.subtract_frame_transforms(
-        as_torch(robot.data.root_pos_w), as_torch(robot.data.root_quat_w), position, quaternion)
+    bodies = env.cfg.asset_bindings[asset_cfg.name]["bodies"]
+    mount = _body_pose(robot, bodies["arm_mount"])
+    tool = _body_pose(robot, bodies["end_effector"])
+    return math_utils.subtract_frame_transforms(*mount, *tool)
 
 
-def eef_pos_base(env, body_name: str = 'link6',
-                 asset_cfg: SceneEntityCfg = SceneEntityCfg('robot')) -> torch.Tensor:
-    """link6 position [m] in the robot root frame, the AutoData embodiment frame."""
-    return _eef_in_base(env, body_name, asset_cfg)[0]
+def eef_pos_base(env, asset_cfg: SceneEntityCfg = SceneEntityCfg('robot')) -> torch.Tensor:
+    """End effector position in the arm installation frame."""
+    return _eef_in_base(env, asset_cfg)[0]
 
 
-def eef_quat_base(env, body_name: str = 'link6',
-                  asset_cfg: SceneEntityCfg = SceneEntityCfg('robot')) -> torch.Tensor:
-    """link6 orientation (x, y, z, w) in the robot root frame."""
-    return _eef_in_base(env, body_name, asset_cfg)[1]
+def eef_quat_base(env, asset_cfg: SceneEntityCfg = SceneEntityCfg('robot')) -> torch.Tensor:
+    """End effector XYZW orientation in the arm installation frame."""
+    return _eef_in_base(env, asset_cfg)[1]
 
 
 def door_gap_reached(env, angle_deg: float = 10.0) -> torch.Tensor:

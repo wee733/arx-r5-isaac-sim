@@ -64,8 +64,8 @@ class Trial:
             print(f"PHASE {phase} frame={len(self.input)}", flush=True)
             self.last_phase = phase
         step = self.session
-        mount = np.linalg.inv(_body_pose(self.env, "robot", "base_link")[0])
-        tool = mount @ _body_pose(self.env, "robot", "link6")[0]
+        mount = np.linalg.inv(_body_pose(self.env, "robot", "arm_mount")[0])
+        tool = mount @ _body_pose(self.env, "robot", "end_effector")[0]
         goal = self.read_grasp_target()
         if phase == "recover_alignment":
             error = goal[:3, 3] - tool[:3, 3]
@@ -122,7 +122,7 @@ class Trial:
         self.door = np.asarray(doors[-1])
         self.knob_contact_n = fingers[-1]
         if phase == "policy_approach":
-            tool = mount @ _body_pose(self.env, "robot", "link6")[0]
+            tool = mount @ _body_pose(self.env, "robot", "end_effector")[0]
             residual = float(np.linalg.norm(self.read_grasp_target()[:3, 3] - tool[:3, 3]))
             grip = float(as_numpy(self.env.cfg.observations.policy.joint_pos.func(self.env))[0, 6])
             self.policy_trace.append([residual, grip, float(min(self.knob_contact_n))])

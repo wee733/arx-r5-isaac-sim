@@ -51,7 +51,7 @@ def prepare_seed_provider(*, source, gate, stations, output, configs):
             staging = Path(tmp) / "qualified_seed"
             staging.mkdir()
             source_file = staging / "source.hdf5"
-            audit = annotate_source(source, gate, stations, source_file)
+            audit = annotate_source(source, gate, stations, source_file, configs)
             audit["annotation_sha256"] = file_digest(source_file)
             (staging / "source.json").write_text(json.dumps(audit, indent=2))
             try:
@@ -60,7 +60,7 @@ def prepare_seed_provider(*, source, gate, stations, output, configs):
                 if e.errno not in (errno.EEXIST, errno.ENOTEMPTY):
                     raise
     else:
-        audit = annotate_source(source, gate, stations, None)
+        audit = annotate_source(source, gate, stations, None, configs)
     stored = json.loads((cache / "source.json").read_text())
     if any(stored[k] != v for k, v in audit.items() if k != "annotation_sha256"):
         raise ValueError("The batch annotation cache belongs to a different verified source")
