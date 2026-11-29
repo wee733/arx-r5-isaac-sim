@@ -102,7 +102,8 @@ def write_sidecar(directory, data, fps, original_sha, wire_sha, outcome):
     summary = metrics(data, fps, wire_sha, outcome)
     temporary = name.with_name(f".{name.name}.{uuid4().hex}")
     with temporary.open("xb") as stream:
-        np.savez_compressed(stream, **data)
+        np.savez_compressed(stream, source_hdf5_sha256=np.array(original_sha),
+                            exported_action_sha256=np.array(wire_sha), **data)
     receipt_data = dict(version=1, source_hdf5_sha256=original_sha, exported_action_sha256=wire_sha,
                         trace_sha256=_digest(temporary), replay_outcome=outcome, **summary)
     temporary.replace(name)
@@ -120,6 +121,9 @@ def verify_sidecar(directory, *, source_sha256, wire_sha256):
             or row["exported_action_sha256"] != wire_sha256 or row["trace_sha256"] != _digest(trace)):
         raise ValueError(f"120 Hz replay artifact bytes/identity disagree in {directory}")
     with np.load(trace, allow_pickle=False) as data:
+        if (data["source_hdf5_sha256"].item() != source_sha256
+                or data["exported_action_sha256"].item() != wire_sha256):
+            raise ValueError("120 Hz raw physics/reset evidence belongs to a different source or export")
         observed = metrics(dict(data), row["fps"], wire_sha256, row["replay_outcome"])
     if any(row[key] != value for key, value in observed.items()):
         raise ValueError(f"120 Hz replay verdict differs from raw contact and action evidence in {directory}")
