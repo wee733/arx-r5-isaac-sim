@@ -26,6 +26,8 @@
 
 在相同交付镜像中，运行语义加载版本 `e8920a6` 与正式 ACT 冻结版 `989e6c4`，分别从复位执行 0315 抓偏轨迹的七维动作。两者取到相同的 16 个 USD 层、原生关节索引和碰撞传感器目标；1,035 帧、4,140 个物理步的 10 组原始数组逐字节一致，最终 32.010742°，峰值臂速 0.537420 rad/s。此项直接验证一个固定基座训练站位。[原始对照与命令](../../generated/redesign_20261129_172901/verification/semantic-assets/result.json) · [运行态实际绑定](../../generated/redesign_20261129_172901/verification/semantic-assets/runs/candidate-export-window/stage.json) · [该版本 188 个测试的去重回执](../../generated/redesign_20261129_172901/verification/semantic-regression/result.json)
 
+规划器随后在修订 `879131e` 从工作站读取地面与共享场馆根，并按 USD 碰撞属性枚举障碍。同名物体、名称带 `CameraExtra` 的邻居和具有真实碰撞的相机外壳均被保留。默认固定工位新旧各有相同的 63 个障碍，浮动配置的 105 个工位障碍、1 个地面与 24 个场馆障碍也逐路径吻合；两套 cuRobo 机器人 YAML 各自逐字节相同。宿主、交付镜像和专用训练环境按 ID 去重，合计 **195/195** 个测试通过。[障碍与规划模型原始对照](../../generated/redesign_20261129_172901/verification/semantic-planner-world/result.json) · [测试分母与执行环境](../../generated/redesign_20261129_172901/verification/semantic-planner-world/regression.json)
+
 ## 实机位置响应对照
 
 真实链路按 50 Hz 下发位置目标，1 kHz EMA 的 α 为 0.05，日志以 100 Hz 保存平滑后命令和关节位置。在 PhysX 各子步使用最近的已记录平滑命令。6 月 5 日 6 条 chirp 拟合每关节有效时延；6 月 11 日的 6 条 chirp、12 条 step 独立验证。表中是每关节三条验证轨迹 RMSE 的等权平均，单位 rad。[运行命令](../../generated/redesign_20261129_172901/sysid/run.sh) · [分文件指标与 24 条时序](../../generated/redesign_20261129_172901/sysid/replay/)
@@ -122,6 +124,8 @@ Slurm 对照预设每项用两张 GPU，三个数组任务依次运行，默认�
 ## 浮动底盘配对前的站姿配准
 
 让 B2 在重力下自由落座后，安装座相对指定固定臂站位出现约 30.30 mm 的平面偏差。按实测值修正底盘初始平移后，在训练站位 0486、0315 分别重置，并各记录 240 个 120 Hz 支撑样本，均通过；两站实测安装座平面误差范数分别为 0.0027 mm、0.0019 mm。腿部支撑决定的自然高度差为 +11.83 mm，姿态差约 0.079°。此项测量只覆盖站稳与配准，浮动开门结果须另列策略执行与门接触证据。[修正前自由落座记录](../../generated/redesign_20261129_172901/assets/floating_reset/) · [双站配准、命令与逐步数据](../../generated/redesign_20261129_172901/assets/floating_reset_registered/)
+
+相同镜像中用冻结版和语义加载版重新在 0486、0315 落座，以种子 587 各运行 240 个物理步。在每站的 15 组支撑和物理状态、7 组观测中，全部逐元素相同，包含送入 PolicyRPC 的 240×13 状态。各站四足最小法向力分别为 183.266、183.213 N，最大足滑均约 0.203 mm。测试期间没有执行开门动作。[站姿和观测原始配对](../../generated/redesign_20261129_172901/verification/semantic-floating/result.json)
 
 ## 真实策略失误后的专家接管
 
