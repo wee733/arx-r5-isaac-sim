@@ -22,6 +22,10 @@
 
 八个 CLI 各 5–6 行。结构检查逐项定位了旧采集器、四个导出器、两套评估入口与旧场景工具的归档文件。对活动 Python 代码做 AST 检查，未发现导入历史实现，亦未发现覆写设计审计中列出的第三方方法。原生插件还在生产镜像中独立验证过规划器方法和 Warp API 身份。实测实现比设计对核心行数的预估更大；清单分别给出统计范围、脚本长度与原始文件位置。[结构检查及归档映射](../../generated/redesign_20261129_172901/verification/active-tree.json) · [检查命令](../../generated/redesign_20261129_172901/verification/audit_tree.py)
 
+工作站现从清单读取机器人和门的规格、实例位置，通过已组合的 USD 解析物理关节、安装座、末端、指端、腿与门板。改名真实门板、铰链和实例后仍能取到正确对象；缺项、悬空或错误刚体类型在建场前被拒绝。接口支持本任务的六轴双指臂，浮动配置另需十二个腿关节。无人院的独立灯光、相机和地面覆盖规则已移入薄规格；原场馆 USD 保留。新旧代码各生成的 205 个 prim 的实际场景层字节一致。四个资产各走 12 个独立物理步后，全部刚体末位姿与原始回执一致。[改名与拒绝用例](../../generated/redesign_20261129_172901/verification/semantic-assets/loading.xml) · [场馆层对比](../../generated/redesign_20261129_172901/verification/semantic-venue/comparison.json) · [四资产 PhysX 对比](../../generated/redesign_20261129_172901/verification/semantic-venue/standalone-equivalence.json)
+
+在相同交付镜像中，运行语义加载版本 `e8920a6` 与正式 ACT 冻结版 `989e6c4`，分别从复位执行 0315 抓偏轨迹的七维动作。两者取到相同的 16 个 USD 层、原生关节索引和碰撞传感器目标；1,035 帧、4,140 个物理步的 10 组原始数组逐字节一致，最终 32.010742°，峰值臂速 0.537420 rad/s。此项直接验证一个固定基座训练站位。[原始对照与命令](../../generated/redesign_20261129_172901/verification/semantic-assets/result.json) · [运行态实际绑定](../../generated/redesign_20261129_172901/verification/semantic-assets/runs/candidate-export-window/stage.json) · [该版本 188 个测试的去重回执](../../generated/redesign_20261129_172901/verification/semantic-regression/result.json)
+
 ## 实机位置响应对照
 
 真实链路按 50 Hz 下发位置目标，1 kHz EMA 的 α 为 0.05，日志以 100 Hz 保存平滑后命令和关节位置。在 PhysX 各子步使用最近的已记录平滑命令。6 月 5 日 6 条 chirp 拟合每关节有效时延；6 月 11 日的 6 条 chirp、12 条 step 独立验证。表中是每关节三条验证轨迹 RMSE 的等权平均，单位 rad。[运行命令](../../generated/redesign_20261129_172901/sysid/run.sh) · [分文件指标与 24 条时序](../../generated/redesign_20261129_172901/sysid/replay/)
