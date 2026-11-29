@@ -21,7 +21,7 @@ SOURCE_CPU_SCENE = {
     'minVelocityIterationCount': 0, 'maxVelocityIterationCount': 255,
     'frictionType': 'patch', 'timeStepsPerSecond': 120,
 }
-SOURCE_CPU_REFERENCE = 'generated/door_quality/fresh51_skillgen_target_chain_20261002/source_cpu_physics_spec.json'
+SOURCE_CPU_REFERENCE = 'configs/sim/source_cpu_physics_spec.json'
 SOURCE_CPU_GRAVITY = {'gravityDirection': [0.0, 0.0, -1.0], 'gravityMagnitude': 9.8100004196167}
 CFG_FIELDS = {
     'enable_ccd': 'enableCCD', 'enable_stabilization': 'enableStabilization',
@@ -41,13 +41,6 @@ def physics_device(profile: str, device: str) -> str:
     if profile not in PHYSICS_PROFILES:
         raise ValueError(f'unknown physics profile: {profile}')
     return 'cpu' if profile == 'source_cpu' else device
-
-
-def configuration_identity(configuration: dict | None) -> dict | None:
-    """Old saved configurations used the unchanged Lab profile implicitly."""
-    if configuration is None:
-        return None
-    return {'physics_profile': 'lab_default', **configuration}
 
 
 def _value(prim, name: str):

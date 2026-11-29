@@ -139,7 +139,7 @@
       "gravityMagnitude": 9.8100004196167
     },
     "reference_source_profile": "Core_Sim5.1_CPU",
-    "reviewed_reference": "generated/door_quality/fresh51_skillgen_target_chain_20261002/source_cpu_physics_spec.json"
+    "reviewed_reference": "configs/sim/source_cpu_physics_spec.json"
   },
   "env_spacing_m": 4.246640199732603,
   "assets": {

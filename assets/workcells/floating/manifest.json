@@ -1,5 +1,11 @@
 {
   "schema": "arx-autodata-assets-v1",
+  "embodiment": "b2arx",
+  "paired_standing_reset": {
+    "measured_horizontal_settling_shift_m": [-0.030298699920930403, 0.0002937660543809129],
+    "frame": "requested_arm_mount",
+    "reference": "fixed_train_0486, reset 587, 120 Hz PhysX, after 4 seconds of free standing"
+  },
   "camera": {
     "mount_source_prim": "/R5a/link6/TeachingWristCamera",
     "mount_link": "link6",
@@ -139,7 +145,7 @@
       "gravityMagnitude": 9.8100004196167
     },
     "reference_source_profile": "Core_Sim5.1_CPU",
-    "reviewed_reference": "generated/door_quality/fresh51_skillgen_target_chain_20261002/source_cpu_physics_spec.json"
+    "reviewed_reference": "configs/sim/source_cpu_physics_spec.json"
   },
   "env_spacing_m": 5.0,
   "assets": {
