@@ -6,7 +6,6 @@ from pathlib import Path
 import h5py
 import numpy as np
 import torch
-from sklearn.preprocessing import StandardScaler
 from torch.nn import functional as F
 
 from door_sim.assets.workcell import load_workcell
@@ -35,12 +34,13 @@ def load(paths):
             for key in VIEWS:
                 images[key].extend(resize(p) for p in f[f"obs/{key}_rgb"])
     s, q = np.concatenate(states), np.concatenate(commands)
-    s_norm = StandardScaler().fit(s)
-    q_norm = StandardScaler().fit(q[:, :6])
-    labels = np.column_stack((q_norm.transform(q[:, :6]), q[:, 6] > 0))
-    stats = dict(state_mean=tensor(s_norm.mean_), state_scale=tensor(s_norm.scale_),
-                 joint_mean=tensor(q_norm.mean_), joint_scale=tensor(q_norm.scale_))
-    return (tensor(s_norm.transform(s)), tensor(labels), torch.tensor(ends, device="cuda"),
+    s_mean, q_mean = s.mean(axis=0), q[:, :6].mean(axis=0)
+    # Standardization epsilon has the same units as each input feature.
+    s_scale, q_scale = np.sqrt(s.var(axis=0) + 1e-12), np.sqrt(q[:, :6].var(axis=0) + 1e-12)
+    labels = np.column_stack(((q[:, :6]-q_mean)/q_scale, q[:, 6] > 0))
+    stats = dict(state_mean=tensor(s_mean), state_scale=tensor(s_scale),
+                 joint_mean=tensor(q_mean), joint_scale=tensor(q_scale))
+    return (tensor((s-s_mean)/s_scale), tensor(labels), torch.tensor(ends, device="cuda"),
             [torch.from_numpy(np.stack(images[k])).cuda() for k in VIEWS], stats)
 
 
