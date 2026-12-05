@@ -8,8 +8,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import fingerprint
+from door_stack.data.fingerprint import file_digest, fingerprint
 from training.common.mixer import load_mixture
 
 from .act import HEIGHT, WIDTH

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from door_stack.data.autodata_sources import annotate_source, _probe_replay
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 
 
 def test_gate_rejects_an_unregistered_source_before_loading_sim(tmp_path):

@@ -46,8 +46,10 @@ def check_normalization(dataset, stats_path, fit):
             data = data.astype(np.float64)
             stats[key] = {'mean': data.mean(axis=0).tolist(), 'std': data.std(axis=0).tolist(),
                           'min': data.min(axis=0).tolist(), 'max': data.max(axis=0).tolist()}
-            for label, q in (('q01', .01), ('q99', .99), ('q02', .02), ('q98', .98)):
-                stats[key][label] = np.quantile(data, q, axis=0).tolist()
+            percentiles = (1, 99, 2, 98)
+            bounds = np.percentile(data, percentiles, axis=0)
+            for percentile, bound in zip(percentiles, bounds):
+                stats[key][f'q{percentile:02d}'] = bound.tolist()
             if key.endswith('effector.position'):
                 # Physical single-finger stroke, not full jaw aperture or a
                 # narrow observed range. Storage remains metres.

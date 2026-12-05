@@ -1,6 +1,5 @@
 """Verify source lineage, post-action physics and independent replay at data ingress."""
 
-import hashlib
 import json
 from pathlib import Path
 import numpy as np
@@ -9,11 +8,7 @@ from scipy.spatial.transform import Rotation
 from door_stack.contracts.pose_codec import encode
 from door_stack.contracts.disturbance import displacement_m
 from door_stack.contracts.outcome import validate_physics
-
-
-def file_digest(path):
-    with Path(path).open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+from .fingerprint import file_digest
 
 
 def measured_substeps(directory, replay):

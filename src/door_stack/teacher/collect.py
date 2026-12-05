@@ -46,7 +46,7 @@ def run(args, *, pregrasp_provider=None, policy=None, loaded_prefix=None, embodi
         output = args.replay.parent
         receipt = output / "replay.json"
         if receipt.exists():
-            from door_stack.data.auditor import file_digest
+            from door_stack.data.fingerprint import file_digest
             from door_stack.contracts.replay_substeps import verify_sidecar
             existing = json.loads(receipt.read_text())
             if (episode.attrs["env_name"] != environment_name

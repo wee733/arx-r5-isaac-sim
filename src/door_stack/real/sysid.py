@@ -121,21 +121,21 @@ def replay(captures, usd, output):
 def score(rows, output):
     delays = {}
     for row in rows:
-        z = np.load(output / row["trace"])
         # For each joint fit ONLY a nonnegative effective latency on its first chirp run.
-        if row["role"] == "fit":
-            valid = z["t"] > 2
-            rmse = [
-                np.mean(
-                    (z["real"][valid] - np.interp(z["t"][valid] - d / 120, z["t"], z["physx"]))
-                    ** 2
-                )
-                for d in range(19)
-            ]
-            delays[row["joint"]] = int(np.argmin(rmse))
+        with np.load(output / row["trace"]) as data:
+            if row["role"] != "fit":
+                continue
+            t, real, simulated = data["t"], data["real"], data["physx"]
+        valid = t > 2
+        fit_time, measured = t[valid], real[valid]
+        rmse = [
+            np.mean((measured - np.interp(fit_time - d / 120, t, simulated)) ** 2)
+            for d in range(19)
+        ]
+        delays[row["joint"]] = int(np.argmin(rmse))
     for row in rows:
-        data = np.load(output / row["trace"])
-        t, real, simulated = data["t"], data["real"], data["physx"]
+        with np.load(output / row["trace"]) as data:
+            t, real, simulated = data["t"], data["real"], data["physx"]
         valid = t > 2
         delay = delays[row["joint"]] / 120
         shifted = np.interp(t[valid] - delay, t, simulated)

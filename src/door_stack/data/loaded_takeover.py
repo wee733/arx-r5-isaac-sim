@@ -11,7 +11,7 @@ from door_stack.contracts.outcome import validate_physics
 from door_stack.contracts.pose_codec import decode
 from door_stack.contracts.replay_substeps import metrics
 
-from .auditor import file_digest
+from .fingerprint import file_digest
 
 PHASES = ("policy_prefix", "loaded_unlock", "loaded_pull", "loaded_hold")
 

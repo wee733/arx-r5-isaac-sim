@@ -5,7 +5,7 @@ from pathlib import Path
 from time import monotonic
 import h5py
 
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 from door_stack.contracts.takeover import recorded_door_offset, open_stall_seconds, recorded_open_stall
 from door_stack.contracts.disturbance import displacement_m, recovery_displacement_m
 from .collect import run

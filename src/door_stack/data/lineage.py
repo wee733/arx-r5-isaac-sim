@@ -5,7 +5,8 @@ from shutil import copyfile
 
 import numpy as np
 
-from .auditor import check_physics_receipt, columns, file_digest, require_substeps
+from .auditor import check_physics_receipt, columns, require_substeps
+from .fingerprint import file_digest
 
 SUBSTEP_FILES = ("replay_120hz.json", "replay_120hz.npz")
 PARENT_FILES = ("episode.h5", "wire_actions.npy", "result.json", "replay.json", "replay.npz", *SUBSTEP_FILES)

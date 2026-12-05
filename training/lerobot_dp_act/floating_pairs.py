@@ -5,8 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import directory_digest
+from door_stack.data.fingerprint import directory_digest, file_digest
 from door_stack.eval.release import check, score
 from door_stack.eval.runner import read_trial
 from training.lerobot_dp_act.experiment import ROOT, load, run_matrix, write

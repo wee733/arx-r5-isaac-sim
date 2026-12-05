@@ -1,7 +1,6 @@
 import hashlib
 import io
 import json
-from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -9,8 +8,9 @@ import numpy as np
 import pytest
 from test_data_admission import valid_policy_rollout
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.expansion import check, clip_paths
+from door_stack.data.fingerprint import file_digest
+from door_stack.data.expansion import check
+from door_stack.data.package import clip_paths
 from door_stack.contracts.pose_codec import decode
 from door_stack.contracts.replay_substeps import write_sidecar
 

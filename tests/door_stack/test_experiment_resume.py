@@ -7,8 +7,7 @@ from pathlib import Path
 import pytest
 import numpy as np
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import fingerprint
+from door_stack.data.fingerprint import file_digest, fingerprint
 from door_stack.eval import runner
 from training.lerobot_dp_act import experiment
 

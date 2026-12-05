@@ -9,7 +9,7 @@ import sys
 from tempfile import mkdtemp
 
 from door_stack.contracts.outputs import resume_output
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 from door_stack.data.campaign import order
 
 

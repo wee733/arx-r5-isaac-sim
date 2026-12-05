@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from door_stack.contracts.pose_codec import POSE_NAMES
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import directory_digest, fingerprint
+from door_stack.data.fingerprint import directory_digest, file_digest, fingerprint
+from door_stack.data.package import training_source
 
 ALGORITHM = "nearest-demonstrated-gripper/v1"
 MANIFEST = "gripper.json"
@@ -141,11 +141,7 @@ def label_counts(dataset, training, stations, group):
     counters = {sha: Counter() for sha in sources}
     for (sha, start, stop), (row, paths) in clips.items():
         binding = sources[sha]
-        expected = {
-            "source_id": row["source_id"],
-            "station_offset": row["station_offset"],
-            "recovery": row["recovery_frames"] > 0,
-        }
+        expected = training_source(row)
         trace = dataset / "provenance/replays" / sha / "replay_120hz.npz"
         if (
             expected != training["training_sources"][sha]

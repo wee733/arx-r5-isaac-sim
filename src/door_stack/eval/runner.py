@@ -10,13 +10,12 @@ import traceback
 from uuid import uuid4
 
 import numpy as np
-from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.control import Control
 from door_stack.contracts.outputs import resume_output
 from door_stack.contracts.policy_rpc import PolicyRPC
-from door_stack.contracts.pose_codec import decode
-from door_stack.data.auditor import file_digest
+from door_stack.contracts.pose_codec import decode, policy_state
+from door_stack.data.fingerprint import file_digest
 from door_stack.eval.stage_metrics import grasp_attempts
 from door_stack.sim.fixed import build_fixed, FixedStep
 
@@ -120,16 +119,11 @@ def run(args):
                             (camera_frames and frame_ids[0] != camera_frames[-1][0] + 1)):
                         raise ValueError("policy images come from missing or different capture ticks")
                     camera_frames.append(frame_ids)
-                    video.stdin.write(np.concatenate([wrist[-1], ego[-1]], axis=1).tobytes())
+                    video.stdin.write(np.concatenate([wrist[-1], ego[-1]], axis=1))
                     base = np.linalg.inv(_body_pose(env, "robot", "arm_mount")[0])
                     tool = base @ _body_pose(env, "robot", "end_effector")[0]
                     joints = as_numpy(observation["joint_pos"])[0]
-                    state = np.r_[
-                        tool[:3, 3],
-                        Rotation.from_matrix(tool[:3, :3]).as_rotvec(),
-                        joints[6],
-                        joints[:6],
-                    ].astype("float32")
+                    state = policy_state(tool, joints)
                     states.append(state)
                     if i % ctrl.replan_steps == 0:
                         images = np.stack(wrist), np.stack(ego)
@@ -264,7 +258,6 @@ def run(args):
             ),
         )
         if floating:
-            from door_stack.data.auditor import file_digest
             result["floating_support"] = dict(
                 standing=standing, execution=arm.stability.summary(),
                 standing_trace_sha256=file_digest(args.output / "standing.npz"),

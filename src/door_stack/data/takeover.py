@@ -115,8 +115,9 @@ def verify_online(ep, wire, names, phases, labels, recovery, original, replay, r
         raise ValueError("live policy or teacher issued a non-binary gripper command")
     np.testing.assert_array_equal(policy["raw_action"][:], wire[:n])
     np.testing.assert_array_equal(wire, ep["online/wire_action"][:])
-    np.testing.assert_array_equal(decode(wire), ep["executed_action"][:])
-    np.testing.assert_array_equal(decode(wire[labels]), ep["expert_recovery_action"][:][labels])
+    decoded = decode(wire)
+    np.testing.assert_array_equal(decoded, ep["executed_action"][:])
+    np.testing.assert_array_equal(decoded[labels], ep["expert_recovery_action"][:][labels])
 
     state = ep["obs_pre/state"][:n + 1]
     offset = state[1:, :3] - ep["obs_pre/grasp_target_mount"][1:n + 1, :3, 3]
@@ -159,8 +160,8 @@ def verify_online(ep, wire, names, phases, labels, recovery, original, replay, r
                 or not np.any(phase == "grasp_knob")):
             raise ValueError("failed grasp was not reopened, aligned and regrasped")
         align = phase == "recover_alignment"
-        x = ep["obs_pre/state"][:][align, :3]
-        goals = ep["obs_pre/grasp_target_mount"][:][align, :3, 3]
+        x = ep["obs_pre/state"][:, :3][align]
+        goals = ep["obs_pre/grasp_target_mount"][:, :3, 3][align]
         residual = goals - x
         dist = np.linalg.norm(residual, axis=1)
         active = dist > .005

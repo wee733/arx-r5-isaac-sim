@@ -18,9 +18,11 @@ import pyarrow.parquet as pq
 
 from door_stack.contracts.pose_codec import POSE_NAMES
 
-from .auditor import columns, file_digest, require_substeps
+from .auditor import columns, require_substeps
+from .fingerprint import file_digest
 from .task import TASK
 from .lineage import SUBSTEP_FILES, archive_parents, check_lineage
+from .package import clip_paths
 
 
 def write_json(path, value):
@@ -87,7 +89,6 @@ def export(paths, stations, split, output, *, parent_sources=()):
         features = {}
         offset = 0
         values = {"action": [], "executed_action": [], "observation.state": []}
-        known_sources = set()
         source_receipts, local_sources, clip_files = {}, {}, []
         for path in paths:
             receipt = json.loads((path.parent / "replay.json").read_text())
@@ -102,9 +103,8 @@ def export(paths, stations, split, output, *, parent_sources=()):
                 if audit["split"] != split or (audits and audits[0]["fps"] != fps):
                     raise ValueError("requested partition or control frequency differs")
                 audithash = receipt["source_hdf5_sha256"]
-                if audithash in known_sources:
+                if audithash in local_sources:
                     raise ValueError("duplicate source bytes")
-                known_sources.add(audithash)
                 local_sources[audithash] = str(path.resolve())
                 substeps = out / "provenance/replays" / audithash
                 substeps.mkdir(parents=True)
@@ -126,18 +126,13 @@ def export(paths, stations, split, output, *, parent_sources=()):
                 changes = np.flatnonzero(np.diff(np.r_[False, labels, False]))
                 for start, stop in changes.reshape(-1, 2).tolist():
                     n, i = stop - start, len(episodes)
+                    clip = clip_paths(out, i)
                     for name in ("ego", "wrist"):
                         key = f"observation.images.{name}"
                         frames = ep[f"obs_pre/{name}_rgb"]
                         if len(frames) != audit["frames"]:
                             raise ValueError("camera length differs from action count")
-                        feature = video(
-                            frames,
-                            out / f"videos/chunk-{i // 1000:03d}/{key}/episode_{i:06d}.mp4",
-                            fps,
-                            start,
-                            stop,
-                        )
+                        feature = video(frames, clip[name], fps, start, stop)
                         if i and features[key] != feature:
                             raise ValueError("camera specification differs")
                         features[key] = feature
@@ -162,7 +157,7 @@ def export(paths, stations, split, output, *, parent_sources=()):
                         recovery_label_valid=ep["recovery_label_valid"][start:stop].astype("bool"),
                     )
                     fields["annotation.human.task_description"] = fields["task_index"]
-                    dest = out / f"data/chunk-{i // 1000:03d}/episode_{i:06d}.parquet"
+                    dest = clip["parquet"]
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     pq.write_table(pa.table(fields), dest)
                     decoded = pq.read_table(dest, columns=["action", "executed_action"])
@@ -176,18 +171,8 @@ def export(paths, stations, split, output, *, parent_sources=()):
                     )
                     episodes.append(dict(episode_index=i, tasks=[TASK], length=n))
                     audits.append(dict(audit, source_interval=[start, stop]))
-                    chunk = f"chunk-{i // 1000:03d}"
                     clip_files.append(
-                        {
-                            "parquet": file_digest(dest),
-                            "wrist": file_digest(
-                                out
-                                / f"videos/{chunk}/observation.images.wrist/episode_{i:06d}.mp4"
-                            ),
-                            "ego": file_digest(
-                                out / f"videos/{chunk}/observation.images.ego/episode_{i:06d}.mp4"
-                            ),
-                        }
+                        {key: file_digest(clip[key]) for key in ("parquet", "wrist", "ego")}
                     )
                     offset += n
         check_lineage(audits, source_receipts, parents)
@@ -259,7 +244,7 @@ def export(paths, stations, split, output, *, parent_sources=()):
             meta / "audit.json",
             dict(
                 split=split,
-                accepted=len(known_sources),
+                accepted=len(local_sources),
                 clips=len(audits),
                 distinct_stations=len(np.unique(pose, axis=0)),
                 min_offset=pose.min(axis=0).tolist(),

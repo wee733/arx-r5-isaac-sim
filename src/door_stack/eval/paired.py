@@ -6,7 +6,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 from door_stack.contracts.pose_codec import decode, encode
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 
 from door_stack.contracts.control import Control
 from door_stack.sim.fixed import build_fixed, FixedStep

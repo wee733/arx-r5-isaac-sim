@@ -10,7 +10,7 @@ from scipy.spatial.transform import Rotation
 from door_stack.contracts.outcome import STRICT_THRESHOLDS, validate_physics
 from door_stack.contracts.pose_codec import decode, encode
 from door_stack.contracts.takeover import unlock_margin
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 from .feedback_expert import EpisodeRejected, interpolate, pose_action
 from .recording import Trial, append
 

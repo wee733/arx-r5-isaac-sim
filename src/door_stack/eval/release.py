@@ -1,12 +1,12 @@
 """Verify the same audited training package and paired fixed-arm canary before Slurm."""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from math import hypot, sqrt
 from door_stack.contracts.outcome import validate_physics
-from door_stack.data.fingerprint import fingerprint
+from door_stack.data.fingerprint import file_digest, fingerprint
+from door_stack.data.package import training_sources
 from door_stack.eval.stage_metrics import first_task_failure
 
 
@@ -111,7 +111,7 @@ def check(dataset, stations_path, report_path, *, verify_parent_physics=False):
 
     s = json.loads(stations_path.read_text())
     c = json.loads(report_path.read_text())
-    if c["stations_sha256"] != hashlib.sha256(stations_path.read_bytes()).hexdigest():
+    if c["stations_sha256"] != file_digest(stations_path):
         raise ValueError("canary used a different frozen station manifest")
     audit = json.loads((dataset / "meta/audit.json").read_text())
     info = json.loads((dataset / "meta/info.json").read_text())
@@ -151,14 +151,7 @@ def check(dataset, stations_path, report_path, *, verify_parent_physics=False):
     ):
         if matched[0][key] != matched[1][key]:
             raise ValueError(f"unmatched canary comparison: {key}")
-    full = {
-        e["source_sha256"]: dict(
-            source_id=e["source_id"],
-            station_offset=e["station_offset"],
-            recovery=e["recovery_frames"] > 0,
-        )
-        for e in audit["episodes"]
-    }
+    full = training_sources(audit["episodes"])
     if len(full) != audit["accepted"] or c["all"]["training"]["training_sources"] != full:
         raise ValueError("full-data source identities differ from audited rollouts")
     recoveries = []

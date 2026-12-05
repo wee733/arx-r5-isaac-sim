@@ -12,7 +12,8 @@ from door_stack.contracts.disturbance import displacement_m
 
 def main():
     from door_stack.data.autodata_sources import annotate_source
-    from door_stack.data.auditor import columns, file_digest
+    from door_stack.data.auditor import columns
+    from door_stack.data.fingerprint import file_digest
     root = Path(__file__).resolve().parents[3]
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("gate", "source", "stations", "manifest", "output"):

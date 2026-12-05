@@ -106,7 +106,7 @@ def origin_tree(tmp_path):
 
     import h5py
 
-    from door_stack.data.auditor import file_digest
+    from door_stack.data.fingerprint import file_digest
 
     origin, attempt = tmp_path / "pair/discrete/trial", tmp_path / "qualified/attempts/a002"
     origin.mkdir(parents=True)

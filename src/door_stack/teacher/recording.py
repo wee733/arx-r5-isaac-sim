@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy.spatial.transform import Rotation
 
-from door_stack.contracts.pose_codec import decode, encode
+from door_stack.contracts.pose_codec import decode, encode, policy_state
 from door_stack.contracts.takeover import LOADED_REASONS, OPEN_M, recorded_open_stall, trigger
 
 def append(group, key, value):
@@ -89,8 +89,8 @@ class Trial:
             group = self.episode["obs_pre"]
             append(group, "grasp_target_mount", goal)
             sensed = as_numpy(self.env.cfg.observations.policy.joint_pos.func(self.env))[0]
-            state = np.r_[tool[:3, 3], Rotation.from_matrix(tool[:3, :3]).as_rotvec(), sensed[6], sensed[:6]]
-            append(group, "state", state.astype("float32"))
+            state = policy_state(tool, sensed)
+            append(group, "state", state)
             append(group, "timestamp_s", step.tick / step.control.physics_hz)
             append(group, "object_pose_mount", mount @ _body_pose(self.env, "door", "root")[0])
             if self.rgb:
@@ -100,7 +100,7 @@ class Trial:
                     frame = as_numpy(self.env.scene.sensors[camera + "_camera"].frame)[0]
                     append(group, camera + "_frame_id", int(frame))
                 if policy is not None:
-                    executed = policy(step.tick / step.control.physics_hz, state.astype("float32"),
+                    executed = policy(step.tick / step.control.physics_hz, state,
                                       as_numpy(obs["wrist_rgb"])[0], as_numpy(obs["ego_rgb"])[0])
                     append(self.episode["policy"], "frame", len(self.input))
                     append(self.episode["policy"], "raw_action", policy.last_raw)

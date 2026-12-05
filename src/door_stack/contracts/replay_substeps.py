@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import numpy as np
 
+from door_stack.data.fingerprint import file_digest
 from .outcome import STRICT_THRESHOLDS, validate_physics
 from .pose_codec import decode
 
@@ -24,11 +25,6 @@ def raw_knob_hold(hinge_rad, knob_force_n):
         lost = np.flatnonzero((force[gap_tick - 1:] < STRICT_THRESHOLDS["finger_force_n"]).any(axis=1))
     return dict(samples=len(hinge), first_gap_tick=gap_tick,
                 first_loss_tick=gap_tick + int(lost[0]) if lost.size else None)
-
-
-def _digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def metrics(data, fps, wire_sha256, outcome):
@@ -105,7 +101,7 @@ def write_sidecar(directory, data, fps, original_sha, wire_sha, outcome):
         np.savez_compressed(stream, source_hdf5_sha256=np.array(original_sha),
                             exported_action_sha256=np.array(wire_sha), **data)
     receipt_data = dict(version=1, source_hdf5_sha256=original_sha, exported_action_sha256=wire_sha,
-                        trace_sha256=_digest(temporary), replay_outcome=outcome, **summary)
+                        trace_sha256=file_digest(temporary), replay_outcome=outcome, **summary)
     temporary.replace(name)
     staging = receipt.with_name(f".{receipt.name}.{uuid4().hex}")
     staging.write_text(json.dumps(receipt_data, indent=2, allow_nan=False) + "\n")
@@ -118,7 +114,7 @@ def verify_sidecar(directory, *, source_sha256, wire_sha256):
     row = json.loads((directory / "replay_120hz.json").read_text())
     trace = directory / "replay_120hz.npz"
     if (row["version"] != 1 or row["source_hdf5_sha256"] != source_sha256
-            or row["exported_action_sha256"] != wire_sha256 or row["trace_sha256"] != _digest(trace)):
+            or row["exported_action_sha256"] != wire_sha256 or row["trace_sha256"] != file_digest(trace)):
         raise ValueError(f"120 Hz replay artifact bytes/identity disagree in {directory}")
     with np.load(trace, allow_pickle=False) as data:
         if (data["source_hdf5_sha256"].item() != source_sha256

@@ -163,6 +163,23 @@ def _controller_for_gate(
     return controller
 
 
+def _run_bilateral_contact(controller, steps):
+    created = []
+    controller._create_joint = lambda: created.append(True)
+    for finger in (LEFT, RIGHT):
+        _update(
+            controller._contacts,
+            OBJECT,
+            f'{OBJECT}/Body',
+            finger,
+            f'{finger}/collider',
+        )
+
+    for _ in range(steps):
+        controller.update()
+    return created
+
+
 def test_controller_does_not_attach_from_command_and_distance_alone():
     """A close command without both PhysX contacts must remain unattached."""
     controller = _controller_for_gate(0.0)
@@ -203,19 +220,7 @@ def test_wide_block_stalls_the_fingers_but_still_attaches():
     grasp would also admit a fully open gripper.
     """
     controller = _controller_for_gate(0.0, measured_aperture=0.040)
-    created = []
-    controller._create_joint = lambda: created.append(True)
-    for finger in (LEFT, RIGHT):
-        _update(
-            controller._contacts,
-            OBJECT,
-            f'{OBJECT}/Body',
-            finger,
-            f'{finger}/collider',
-        )
-
-    for _ in range(3):
-        controller.update()
+    created = _run_bilateral_contact(controller, steps=3)
 
     assert created == [True]
     assert 0.040 > GRIPPER_OPEN_COMMAND_THRESHOLD
@@ -228,26 +233,7 @@ def test_asymmetric_physical_close_still_attaches():
         measured_aperture=0.0301,
         mimic_aperture=0.0220,
     )
-    created = []
-    controller._create_joint = lambda: created.append(True)
-    _update(
-        controller._contacts,
-        OBJECT,
-        f'{OBJECT}/Body',
-        LEFT,
-        f'{LEFT}/collider',
-    )
-    _update(
-        controller._contacts,
-        OBJECT,
-        f'{OBJECT}/Body',
-        RIGHT,
-        f'{RIGHT}/collider',
-    )
-
-    controller.update()
-    controller.update()
-    controller.update()
+    created = _run_bilateral_contact(controller, steps=3)
 
     assert created == [True]
 
@@ -256,19 +242,7 @@ def test_no_command_yet_never_attaches():
     """Before any command arrives, contact alone must not glue the object on."""
     controller = _controller_for_gate(0.0)
     controller._commands = _Commands(None)
-    created = []
-    controller._create_joint = lambda: created.append(True)
-    for finger in (LEFT, RIGHT):
-        _update(
-            controller._contacts,
-            OBJECT,
-            f'{OBJECT}/Body',
-            finger,
-            f'{finger}/collider',
-        )
-
-    for _ in range(5):
-        controller.update()
+    created = _run_bilateral_contact(controller, steps=5)
 
     assert not created
     assert controller._bilateral_contact_steps == 0
@@ -277,19 +251,7 @@ def test_no_command_yet_never_attaches():
 def test_open_command_with_contact_does_not_attach():
     """Brushing the block while open must never create the grasp joint."""
     controller = _controller_for_gate(0.044)
-    created = []
-    controller._create_joint = lambda: created.append(True)
-    for finger in (LEFT, RIGHT):
-        _update(
-            controller._contacts,
-            OBJECT,
-            f'{OBJECT}/Body',
-            finger,
-            f'{finger}/collider',
-        )
-
-    for _ in range(5):
-        controller.update()
+    created = _run_bilateral_contact(controller, steps=5)
 
     assert not created
 
@@ -298,19 +260,7 @@ def test_distant_object_does_not_attach():
     """Contact far from grasp_frame is a collision, not a grasp."""
     controller = _controller_for_gate(0.0)
     controller._distance_to_grasp_frame = lambda: 0.5
-    created = []
-    controller._create_joint = lambda: created.append(True)
-    for finger in (LEFT, RIGHT):
-        _update(
-            controller._contacts,
-            OBJECT,
-            f'{OBJECT}/Body',
-            finger,
-            f'{finger}/collider',
-        )
-
-    for _ in range(5):
-        controller.update()
+    created = _run_bilateral_contact(controller, steps=5)
 
     assert not created
 
@@ -428,19 +378,7 @@ def test_vla_close_intent_can_create_the_first_attachment():
     """Explicit close intent must reach FixedJoint creation without logging."""
     controller = _controller_for_gate(0.040, measured_aperture=0.040)
     controller._intent = _Intent(True)
-    created = []
-    controller._create_joint = lambda: created.append(True)
-    for finger in (LEFT, RIGHT):
-        _update(
-            controller._contacts,
-            OBJECT,
-            f'{OBJECT}/Body',
-            finger,
-            f'{finger}/collider',
-        )
-
-    for _ in range(3):
-        controller.update()
+    created = _run_bilateral_contact(controller, steps=3)
 
     assert created == [True]
 
@@ -464,19 +402,7 @@ def test_missing_vla_intent_never_attaches_on_contact():
     """An unevaluated Bool subscriber must fail safe during startup."""
     controller = _controller_for_gate(0.0)
     controller._intent = _Intent(None)
-    created = []
-    controller._create_joint = lambda: created.append(True)
-    for finger in (LEFT, RIGHT):
-        _update(
-            controller._contacts,
-            OBJECT,
-            f'{OBJECT}/Body',
-            finger,
-            f'{finger}/collider',
-        )
-
-    for _ in range(5):
-        controller.update()
+    created = _run_bilateral_contact(controller, steps=5)
 
     assert created == []
     assert controller._bilateral_contact_steps == 0

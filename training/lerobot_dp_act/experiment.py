@@ -13,8 +13,8 @@ import time
 from uuid import uuid4
 
 from door_stack.contracts.outputs import resume_output
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import directory_digest, fingerprint
+from door_stack.data.fingerprint import directory_digest, file_digest, fingerprint
+from door_stack.data.package import training_sources
 from door_stack.eval.release import score
 from door_stack.eval.runner import read_trial
 
@@ -140,14 +140,7 @@ def train(args):
             }
             if packaged_parents != {sha: sha for sha in parents}:
                 raise ValueError(f"{name} parent demonstration differs from the requested provenance")
-            exported = {
-                e["source_sha256"]: dict(
-                    source_id=e["source_id"],
-                    station_offset=e["station_offset"],
-                    recovery=e["recovery_frames"] > 0,
-                )
-                for e in audit["episodes"]
-            }
+            exported = training_sources(audit["episodes"])
             if (
                 requested != list(exported)
                 or audit["split"] != "training"

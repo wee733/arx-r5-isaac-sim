@@ -4,8 +4,7 @@ import argparse
 import os
 from pathlib import Path
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import directory_digest
+from door_stack.data.fingerprint import directory_digest, file_digest
 from door_stack.eval.fast_dev import PROTOCOL, summary, validate_probe
 from training.lerobot_dp_act.experiment import load, run_matrix, write
 from . import GRIPPER_HEAD, GRIPPER_WEIGHTS

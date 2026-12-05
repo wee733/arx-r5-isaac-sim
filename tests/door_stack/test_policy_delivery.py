@@ -5,8 +5,7 @@ import json
 import numpy as np
 import pytest
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import directory_digest
+from door_stack.data.fingerprint import directory_digest, file_digest
 from training.groot_n17.evaluate_local import trained_checkpoint
 from training.lerobot_dp_act.floating_pairs import pair, support_evidence, verify_trace
 

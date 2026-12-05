@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 from door_stack.data.campaign import order
 from training.lerobot_dp_act import cohort
 

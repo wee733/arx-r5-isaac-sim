@@ -5,8 +5,7 @@ import json
 from pathlib import Path
 from shutil import copy2, copytree
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import directory_digest, fingerprint
+from door_stack.data.fingerprint import directory_digest, file_digest, fingerprint
 from door_stack.eval.fast_dev import load, measured_report
 from training.common.mixer import load_mixture
 

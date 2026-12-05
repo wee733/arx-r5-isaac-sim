@@ -6,8 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import directory_digest
+from door_stack.data.fingerprint import directory_digest, file_digest
 from door_stack.eval.release import score
 from door_stack.eval.stage_metrics import first_task_failure
 

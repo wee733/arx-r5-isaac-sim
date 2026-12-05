@@ -7,7 +7,7 @@ import sys
 
 import h5py
 
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 from door_stack.data.campaign import order
 from door_stack.data.coverage import inventory
 from door_stack.data.source_provider import prepare_seed_provider

@@ -8,7 +8,8 @@ import yaml
 from scipy.spatial.transform import Rotation
 
 from door_stack.contracts.pose_codec import decode, encode
-from door_stack.data.auditor import columns, file_digest, require_substeps, verify_injected_grasp, verify_recovery_alignment
+from door_stack.data.auditor import columns, require_substeps, verify_injected_grasp, verify_recovery_alignment
+from door_stack.data.fingerprint import file_digest
 
 
 def _probe_replay(directory, controller, recovery):

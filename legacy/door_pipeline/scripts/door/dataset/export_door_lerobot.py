@@ -149,7 +149,9 @@ def generated_sources(args):
     if len(set(reports)) != len(reports):
         raise ValueError('duplicate batch report path')
     for report_path in reports:
-        report = json.loads(report_path.read_text())
+        report_bytes = report_path.read_bytes()
+        report = json.loads(report_bytes.decode())
+        report_hash = hashlib.sha256(report_bytes).hexdigest()
         if report.get('schema') != 'arx-door-skillgen-batch-v1':
             raise ValueError(f'{report_path}: unsupported batch schema')
         trials = report.get('trials')
@@ -167,7 +169,7 @@ def generated_sources(args):
             if 'angle_deg' in trial and trial['angle_deg'] != result.get('angle_deg'):
                 raise ValueError(f'{path}: batch trial angle mismatch')
             add(path, result, {'batch_report': str(report_path),
-                               'batch_report_sha256': file_hash(report_path),
+                               'batch_report_sha256': report_hash,
                                'trial_index': trial.get('index'), 'trial_seed': trial.get('seed')}, True)
         successes = sum(trial['result']['success'] is True for trial in trials)
         for key, value in (('attempts', len(trials)), ('successes', successes),

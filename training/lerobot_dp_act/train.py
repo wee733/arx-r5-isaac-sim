@@ -10,8 +10,8 @@ import pyarrow.parquet as pq
 import torch
 from safetensors.torch import save_file
 from training.lerobot_dp_act.act import HEIGHT, WIDTH, model, resize
-from door_stack.data.auditor import file_digest
-from door_stack.data.fingerprint import fingerprint
+from door_stack.data.fingerprint import file_digest, fingerprint
+from door_stack.data.package import training_sources
 from .relative import relative_chunks, REPRESENTATION
 
 
@@ -114,14 +114,7 @@ def train(args, scratch):
             loss_log.append(dict(step=step + 1, loss=float(loss.detach())))
             print(json.dumps(loss_log[-1], allow_nan=False), flush=True)
     save_file(network.cpu().state_dict(), args.output / "act.safetensors")
-    sources = {
-        e["source_sha256"]: {
-            "source_id": e["source_id"],
-            "station_offset": e["station_offset"],
-            "recovery": e["recovery_frames"] > 0,
-        }
-        for e in audit["episodes"]
-    }
+    sources = training_sources(audit["episodes"])
     result = dict(
         action_representation=REPRESENTATION,
         training_sources=sources,

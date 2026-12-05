@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from door_stack.contracts.control import Control
-from door_stack.contracts.pose_codec import decode, encode
+from door_stack.contracts.pose_codec import decode, encode, policy_state
 from door_stack.contracts.policy_rpc import receive, send, verify_chunk, verify_observation
 from door_stack.control.position import PositionCommand
 from door_stack.data.workspace import freeze
@@ -81,6 +81,13 @@ def test_pose_roundtrip_antipodal_and_bad_quaternion():
     assert np.allclose(abs(decode(encode(u))), abs(u), atol=1e-6)
     with pytest.raises(ValueError):
         encode(u * 0)
+
+
+def test_policy_state_keeps_mount_pose_gripper_and_arm_joint_order():
+    tool = np.array([[0, -1, 0, .1], [1, 0, 0, .2], [0, 0, 1, .3], [0, 0, 0, 1]])
+    state = policy_state(tool, [-.1, -.2, -.3, -.4, -.5, -.6, .04])
+    expected = [.1, .2, .3, 0, 0, np.pi / 2, .04, -.1, -.2, -.3, -.4, -.5, -.6]
+    np.testing.assert_array_equal(state, np.array(expected, dtype=np.float32), strict=True)
 
 
 def test_rpc_stale_and_nonfinite_ingress():

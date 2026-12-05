@@ -6,6 +6,11 @@ from scipy.spatial.transform import Rotation
 POSE_NAMES = ["x_m", "y_m", "z_m", "rx_rad", "ry_rad", "rz_rad", "finger_m"]
 
 
+def policy_state(tool_in_mount, joints):
+    rotation = Rotation.from_matrix(tool_in_mount[:3, :3]).as_rotvec()
+    return np.r_[tool_in_mount[:3, 3], rotation, joints[6], joints[:6]].astype(np.float32)
+
+
 def encode(actions):
     actions = np.asarray(actions)
     if actions.ndim != 2 or actions.shape[1] != 8:

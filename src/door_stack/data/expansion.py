@@ -9,24 +9,14 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pyarrow.parquet as pq
 
-from .auditor import check_physics_receipt, file_digest, require_substeps
-from .fingerprint import fingerprint
+from .auditor import check_physics_receipt, require_substeps
+from .fingerprint import file_digest, fingerprint
 from .lineage import check_lineage, read_parent, verify_parent_bytes
+from .package import clip_paths
 
 
 def read(path):
     return json.loads(path.read_text())
-
-
-def clip_paths(root, i):
-    chunk, ep = f"chunk-{i // 1000:03d}", f"episode_{i:06d}"
-    return {
-        "parquet": root / "data" / chunk / f"{ep}.parquet",
-        **{
-            k: root / "videos" / chunk / f"observation.images.{k}" / f"{ep}.mp4"
-            for k in ("ego", "wrist")
-        },
-    }
 
 
 def inspect(root, stations, station_hash, *, verify_parent_physics=False):

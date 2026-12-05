@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from safetensors.torch import save_file
 
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 
 from .binary_act import BACKEND, CAMERAS, COMMANDS_M, objective, observation_image, policy_model
 from .binary_data import load_corpus

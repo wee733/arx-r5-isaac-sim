@@ -25,6 +25,11 @@ PINNED_COMMIT = '9c7e746b2cd37a810070a98ef41d290a07e806c2'
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def file_hash(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
 def write_json(path, value):
     """Publish a JSON report atomically."""
     temporary = path.with_suffix('.json.tmp')
@@ -253,25 +258,25 @@ def validate(dataset, groot_root, config_path, gripper_state_range=None, officia
                 raise ValueError(f'episode {index} decoded {key} shape {videos[key].shape}')
         checks.append({'episode_index': index, 'frames': count,
                        'decoded_frames': frames.tolist(), 'relative_chunks': len(chunks)})
-        input_hashes[str(parquet.relative_to(dataset))] = hashlib.sha256(parquet.read_bytes()).hexdigest()
+        input_hashes[str(parquet.relative_to(dataset))] = file_hash(parquet)
         for key in video_keys:
             video = dataset / info['video_path'].format(
                 episode_chunk=index // info['chunks_size'], episode_index=index,
                 video_key=modality['video'][key]['original_key'])
-            input_hashes[str(video.relative_to(dataset))] = hashlib.sha256(video.read_bytes()).hexdigest()
+            input_hashes[str(video.relative_to(dataset))] = file_hash(video)
         offset += count
         print(f'PASS episode {index}: {count} rows, wrist RGB, absolute targets, relative chunks', flush=True)
     if offset != info['total_frames']:
         raise ValueError('total frame count mismatch')
     for name in ('info.json', 'modality.json', 'episodes.jsonl', 'tasks.jsonl',
                  'stats.json', 'relative_stats.json'):
-        input_hashes[f'meta/{name}'] = hashlib.sha256((meta / name).read_bytes()).hexdigest()
+        input_hashes[f'meta/{name}'] = file_hash(meta / name)
     config_dir = dataset / 'training'
     config_dir.mkdir(exist_ok=True)
     config_copy = config_dir / config_path.name
     if config_copy.resolve() != config_path.resolve():
         shutil.copyfile(config_path, config_copy)
-    input_hashes[f'training/{config_path.name}'] = hashlib.sha256(config_copy.read_bytes()).hexdigest()
+    input_hashes[f'training/{config_path.name}'] = file_hash(config_copy)
     report = {
         'official_n1_7_loader_verified': True, 'status': 'passed',
         'official_commit': commit, 'verified_at_utc': stamp,

@@ -7,7 +7,7 @@ import tempfile
 
 import h5py
 
-from door_stack.data.auditor import file_digest
+from door_stack.data.fingerprint import file_digest
 from door_stack.data.autodata_sources import annotate_source
 
 
