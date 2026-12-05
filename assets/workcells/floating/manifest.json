@@ -150,7 +150,7 @@
       "gravityMagnitude": 9.8100004196167
     },
     "reference_source_profile": "Core_Sim5.1_CPU",
-    "reviewed_reference": "configs/sim/source_cpu_physics_spec.json"
+    "reviewed_reference": "configs/workcell/source_cpu_physics_spec.json"
   },
   "env_spacing_m": 5.0,
   "assets": {

@@ -1,0 +1,3 @@
+parallel_envs: 4
+shared_planners: 1
+attempts: 20

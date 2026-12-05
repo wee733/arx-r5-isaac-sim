@@ -1,0 +1,9 @@
+manifest: assets/workcells/fixed/manifest.json
+physics_hz: 120
+policy_hz: 30
+ik_smoothing_s: 0.012
+seed_station: [0.0, 0.0, 0.0]
+station_bounds: [[-0.025, 0.025], [-0.025, 0.025], [-4.0, 4.0]]
+station_rng: 1206
+seed_resets: [101, 102, 103, 104, 105]
+eval_resets: [201, 202, 203, 204, 205]

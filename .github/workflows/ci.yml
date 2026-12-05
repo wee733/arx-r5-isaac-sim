@@ -1,4 +1,4 @@
-name: Door stack contracts
+name: Door simulation contracts
 
 on: [push, pull_request]
 
@@ -12,5 +12,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e . pytest h5py pyarrow pillow av usd-core
-      - run: python -m compileall -q src training scripts
-      - run: python -m pytest -q tests/door_stack -m "not isaac"
+      - run: python -m compileall -q src scripts
+      - run: python -m pytest -q tests

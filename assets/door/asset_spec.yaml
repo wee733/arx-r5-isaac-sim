@@ -26,7 +26,7 @@ semantics:
   acceptance_semantics:
     unlock_actuator_angle_deg: 43.5
     unlock_latch_retract_m: 0.0154
-    open_hinge_angle_deg: 29.0
+    open_hinge_angle_deg: 30.0
 tunables:
   physics:
     hinge_damping:

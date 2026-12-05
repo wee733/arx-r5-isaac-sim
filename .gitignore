@@ -1,73 +1,26 @@
-# ROS 2 / colcon
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.idea/
+.vscode/
+.codegraph/
+.generated/
+generated/
+outputs/
 build/
 install/
 log/
-
-# Python
-__pycache__/
-*.py[cod]
-
-# User-authored local Isaac Sim scene configuration.
-/legacy/ros_bringup/arx_r5_isaac_sim_bringup/config/my_tabletop.yaml
-.pytest_cache/
-.ruff_cache/
-*.egg-info/
-
-# Generated Isaac Sim content
-/generated/**
-outputs/
-*.tmp.usd
-
-# Editors and local environment
-.vscode/
-.idea/
-.env
-.DS_Store
-
-# Test reports (source tests are versioned)
 .coverage
-.coverage.*
-htmlcov/
-.tox/
-.nox/
-
-# Local Python environments
-.venv/
-venv/
-
-# Temporary files and editor backups
-*.tmp
-*.swp
-*.swo
-*~
-
-# Local agent sessions
-.superpowers/
-
-# Local-only project material (kept on disk, not versioned)
-/docs/*
-!/docs/door/
-/docs/door/*
-!/docs/door/redesign_plan_20261128.md
-!/docs/door/redesign_results_20261129.md
-!/docs/door/agile_dagger_20261130.md
-/tests/*
-!/tests/door_stack/
-# Version the robot and door assets used to generate GR00T training data.
-# The shared final scene mount and machine-local converter metadata remain local.
+/docs/door/
+/models/
+/test/
 /assets/wurenyuan
 /assets/b2arx_robot/my_robot/.asset_hash
 /assets/b2arx_robot/my_robot/config.yaml
 /assets/arx_r5a/.setup_assistant
 /assets/arx_r5a/test/
-
-# Local analysis, training workspaces and unpublished checkpoints
-/.codegraph/
-/test/
-/models/*
-!/models/groot-n17-b2arx-door/
-/models/groot-n17-b2arx-door/*
-!/models/groot-n17-b2arx-door/*.md
-!/models/groot-n17-b2arx-door/LICENSE
-!/models/groot-n17-b2arx-door/*.json
-!/models/groot-n17-b2arx-door/*.safetensors

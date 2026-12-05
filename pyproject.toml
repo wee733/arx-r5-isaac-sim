@@ -3,28 +3,19 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "door-stack"
+name = "door-sim"
 version = "0.1.0"
-description = "ARX R5A door-opening data pipeline on Isaac Sim and AutoData"
+description = "Fixed-base ARX door-opening experiments"
 requires-python = ">=3.11"
-dependencies = ["numpy", "scipy", "PyYAML"]
+dependencies = ["numpy", "scipy", "PyYAML", "h5py", "imageio[ffmpeg]"]
 
 [project.optional-dependencies]
-data = ["h5py", "pyarrow", "av", "pillow"]
-test = ["pytest", "h5py", "pyarrow", "av", "pillow"]
+data = ["lerobot==0.4.4"]
+test = ["pytest", "usd-core"]
 
 [tool.setuptools.packages.find]
-where = ["src", "."]
-include = ["door_stack", "door_stack.*", "training", "training.*"]
-namespaces = false
+where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/door_stack"]
-addopts = "-ra"
-markers = [
-  "isaac: requires the pinned Isaac Sim runtime",
-]
-
-[tool.ruff]
-line-length = 99
-target-version = "py311"
+testpaths = ["tests"]
+pythonpath = ["src"]
