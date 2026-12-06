@@ -14,7 +14,7 @@ def export(paths, output, action_space):
         features["observation.images." + name] = {"dtype": "video", "shape": (480, 640, 3),
                                                  "names": ["height", "width", "channels"]}
     dataset = LeRobotDataset.create("local/arx-door", 30, features, root=Path(output),
-                                    robot_type="arx_r5a", vcodec="h264", image_writer_threads=4)
+                                    robot_type="arx_r5a", vcodec="h264", streaming_encoding=True, encoder_threads=2)
     for path in paths:
         with h5py.File(path) as f:
             if not f.attrs["success"]:

@@ -1,5 +1,6 @@
 import csv
 from contextlib import ExitStack
+from time import monotonic
 
 import imageio.v2 as imageio
 import numpy as np
@@ -32,12 +33,12 @@ def run(output, socket_path, action_space):
                 writer = csv.writer(stream)
                 writer.writerow(["physics_tick", *FIELDS])
                 video_frames = 0
-                for frame in range(360):
+                for _ in range(360):
                     try:
                         obs = cell.observe()
                         video.append_data(np.concatenate((obs["wrist_rgb"][0], obs["ego_rgb"][0]), axis=1))
                         video_frames += 1
-                        chunk = client.infer(frame/30, obs)
+                        chunk = client.infer(monotonic(), obs)
                         action = ensemble.action(chunk)
                         if action_space == "eef_pose":
                             ik = np.r_[action[:3], Rotation.from_rotvec(action[3:6]).as_quat(), action[6]]

@@ -12,11 +12,11 @@ def score(samples):
     open_frames = a[:, 0] >= 30.
     boundaries = np.flatnonzero(np.diff(np.r_[False, open_frames, False]))
     longest = max(np.diff(boundaries.reshape(-1, 2), axis=1).ravel(), default=0)
+    peak = float(np.abs(a[:, 7:]).max())
     flags = dict(reached_knob=bool(np.any(a[:, 5] <= .015)), grasped_knob=bool(np.any(a[:, 3:5].min(axis=1) >= 3.)),
                  unlocked_latch=bool(np.any((a[:, 1] >= 43.5) & (a[:, 2] >= .0154))),
-                 opened_door=bool(longest >= 60))
+                 opened_door=bool(longest >= 60 and peak <= 5.))
     missed = next((name for name, reached in flags.items() if not reached), "none")
-    peak = float(np.abs(a[:, 7:]).max())
     return dict(**flags, peak_joint_vel_rad_s=peak, max_arm_collision_n=float(a[:, 6].max()),
                 failure_stage="joint_velocity" if peak > 5 else ("none" if flags["opened_door"] else missed),
                 min_tcp_distance_m=float(a[:, 5].min()), max_bilateral_force_n=float(a[:, 3:5].min(axis=1).max()),
