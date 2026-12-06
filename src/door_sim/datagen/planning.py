@@ -29,7 +29,7 @@ def seed_stream(cell):
     return Datastream(cell.env, task, embodiment, source_pool=pool)
 
 
-def planner(cell, stream, env_id, directory):
+def planner(cell, stream, env_id, directory, pool_size=1):
     entry = cell.spec["assets"]["robot"]
     paths = {k: str(entry["directory"] / v) for k, v in entry["semantics"]["planning_files"].items()}
     content = ContentPath(robot_urdf_absolute_path=paths["urdf"], robot_xrdf_absolute_path=paths["xrdf"],
@@ -48,7 +48,8 @@ def planner(cell, stream, env_id, directory):
     cfg = CuroboPlannerCfg(robot_config_file=str(model), robot_name="arx_r5a", ee_link_name="link6",
                            gripper_joint_names=["joint7"], gripper_open_positions={"joint7": OPEN},
                            gripper_closed_positions={"joint7": 0.}, grasp_gripper_open_val=OPEN,
-                           hand_link_names=["link7", "link8"], linkwise_sync=True, base_body_path="{env}/R5a/base_link",
+                           hand_link_names=["link7", "link8"], linkwise_sync=True, shared_pool_size=pool_size,
+                           base_body_path="{env}/R5a/base_link",
                            world_ignore_substrings=["/R5a/", "/curobo"], approach_distance=0., retreat_distance=0.,
                            collision_activation_distance=.001, motion_noise_scale=0., max_planning_attempts=3,
                            n_repeat=0, visualize_plan=False, visualize_spheres=False)

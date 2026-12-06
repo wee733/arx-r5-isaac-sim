@@ -105,7 +105,8 @@ def run(seeds, output):
     stream = Datastream(cell.env, task, embodiment, source_dataset_path=str(output / "sources.hdf5"), uses_start_signals=True)
     records = []
     with tempfile.TemporaryDirectory() as directory:
-        pool = make_planner_pool(lanes, cfg["shared_planners"], lambda i: planner(cell, stream, i, directory))
+        pool_size = cfg["shared_planners"]
+        pool = make_planner_pool(lanes, pool_size, lambda i: planner(cell, stream, i, directory, pool_size))
         generator = DataGenerator(stream, SkillGen(pool))
         for first in range(0, attempts, lanes):
             records.extend(replay_batch(cell, generator, output, first, stations[first:first+lanes], paths))

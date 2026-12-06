@@ -52,6 +52,9 @@ def test_threshold_and_hold():
     assert not score(samples)["opened_door"]
     samples[64, 0] = 30.
     assert score(samples)["opened_door"]
+    samples[64, 7] = 5.01
+    stopped = score(samples)
+    assert not stopped["opened_door"] and stopped["failure_stage"] == "joint_velocity"
     samples[-1, 1] = np.nan
     with pytest.raises(FloatingPointError):
         score(samples)
