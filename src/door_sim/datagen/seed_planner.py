@@ -13,6 +13,7 @@ from door_sim.env.workcell import Workcell
 from door_sim.eval.score import score
 from .planning import planner, seed_stream
 from .recording import Episode, write_json
+from .retiming import hinge_arc, joint_speed_profile
 
 
 def smooth(u):
@@ -49,13 +50,14 @@ def approach(engine, grasp, frames=106):
         yield pose, "transit" if point < split else "approach"
 
 
-def collect(cell, engine, path, seed, offset):
+def collect(cell, engine, path, seed, offset, profile):
     cell.reset(seed, offset)
     grasp, center, _ = cell.sensors.geometry()
     grasp, center = grasp[0], center[0]
     door = np.linalg.solve(cell.mount, cell.body("door", "root"))[0]
     with h5py.File(path, "x") as f:
         ep = Episode(f, door, seed, offset[0])
+        f.attrs['pull_profile'] = profile
         def move(pose, grip, phase):
             obs = {k: v[0] for k, v in cell.observe().items()}
             action = ik_action(pose, grip)
@@ -75,11 +77,13 @@ def collect(cell, engine, path, seed, offset):
         for u in np.arange(1, 37)/36:
             twist[:3, :3] = grasp[:3, :3] @ Rotation.from_euler("x", -48*smooth(u), degrees=True).as_matrix()
             move(twist, 0., "unlock")
-        target = twist.copy()
-        for u in np.arange(1, 121)/120:
-            arc = Rotation.from_euler("z", -36*smooth(u), degrees=True).as_matrix()
-            target[:3, :3] = arc @ twist[:3, :3]
-            target[:3, 3] = center + arc @ (twist[:3, 3] - center)
+        if profile == 'joint-speed':
+            robot = cell.spec['assets']['robot']
+            urdf = robot['directory'] / robot['semantics']['planning_files']['urdf']
+            progress = joint_speed_profile(urdf, cell.q()[0, :6], twist, center)
+        else:
+            progress = smooth(np.arange(1, 121)/120)
+        for target in hinge_arc(twist, center, progress):
             move(target, 0., "pull")
         for _ in range(12):
             move(target, 0., "hold")
@@ -93,18 +97,22 @@ def collect(cell, engine, path, seed, offset):
             raise RuntimeError(f"seed {seed} finished below 30 degrees")
 
 
-def run(output, layout):
-    output.mkdir(parents=True, exist_ok=False)
+def run(output, layout, selected, profile):
+    output.mkdir(parents=True, exist_ok=True)
     cell = Workcell(1, 101)
     resets = cell.config["seed_resets"]
     stations = ([cell.config["seed_station"]] * len(resets) if layout == "nominal" else cell.config["stratified_stations"])
+    by_seed = dict(zip(resets, stations, strict=True))
+    requested = selected or resets
+    if len(set(requested)) != len(requested) or set(requested) - by_seed.keys():
+        raise ValueError("expected distinct reset IDs from the configured seed cohort")
     with tempfile.TemporaryDirectory() as directory:
-        cell.reset(resets[0], np.asarray(stations[:1]))
+        cell.reset(requested[0], np.asarray([by_seed[requested[0]]]))
         engine = planner(cell, seed_stream(cell), 0, directory)
-        for seed, station in zip(resets, stations, strict=True):
+        for seed in requested:
             path = output / f"seed-{seed}.h5"
             try:
-                collect(cell, engine, path, seed, np.asarray([station]))
+                collect(cell, engine, path, seed, np.asarray([by_seed[seed]]), profile)
             except (RuntimeError, FloatingPointError) as error:
                 write_json(output / f"failure-{seed}.json", dict(seed=seed, file=path.name, error=str(error)))
                 raise
