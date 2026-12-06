@@ -6,9 +6,9 @@
 *.stl filter=lfs diff=lfs merge=lfs -text
 /assets/b2arx_robot/meshes/*.dae filter=lfs diff=lfs merge=lfs -text
 /assets/door/payloads/Textures/*.png filter=lfs diff=lfs merge=lfs -text
-
 # Preserved recordings and training artifacts
 *.hdf5 filter=lfs diff=lfs merge=lfs -text
 *.npz filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 *.parquet filter=lfs diff=lfs merge=lfs -text
+experiments/act_dp_rl/checkpoints/*.pt filter=lfs diff=lfs merge=lfs -text
