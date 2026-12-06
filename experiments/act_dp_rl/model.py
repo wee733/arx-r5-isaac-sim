@@ -16,9 +16,10 @@ def network(pretrained):
                     vision_backbone="resnet18", pretrained_backbone_weights=pretrained,
                     chunk_size=HORIZON, n_action_steps=1, dim_model=128, dim_feedforward=512, n_heads=4,
                     n_encoder_layers=2, n_decoder_layers=1, n_vae_encoder_layers=2, latent_dim=16,
-                    temporal_ensemble_coeff=.01, device="cuda")
+                    temporal_ensemble_coeff=.01, kl_weight=1., device="cuda")
     model = ACT(cfg)
-    model.backbone.requires_grad_(False)
+    for name, stage in model.backbone.named_children():
+        stage.requires_grad_(name in ("layer3", "layer4"))
     return model.cuda()
 
 
@@ -44,7 +45,8 @@ def predictor(checkpoint):
         proprio = torch.from_numpy(state).cuda()[None]
         batch = {"observation.images": images, "observation.state": (proprio-saved["state_mean"])/saved["state_scale"]}
         chunk = model(batch)[0][0]
-        joints = chunk[:, :6]*saved["joint_scale"] + saved["joint_mean"]
+        delta = chunk[:, :6]*saved["delta_scale"] + saved["delta_mean"]
+        joints = proprio[:, :6] + delta
         return torch.cat([joints, chunk[:, 6:].sigmoid()], dim=-1).cpu().numpy()
 
     return infer
