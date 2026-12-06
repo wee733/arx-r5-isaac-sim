@@ -12,4 +12,4 @@ The source geometry and textures were copied from the user's local door asset on
 
 ## Independent PhysX fixture
 
-Run `python -m door_stack.sim.door_mechanism --experience /path/to/isaaclab.python.headless.kit --spec assets/door/asset_spec.yaml --output /path/to/physx.json` with Isaac Sim 6.1's Python. The fixture holds hinge torque constant between the locked and unlocked pulls. It samples hinge angle, knob angle and bolt travel from the physics engine at 120 Hz. The result contains the input torques, every sample and each event check. It exits nonzero on a failed event.
+The standalone fixture and its historical invocation are available in `archive/pre-clean-v22`. The current [experiment log](../../docs/experiment_log.md) records physical measurements from the assembled door.

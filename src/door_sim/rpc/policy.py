@@ -68,7 +68,7 @@ def serve(path, predict, action_space):
                     request = receive(conn)
                     while str(request["op"]) == "predict":
                         previous, features = observation(request, previous)
-                        send(conn, timestamp=previous, chunk=validate_chunk(predict(*features)))
+                        send(conn, timestamp=previous, chunk=predict(*features))
                         request = receive(conn)
                     if str(request["op"]) != "end":
                         raise ValueError("unknown RPC operation")

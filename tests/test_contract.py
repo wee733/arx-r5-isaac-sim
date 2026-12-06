@@ -55,3 +55,32 @@ def test_threshold_and_hold():
     samples[-1, 1] = np.nan
     with pytest.raises(FloatingPointError):
         score(samples)
+
+
+def test_missing_workcell_key_stops_startup(tmp_path, monkeypatch):
+    from door_sim.assets import workcell
+    config = tmp_path / "configs/workcell"
+    config.mkdir(parents=True)
+    (config / "fixed.yaml").write_text("{}\n")
+    monkeypatch.setattr(workcell, "ROOT", tmp_path)
+    with pytest.raises(KeyError, match="manifest"):
+        load_workcell()
+
+
+def test_planning_hand_covers_usd_collision_vertices():
+    from pxr import UsdGeom, UsdPhysics
+    from door_sim.datagen.hand_geometry import hand_spheres
+    _, manifest = load_workcell()
+    path = manifest["assets"]["robot"]["usd"]
+    stage = Usd.Stage.Open(path)
+    cache = UsdGeom.XformCache()
+    for name, cover in hand_spheres(path).items():
+        body = stage.GetDefaultPrim().GetChild(name)
+        collider, = [p for p in Usd.PrimRange(body) if p.HasAPI(UsdPhysics.CollisionAPI)]
+        mesh, = [UsdGeom.Mesh(p) for p in Usd.PrimRange(collider, Usd.TraverseInstanceProxies()) if p.IsA(UsdGeom.Mesh)]
+        frame = np.asarray(cache.ComputeRelativeTransform(mesh.GetPrim(), body)[0]).T
+        vertices = np.asarray(mesh.GetPointsAttr().Get()) @ frame[:3, :3].T + frame[:3, 3]
+        centers = np.asarray([s["center"] for s in cover])
+        radii = np.asarray([s["radius"] for s in cover])
+        for part in np.array_split(vertices, 12):
+            assert (np.linalg.norm(part[:, None, :]-centers, axis=2) <= radii+1e-9).any(axis=1).all()

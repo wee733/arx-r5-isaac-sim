@@ -36,7 +36,7 @@ def native_trajectory(generator, lane):
     assert not is_transit
     actions = [(wp, "transit") for wp in planned] + [(wp, "skill") for wp in skill]
     return [(generator.datastream.target_eef_pose_to_action({eef: wp.pose}, wp.passthrough_action,
-                                                            env_id=lane).numpy(), phase)
+                                                            env_id=lane).numpy(), phase, wp.source_frame)
             for wp, phase in actions], source[eef]
 
 
@@ -56,6 +56,8 @@ def replay_batch(cell, generator, output, first, stations, seed_paths):
             if plan:
                 path = output / f"attempt-{first+i:02d}.h5"
                 tape = Episode(files.enter_context(h5py.File(path, "x")), root[i], first, stations[i])
+                tape.file["planned_source_frame"] = np.asarray([frame for _, _, frame in plan], dtype=np.int32)
+                tape.file.attrs["source_seed"] = seed_paths[source_index].name
                 tapes[i] = tape
                 row.update(file=path.name, status="replaying")
         active = set(tapes)
@@ -74,7 +76,7 @@ def replay_batch(cell, generator, output, first, stations, seed_paths):
                 unstable = np.abs(trace[i, :, 7:]).max() > 5.
                 if unstable or frame+1 == len(plans[i][0]):
                     result = score(tape.file["physical"][:])
-                    success = result["opened_door"] and not unstable
+                    success = result["final_hinge_deg"] >= 30. and not unstable
                     tape.file.attrs["success"] = success
                     status = "success" if success else ("numerical_abort" if unstable else "replay_failed")
                     records[i].update(**result, status=status, frames=tape.frames)

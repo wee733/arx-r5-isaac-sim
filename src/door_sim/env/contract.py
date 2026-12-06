@@ -2,7 +2,6 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 OPEN = 0.028
-HZ = 30
 
 
 def state(q_meas, previous_joint, eef_meas):

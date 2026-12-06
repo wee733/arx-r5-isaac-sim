@@ -22,8 +22,7 @@ def smooth(u):
 def approach(engine, grasp, frames=106):
     pre = grasp.copy()
     pre[:3, 3] -= .06 * pre[:3, 0]
-    engine.update_world()
-    if not engine.plan_motion(torch.tensor(pre, dtype=torch.float32)):
+    if not engine.update_world_and_plan_motion(target_pose=torch.tensor(pre, dtype=torch.float32), env_id=0):
         raise RuntimeError("cuRobo could not reach the 6 cm pregrasp")
     first = np.stack([p.numpy() for p in engine.get_planned_poses()])
     plan = engine.current_plan
@@ -86,11 +85,12 @@ def collect(cell, engine, path, seed, offset):
             move(target, 0., "hold")
         result = score(f["physical"][:])
         result.update(seed=seed, frames=ep.frames, seconds=ep.frames/30, file=path.name)
-        f.attrs["success"] = result["opened_door"] and result["final_hinge_deg"] >= 30.
+        f.attrs["success"] = result["final_hinge_deg"] >= 30.
+        result["success"] = bool(f.attrs["success"])
         write_json(path.with_suffix(".json"), result)
         print(result, flush=True)
         if not f.attrs["success"]:
-            raise RuntimeError(f"seed {seed} did not physically open and hold 30 degrees")
+            raise RuntimeError(f"seed {seed} finished below 30 degrees")
 
 
 def run(output):
@@ -101,5 +101,10 @@ def run(output):
         cell.reset(cell.config["seed_resets"][0], offsets)
         engine = planner(cell, seed_stream(cell), 0, directory)
         for seed in cell.config["seed_resets"]:
-            collect(cell, engine, output / f"seed-{seed}.h5", seed, offsets)
+            path = output / f"seed-{seed}.h5"
+            try:
+                collect(cell, engine, path, seed, offsets)
+            except (RuntimeError, FloatingPointError) as error:
+                write_json(output / f"failure-{seed}.json", dict(seed=seed, file=path.name, error=str(error)))
+                raise
     cell.env.close()

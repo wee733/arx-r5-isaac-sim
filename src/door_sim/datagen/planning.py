@@ -13,6 +13,7 @@ from curobo.util.xrdf_utils import convert_xrdf_to_curobo
 
 from door_sim.assets.workcell import ROOT, read_yaml
 from door_sim.env.contract import OPEN
+from .hand_geometry import hand_spheres
 
 
 def descriptors():
@@ -38,6 +39,10 @@ def planner(cell, stream, env_id, directory):
     kin.update(urdf_path=paths["urdf"], asset_root_path=str(entry["directory"]))
     # The fixed base is bolted into its support. Moving links retain their XRDF collision spheres.
     kin["collision_sphere_buffer"]["base_link"] = -1.1
+    spheres = hand_spheres(entry["usd"])
+    kin["collision_spheres"].update(spheres)
+    for name in spheres:
+        kin["collision_sphere_buffer"][name] = 0.
     model = Path(directory) / "arx.yml"
     model.write_text(yaml.safe_dump(robot, sort_keys=False))
     cfg = CuroboPlannerCfg(robot_config_file=str(model), robot_name="arx_r5a", ee_link_name="link6",
@@ -45,6 +50,6 @@ def planner(cell, stream, env_id, directory):
                            gripper_closed_positions={"joint7": 0.}, grasp_gripper_open_val=OPEN,
                            hand_link_names=["link7", "link8"], linkwise_sync=True, base_body_path="{env}/R5a/base_link",
                            world_ignore_substrings=["/R5a/", "/curobo"], approach_distance=0., retreat_distance=0.,
-                           collision_activation_distance=.01, motion_noise_scale=0., max_planning_attempts=3,
+                           collision_activation_distance=.001, motion_noise_scale=0., max_planning_attempts=3,
                            n_repeat=0, visualize_plan=False, visualize_spheres=False)
     return CuroboPlanner(stream, cfg, env_id=env_id, interpolation_dt=1/30)
