@@ -41,7 +41,7 @@ def approach(engine, grasp, frames=106):
     length = np.r_[0., np.cumsum(distances)]
     split = length[len(first)-1]
     keep = np.r_[True, np.diff(length) > 1e-9]
-    points = smooth(np.arange(1, frames+1)/frames) * length[-1]
+    points = np.arange(1, frames+1) / frames * length[-1]
     path = np.broadcast_to(np.eye(4), (frames, 4, 4)).copy()
     path[:, :3, :3] = Slerp(length[keep], rotations[keep])(points).as_matrix()
     path[:, :3, 3] = np.column_stack([np.interp(points, length[keep], axis[keep]) for axis in poses[:, :3, 3].T])
@@ -76,8 +76,8 @@ def collect(cell, engine, path, seed, offset):
             twist[:3, :3] = grasp[:3, :3] @ Rotation.from_euler("x", -48*smooth(u), degrees=True).as_matrix()
             move(twist, 0., "unlock")
         target = twist.copy()
-        for u in np.arange(1, 67)/66:
-            arc = Rotation.from_euler("z", -33*smooth(u), degrees=True).as_matrix()
+        for u in np.arange(1, 121)/120:
+            arc = Rotation.from_euler("z", -36*smooth(u), degrees=True).as_matrix()
             target[:3, :3] = arc @ twist[:3, :3]
             target[:3, 3] = center + arc @ (twist[:3, 3] - center)
             move(target, 0., "pull")
@@ -93,17 +93,18 @@ def collect(cell, engine, path, seed, offset):
             raise RuntimeError(f"seed {seed} finished below 30 degrees")
 
 
-def run(output):
+def run(output, layout):
     output.mkdir(parents=True, exist_ok=False)
     cell = Workcell(1, 101)
-    offsets = np.asarray([cell.config["seed_station"]])
+    resets = cell.config["seed_resets"]
+    stations = ([cell.config["seed_station"]] * len(resets) if layout == "nominal" else cell.config["stratified_stations"])
     with tempfile.TemporaryDirectory() as directory:
-        cell.reset(cell.config["seed_resets"][0], offsets)
+        cell.reset(resets[0], np.asarray(stations[:1]))
         engine = planner(cell, seed_stream(cell), 0, directory)
-        for seed in cell.config["seed_resets"]:
+        for seed, station in zip(resets, stations, strict=True):
             path = output / f"seed-{seed}.h5"
             try:
-                collect(cell, engine, path, seed, offsets)
+                collect(cell, engine, path, seed, np.asarray([station]))
             except (RuntimeError, FloatingPointError) as error:
                 write_json(output / f"failure-{seed}.json", dict(seed=seed, file=path.name, error=str(error)))
                 raise

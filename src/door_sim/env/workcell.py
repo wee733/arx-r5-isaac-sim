@@ -5,7 +5,7 @@ from scipy.spatial.transform import Rotation
 from autodata_utils.tensor_utils import as_torch
 
 from door_sim.assets.workcell import load_workcell
-from .contract import finite, matrices, pose_vector, state
+from .contract import finite, ik_joint_target, matrices, pose_vector, state
 from .physical import DoorSensors
 from .scene import build
 
@@ -85,7 +85,8 @@ class Workcell:
         self.env.action_manager.process_action(tensor(action))
         self.env.action_manager.apply_action()
         raw = self.arm.actuators.target_command.position.numpy()[:, self.ids[:6]]
-        return np.column_stack((self.last[:, :6] + self.alpha * (raw - self.last[:, :6]), action[:, 7])).astype(np.float32)
+        target = ik_joint_target(self.q()[:, :6], self.last[:, :6], raw, self.alpha, self.config["max_joint_lead_rad"])
+        return np.column_stack((target, action[:, 7])).astype(np.float32)
 
     def step(self, joint):
         self.arm.set_joint_position_target_index(target=tensor(joint[:, :6]), joint_ids=self.ids[:6])

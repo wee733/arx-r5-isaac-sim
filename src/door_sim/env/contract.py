@@ -4,6 +4,11 @@ from scipy.spatial.transform import Rotation
 OPEN = 0.028
 
 
+def ik_joint_target(q_meas, previous, ik_target, alpha, max_lead):
+    smoothed = previous + alpha * (ik_target - previous)
+    return q_meas + np.clip(smoothed - q_meas, -max_lead, max_lead)
+
+
 def state(q_meas, previous_joint, eef_meas):
     return np.concatenate((q_meas, previous_joint - q_meas, eef_meas), axis=-1).astype(np.float32)
 

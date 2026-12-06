@@ -70,7 +70,8 @@ def build(workcell, count, seed):
     @configclass
     class Actions:
         arm_ik = DifferentialInverseKinematicsActionCfg(asset_name="robot", joint_names=arm, body_name="link6",
-            controller=DifferentialIKControllerCfg(command_type="pose", use_relative_mode=False, ik_method="dls"))
+            controller=DifferentialIKControllerCfg(command_type="pose", use_relative_mode=False, ik_method="dls",
+                                                   ik_params={"lambda_val": .05}))
         fingers_opening = JointPositionActionCfg(asset_name="robot", joint_names=[fingers[0]], use_default_offset=False)
 
     @configclass
