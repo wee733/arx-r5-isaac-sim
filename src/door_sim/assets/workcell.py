@@ -1,5 +1,6 @@
 """Load physical roles from the layered asset packages at the workcell boundary."""
 import json
+import math
 from pathlib import Path
 
 import yaml
@@ -14,6 +15,8 @@ def read_yaml(path):
 def load_workcell():
     config = read_yaml(ROOT / "configs/workcell/fixed.yaml")
     manifest = ROOT / config["manifest"]
+    if not math.isfinite(config["max_joint_lead_rad"]) or config["max_joint_lead_rad"] <= 0:
+        raise ValueError("max_joint_lead_rad must be finite and positive")
     workcell = json.loads(manifest.read_text())
     assets = (manifest.parent / workcell["asset_catalog_root"]).resolve()
     for name in ("robot", "door"):

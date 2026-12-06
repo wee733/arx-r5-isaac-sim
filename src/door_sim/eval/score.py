@@ -20,5 +20,6 @@ def score(samples):
     return dict(**flags, peak_joint_vel_rad_s=peak, max_arm_collision_n=float(a[:, 6].max()),
                 failure_stage="joint_velocity" if peak > 5 else ("none" if flags["opened_door"] else missed),
                 min_tcp_distance_m=float(a[:, 5].min()), max_bilateral_force_n=float(a[:, 3:5].min(axis=1).max()),
+                max_single_finger_n=float(a[:, 3:5].max()), final_handle_deg=float(a[-1, 1]),
                 max_handle_deg=float(a[:, 1].max()), max_latch_m=float(a[:, 2].max()), max_hinge_deg=float(a[:, 0].max()),
                 final_hinge_deg=float(a[-1, 0]), longest_open_s=float(longest / 120))

@@ -41,7 +41,8 @@ def native_trajectory(generator, lane):
 
 
 def replay_batch(cell, generator, output, first, stations, seed_paths):
-    cell.reset(first, stations)
+    # Reset both physical lanes even when only one more successful trajectory is needed.
+    cell.reset(first, stations[np.arange(cell.env.num_envs) % len(stations)])
     plans = [native_trajectory(generator, i) for i in range(len(stations))]
     root = np.linalg.solve(cell.mount, cell.body("door", "root"))
     tool = np.linalg.solve(cell.mount, cell.body("robot", "link6"))
@@ -86,9 +87,9 @@ def replay_batch(cell, generator, output, first, stations, seed_paths):
 
 def run(seeds, output):
     cfg = read_yaml(ROOT / "configs/autodata/pool.yaml")
-    lanes, attempts = cfg["parallel_envs"], cfg["attempts"]
-    if attempts % lanes or not 1 <= cfg["shared_planners"] <= lanes:
-        raise ValueError("attempts must cover whole batches and the pool must fit the batch")
+    lanes, target = cfg["parallel_envs"], cfg["training_episodes"]
+    if target < lanes or not 1 <= cfg["shared_planners"] <= lanes:
+        raise ValueError("the planner pool must fit the physical lanes and training cohort")
     output.mkdir(parents=True, exist_ok=False)
     paths = sorted(seeds.glob("seed-*.h5"))
     if len(paths) != 5:
@@ -97,10 +98,10 @@ def run(seeds, output):
     cell = Workcell(lanes, 1206)
     bounds = np.asarray(cell.config["station_bounds"])
     rng = np.random.default_rng(cell.config["station_rng"])
-    stations = rng.uniform(bounds[:, 0], bounds[:, 1], size=(attempts, 3))
+    stations = list(rng.uniform(*bounds.T, size=(target, 3)))
     np.random.seed(cell.config["station_rng"])
-    write_json(output / "stations.json", stations.tolist())
-    cell.reset(0, stations[:lanes])
+    write_json(output / "initial_stations.json", np.asarray(stations).tolist())
+    cell.reset(0, np.asarray(stations[:lanes]))
     task, embodiment = descriptors()
     stream = Datastream(cell.env, task, embodiment, source_dataset_path=str(output / "sources.hdf5"), uses_start_signals=True)
     records = []
@@ -108,9 +109,17 @@ def run(seeds, output):
         pool_size = cfg["shared_planners"]
         pool = make_planner_pool(lanes, pool_size, lambda i: planner(cell, stream, i, directory, pool_size))
         generator = DataGenerator(stream, SkillGen(pool))
-        for first in range(0, attempts, lanes):
-            records.extend(replay_batch(cell, generator, output, first, stations[first:first+lanes], paths))
+        successes = 0
+        while successes < target:
+            first = len(records)
+            batch_size = min(lanes, target-successes)
+            if first == len(stations):
+                stations.extend(rng.uniform(*bounds.T, size=(batch_size, 3)))
+            batch = np.asarray(stations[first:first+batch_size])
+            records.extend(replay_batch(cell, generator, output, first, batch, paths))
             counts = Counter(r["status"] for r in records)
-            write_json(output / "results.json", dict(attempts=len(records), counts=counts, episodes=records))
-            print("SkillGen", first+lanes, dict(counts), flush=True)
+            successes = counts["success"]
+            initial = Counter(r["status"] for r in records[:target])
+            write_json(output / "results.json", dict(attempts=len(records), counts=counts, initial_counts=initial, episodes=records))
+            print("SkillGen", len(records), dict(counts), flush=True)
     cell.env.close()
