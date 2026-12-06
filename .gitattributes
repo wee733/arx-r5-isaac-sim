@@ -13,3 +13,4 @@
 *.parquet filter=lfs diff=lfs merge=lfs -text
 experiments/act_dp_rl/checkpoints/*.pt filter=lfs diff=lfs merge=lfs -text
 docs/evidence/act/*.csv text eol=crlf
+docs/evidence/round2/*-eval/*.csv text eol=crlf
