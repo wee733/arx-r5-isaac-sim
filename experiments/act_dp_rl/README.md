@@ -23,3 +23,10 @@ python -m experiments.act_dp_rl.train --data generated/clean_round2 --experiment
 ```
 
 首轮绝对关节模型和原始训练命令可在提交 `a2a9e70` 复跑。
+
+| 二轮最终权重 | 训练数据与更新数 | 真实复位结果 | 评测记录 |
+| --- | --- | --- | --- |
+| [M1](checkpoints/round2-m1.pt) | 5 条标称源，4,000 步 | 同站稳定开门 4/5 | [5 组 JSON、CSV、MP4](../../docs/evidence/round2/m1-eval/) |
+| [M2](checkpoints/round2-m2.pt) | 5 条分层源与 100 条成功回放，8,000 步 | 未见站位稳定开门 8/10 | [10 组 JSON、CSV、MP4](../../docs/evidence/round2/m2-eval/) |
+
+M1 在 202 抓紧前超速中止。M2 在 307 单指解锁后未拉开，在 310 未达到 15 mm 的接近门槛。运行环境、真实复位命令、四阶段计数和力峰值分布见[实验日志](../../docs/experiment_log.md)。

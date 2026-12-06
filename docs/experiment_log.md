@@ -220,3 +220,76 @@ run_sim scripts/02_amplify_with_autodata.py --seeds /outputs/stratified --output
 M1 的 202 在抓紧前因 J5 达到 7.566 rad/s 中止。M2 的 307、310 均跑满 360 步，两次全程右指旋钮力均为 0 N。307 左指峰值 3.59 kN，门最高仅 0.053°。310 的 TCP 最近距离为 27.67 mm，把手最大 24.10°，左指峰值 3.00 kN。M2 的八次成功中，末态铰链为 32.14°–34.04°，单指峰值为 62.6–825.0 N。
 
 详细训练记录、最终权重、每次复位的 JSON、CSV 和原始双视角 MP4 在 `exp/01-act-dp-rl`。M1 与 M2 分别逐帧解码 1,099 和 2,587 帧，并从 4,376 和 10,308 个物理子步复算阶段计数。可在任一分支执行 `git show exp/01-act-dp-rl:docs/experiment_log.md` 查阅详细记录。
+
+### ACT 的动作与训练集
+
+动作块长 16。对每个未填充的样本，前六轴回归 `q_cmd[t+k] − q_meas[t]`，夹爪以 0.028 m 开、0 m 关做二分类 BCE。每个回合末尾的填充从损失和归一化统计中排除。推理先用当前编码器还原整个绝对关节目标块，然后按预测产生先后做指数时间集成（系数 0.01），每个真实复位清空历史。RPC 送入模型的只有双路 RGB 和 20D 状态，即 7D 实测关节、7D 上一指令减当前实测及 6D 工具位姿。
+
+两项实验分别从同一 ImageNet ResNet18 初始化，共享双视角权重。layer3、layer4 的学习率为 2×10⁻⁵，Transformer 等其余可训练参数为 10⁻⁴。两次均用 AdamW、batch 24、KL 权重 1.0、训练种子 1206。M1 取固定的第 4,000 步，M2 取固定的第 8,000 步。只用各自训练回合计算归一化量，实际重新读取了 HDF5 并复算权重文件内的六轴增量均值与标准差。[训练与动作块实现](../experiments/act_dp_rl/train.py) · [推理还原与视觉主干](../experiments/act_dp_rl/model.py)
+
+**M1 冷启动。** 首轮在种子 101 第 0 帧实测 J2 为 1.00021 rad，旧模型第 0、15 个预测为 0.93090、1.02870 rad。二轮标称种子对应帧的实测 J2 同为 1.00021 rad，专家首步为 1.00794 rad，新模型第 0、15 个预测为 1.00603、1.14847 rad。五次实际评测的首步命令均在 1.00510–1.00630 rad，腕部均进入距离旋钮 1.5 cm 的范围。202 在第 417 个物理子步左指达到 6,438.3 N、J5 达到 7.566 rad/s，此前双指从未同时达到 3 N。204 完成开门，全程 J5 最高 4.941 rad/s。[五条源的首帧复算](../experiments/act_dp_rl/round2/m1-first-frame.json) · [M1 的 120 Hz 原始数据与双视角录像](evidence/round2/m1-eval/)
+
+| 固定训练预算 | 回合 / 帧 / 有效锚点对 | 末步归一化关节 L1 | 末步关节 MAE（rad） | 末步夹爪 BCE | 末步 KL |
+| --- | --- | ---: | ---: | ---: | ---: |
+| M1，4,000 步 | 5 / 1,385 / 21,560 | 0.040628 | 0.004337 | 0.000434 | 0.000475 |
+| M2，8,000 步 | 105 / 23,104 / 357,064 | 0.048737 | 0.006146 | 0.003300 | 0.000035 |
+
+损失为最后一个训练小批次。最后五个记录点每隔 100 步采样，归一化关节 L1 均值分别为 0.045642、0.050756。M1 未达到手册预期的 0.015。M2 包含五条分层源的 1,385 帧和物理成功回放的 21,719 帧。复算的模型输入输出统计与两个权重文件一致。抽查两个权重的 conv1 和 layer2 首卷积，与 ImageNet 权重逐元素相同。layer3 和 layer4 首卷积的最大绝对改变量分别为 M1 的 0.00630、0.01376 和 M2 的 0.01082、0.01231。训练集内未出现任何冻结测试站位。
+
+### M1 与 M2 逐回合闭环
+
+到达要求 TCP 距旋钮 ≤15 mm，抓紧要求同一物理子步双指法向力均 ≥3 N，解锁要求把手 ≥43.5° 且锁舌行程 ≥15.4 mm，稳定开门要求铰链 ≥30° 连续至少 0.5 秒且全程六轴峰速 ≤5 rad/s。四列分别取全回合的实际达标情况。评测上限为 360 个控制步，达到开门条件或触发数值中止就结束。每段录像含动作前帧与最后一次物理步后的帧，左半幅为腕视，右半幅为外视，每秒 30 帧。
+
+| 复位（JSON） | 帧 | 到达 / 抓紧 / 解锁 / 开门 | 最近 TCP 距离 mm | 双指较小力最大值 N | 单指峰值 N | 六轴峰速 rad/s | 末态铰链 ° | 最长保持 s | 中止或首个未达阶段 | 原始数据 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| [M1 201](evidence/round2/m1-eval/episode-201.json) | 247 | ✓ / ✓ / ✓ / ✓ | 3.61 | 35.4 | 255.7 | 1.004 | 32.48 | 0.517 | 完成 | [CSV](evidence/round2/m1-eval/episode-201.csv) · [MP4](evidence/round2/m1-eval/episode-201.mp4) |
+| [M1 202](evidence/round2/m1-eval/episode-202.json) | 105 | ✓ / × / × / × | 5.08 | 0.0 | 6,438.3 | 7.566 | -0.00 | 0.000 | 关节超速 | [CSV](evidence/round2/m1-eval/episode-202.csv) · [MP4](evidence/round2/m1-eval/episode-202.mp4) |
+| [M1 203](evidence/round2/m1-eval/episode-203.json) | 247 | ✓ / ✓ / ✓ / ✓ | 3.04 | 34.8 | 320.0 | 1.000 | 32.45 | 0.525 | 完成 | [CSV](evidence/round2/m1-eval/episode-203.csv) · [MP4](evidence/round2/m1-eval/episode-203.mp4) |
+| [M1 204](evidence/round2/m1-eval/episode-204.json) | 247 | ✓ / ✓ / ✓ / ✓ | 3.45 | 35.2 | 622.3 | 4.941 | 32.45 | 0.500 | 完成 | [CSV](evidence/round2/m1-eval/episode-204.csv) · [MP4](evidence/round2/m1-eval/episode-204.mp4) |
+| [M1 205](evidence/round2/m1-eval/episode-205.json) | 248 | ✓ / ✓ / ✓ / ✓ | 2.96 | 35.3 | 273.8 | 1.065 | 32.45 | 0.517 | 完成 | [CSV](evidence/round2/m1-eval/episode-205.csv) · [MP4](evidence/round2/m1-eval/episode-205.mp4) |
+| [M2 301](evidence/round2/m2-eval/episode-301.json) | 226 | ✓ / ✓ / ✓ / ✓ | 7.76 | 36.7 | 115.0 | 1.003 | 33.27 | 0.508 | 完成 | [CSV](evidence/round2/m2-eval/episode-301.csv) · [MP4](evidence/round2/m2-eval/episode-301.mp4) |
+| [M2 302](evidence/round2/m2-eval/episode-302.json) | 233 | ✓ / ✓ / ✓ / ✓ | 8.31 | 38.8 | 62.6 | 1.000 | 32.63 | 0.508 | 完成 | [CSV](evidence/round2/m2-eval/episode-302.csv) · [MP4](evidence/round2/m2-eval/episode-302.mp4) |
+| [M2 303](evidence/round2/m2-eval/episode-303.json) | 226 | ✓ / ✓ / ✓ / ✓ | 8.43 | 65.4 | 192.3 | 1.000 | 34.04 | 0.500 | 完成 | [CSV](evidence/round2/m2-eval/episode-303.csv) · [MP4](evidence/round2/m2-eval/episode-303.mp4) |
+| [M2 304](evidence/round2/m2-eval/episode-304.json) | 246 | ✓ / ✓ / ✓ / ✓ | 8.93 | 543.3 | 749.7 | 1.131 | 32.14 | 0.508 | 完成 | [CSV](evidence/round2/m2-eval/episode-304.csv) · [MP4](evidence/round2/m2-eval/episode-304.mp4) |
+| [M2 305](evidence/round2/m2-eval/episode-305.json) | 231 | ✓ / ✓ / ✓ / ✓ | 8.61 | 662.2 | 825.0 | 1.035 | 33.34 | 0.500 | 完成 | [CSV](evidence/round2/m2-eval/episode-305.csv) · [MP4](evidence/round2/m2-eval/episode-305.mp4) |
+| [M2 306](evidence/round2/m2-eval/episode-306.json) | 229 | ✓ / ✓ / ✓ / ✓ | 8.67 | 37.8 | 93.9 | 1.000 | 33.16 | 0.508 | 完成 | [CSV](evidence/round2/m2-eval/episode-306.csv) · [MP4](evidence/round2/m2-eval/episode-306.mp4) |
+| [M2 307](evidence/round2/m2-eval/episode-307.json) | 360 | ✓ / × / ✓ / × | 14.85 | 0.0 | 3,588.2 | 3.313 | 0.02 | 0.000 | 抓紧 | [CSV](evidence/round2/m2-eval/episode-307.csv) · [MP4](evidence/round2/m2-eval/episode-307.mp4) |
+| [M2 308](evidence/round2/m2-eval/episode-308.json) | 232 | ✓ / ✓ / ✓ / ✓ | 6.45 | 35.9 | 102.4 | 1.009 | 33.15 | 0.517 | 完成 | [CSV](evidence/round2/m2-eval/episode-308.csv) · [MP4](evidence/round2/m2-eval/episode-308.mp4) |
+| [M2 309](evidence/round2/m2-eval/episode-309.json) | 234 | ✓ / ✓ / ✓ / ✓ | 8.37 | 136.9 | 312.5 | 1.000 | 33.36 | 0.525 | 完成 | [CSV](evidence/round2/m2-eval/episode-309.csv) · [MP4](evidence/round2/m2-eval/episode-309.mp4) |
+| [M2 310](evidence/round2/m2-eval/episode-310.json) | 360 | × / × / × / × | 27.67 | 0.0 | 2,998.9 | 1.819 | -0.00 | 0.000 | 到达 | [CSV](evidence/round2/m2-eval/episode-310.csv) · [MP4](evidence/round2/m2-eval/episode-310.mp4) |
+
+M2 的十次复位实测 J2 初值均为 1.00021 rad，首步实际下发 0.98763–0.99022 rad，八次随后完成全流程。两个失败回合均跑满 12 秒。307 最近进入 14.85 mm，左指峰值 3,588.2 N，右指全程 0 N。把手达到 45.00°、锁舌达到 16.01 mm，铰链最高仅 0.053°。310 的 TCP 最近距离 27.67 mm，左指峰值 2,998.9 N，右指全程 0 N，把手最高 24.10°、锁舌最多 8.57 mm。最后一个物理子步的 TCP 距离分别为 478.31 mm、520.56 mm。两种失败均有单侧接触记录。[307 双视角录像](evidence/round2/m2-eval/episode-307.mp4) · [310 双视角录像](evidence/round2/m2-eval/episode-310.mp4)
+
+| 评测范围 | 各回合单指峰值的最低 / 中位 / P95 / 最高（N） | ≥1 kN 的回合 |
+| --- | ---: | ---: |
+| M1 全部 5 次 | 255.7 / 320.0 / 5,275.1 / 6,438.3 | 1/5 |
+| M2 全部 10 次 | 62.6 / 252.4 / 3,323.0 / 3,588.2 | 2/10 |
+| M2 稳定开门的 8 次 | 62.6 / 153.7 / 798.6 / 825.0 | 0/8 |
+
+M2 的八次开门末态铰链范围为 32.14°–34.04°。八次终止时把手仍有 15.58°–45.00°，六轴峰速最高 1.131 rad/s。M1 与 M2 的训练规模、种子时间参数化和评测站位均有差异。4/5 与 8/10 各自描述此批真实复位，不能据此单独归因于数据增广或重定时。原始 JSON、CSV、双视角 MP4 均已逐回合读回，15 段完整解码共 3,686 帧，得分由 14,684 个物理采样点重新计算。[M1 总表](evidence/round2/m1-eval/results.json) · [M2 总表](evidence/round2/m2-eval/results.json)
+
+[固定 4,000 步 M1 权重](../experiments/act_dp_rl/checkpoints/round2-m1.pt) · [固定 8,000 步 M2 权重](../experiments/act_dp_rl/checkpoints/round2-m2.pt) · [M1 训练集、参数与损失](../experiments/act_dp_rl/round2/m1-training.json) · [M2 训练集、参数与损失](../experiments/act_dp_rl/round2/m2-training.json)
+
+在 `exp/01-act-dp-rl` 仓库根目录使用本机锁定解释器。训练入口要求新的输出目录。
+
+```bash
+py="$PWD/generated/redesign_20261129_172901/act-locked/bin/python"
+export PYTHONPATH="$PWD/src:$PWD:$PWD/generated/clean_round1/python"
+data="$PWD/generated/clean_round2"
+out="$PWD/generated/round2-policy-repro"
+mkdir -p "$out"
+"$py" -m experiments.act_dp_rl.train --data "$data" --experiment m1 --steps 4000 --output "$out/m1"
+"$py" -m experiments.act_dp_rl.train --data "$data" --experiment m2 --steps 8000 --output "$out/m2"
+```
+
+从已留存的最终权重复现闭环时，在第一终端启动对应策略，在仓库根目录的第二终端运行评测。每次选择同一组 `name` 与 `layout`，M1 使用 `m1 nominal`，M2 使用 `m2 unseen`，评测结果写入新目录。
+
+```bash
+# 第一终端，沿用上段的 py、PYTHONPATH 和 out
+name=m2
+"$py" -m experiments.act_dp_rl.serve --checkpoint "experiments/act_dp_rl/checkpoints/round2-$name.pt" --socket "$out/$name.sock"
+# 第二终端
+name=m2
+layout=unseen
+bash dependencies/run_container.sh --output "$PWD/generated/round2-policy-repro" --exec /isaac-sim/python.sh scripts/04_eval_policy.py --socket "/outputs/$name.sock" --stations "$layout" --output "/outputs/$name-eval"
+```
