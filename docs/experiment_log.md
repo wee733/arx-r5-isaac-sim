@@ -137,3 +137,7 @@ for n in 101 102 103 104; do ln "$r/stratified-joint-speed/seed-$n.h5" "$r/strat
 ln "$r/stratified-smoothstep/seed-105.h5" "$r/stratified/"
 run_sim scripts/02_amplify_with_autodata.py --seeds /outputs/stratified --output /outputs/skillgen
 ```
+
+![102 与 105 两种时间曲线的原始拉门与末端保持物理测量](evidence/round2/source-pull-comparison.png)
+
+图中上排实线为铰链角、虚线为把手角，中排浅色为两指较大力、深色为较小力，下排为 J5 实测速度。竖虚线标出 4 秒拉门结束时刻。105 新曲线在触发超速后结束，曲线如实保留已执行前缀。[作图脚本](evidence/round2/plot_pull.py)
