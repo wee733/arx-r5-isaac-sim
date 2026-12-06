@@ -20,7 +20,8 @@ def measure(path, source_dir, group, status):
         else:
             source = path.name
             pull = phase == 'pull'
-        row = dict(group=group, episode=path.stem, source=source, status=status, accepted=bool(f.attrs['success']), frames=len(phase),
+        accepted = status != 'numerical_abort' and bool(f.attrs['success'])
+        row = dict(group=group, episode=path.stem, source=source, status=status, accepted=accepted, frames=len(phase),
                    final_hinge_deg=samples[-1,-1,0], final_handle_deg=samples[-1,-1,1],
                    max_single_n=samples[:,:,3:5].max(), peak_joint_velocity=np.abs(samples[:,:,7:]).max(),
                    max_lead_rad=np.abs(f['action_joint'][:,:6]-f['obs/q_meas'][:,:6]).max(),
@@ -59,6 +60,10 @@ if __name__ == '__main__':
     rows.extend(measure(path, nominal, 'r2-nominal', 'seed') for path in sorted(nominal.glob('seed-*.h5')))
     baseline = args.round2 / 'stratified-smoothstep'
     rows.extend(measure(path, baseline, 'r2-stratified-smoothstep', 'seed') for path in sorted(baseline.glob('seed-*.h5')))
+    retimed = args.round2 / 'stratified-joint-speed'
+    for path in sorted(retimed.glob('seed-*.h5')):
+        status = 'numerical_abort' if (retimed / ('failure-'+path.stem.split('-')[1]+'.json')).exists() else 'seed'
+        rows.append(measure(path, retimed, 'r2-stratified-joint-speed', status))
     rows.extend(collect(args.round2, 'r2-stratified', 'stratified'))
     with args.output.open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
