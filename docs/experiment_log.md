@@ -146,3 +146,25 @@ bash dependencies/run_container.sh --output generated/clean_round1 --exec /isaac
 独立对该站实测关节做 URDF 正运动学，安装座变换误差全程低于 0.5 µm。从实测抓姿出发沿同一 IK 解支连续求解原圆弧，末端理想 J5 达到 1.618 rad，超出 1.57 rad 硬上限，原时间曲线还需要约 1.31 rad/s。实测 J5 越过零后，目标超前量在后段饱和，末端与旋钮分离。时间调整不能使超限末端姿态变得精确可达。
 
 经确认保留 M1 原实验。M2 在扭转结束时使用当时的六轴编码器、既定几何和 URDF，沿 181 个圆弧采样作有硬限位的阻尼雅可比迭代。各区间按 `max_j |Δq_j| / v_lim,j` 累计所需时间，再按具有首尾加减速段的梯形速度曲线重采 120 个时刻。所得 4 秒、−36° 圆弧在拉门第一步前已全部确定。控制器、真实夹爪、末端保持与门槛沿用 v2。M1、M2 的种子拉门时间参数化不同，比较时须计入这一因素。
+
+### M2 五点训练来源
+
+两种时间曲线分别在同一组五个安装位执行。原时间曲线获得 4/5 条合格源，统一关节速度重定时也获得 4/5 条合格源。重定时使 102 末态铰链由 28.72° 提高到 35.87°，末态把手由 0° 提高到 39.56°，至少一指失接触的拉门子步由 29.58% 降到 2.08%，单指峰值由 245.8 N 降到 94.3 N。105 在新曲线拉门第 104 帧触发数值中止，J5 实测 11.23 rad/s，两指法向力一度同时超过 4.5 kN，单指峰值 4.82 kN。原曲线的 105 末态开到 33.97°，单指峰值 307.4 N。
+
+按用户确认的来源选择，正式训练源使用重定时 101、102、103、104，以及原曲线 105。两套曲线的全部十次原始尝试留存，正式五条是成功示范的选择集。数值中止的 105 保留 249 帧 HDF5 和失败记录，另由已写入的物理子步重算评分。一次额外启动在执行首个动作前停止，原始文件未覆盖。[来源表](evidence/round2/stratified/source_selection.json) · [重定时五点原始结果](evidence/round2/stratified-joint-speed/) · [正式五条源](evidence/round2/stratified/)
+
+从仓库根运行以下命令。`round2-repro` 使用新输出位置。采集器在真实失败处抛错并保留已执行的 HDF5，`--resets` 可继续尚未执行的编号。示例的来源选择重现本轮实际使用的文件；新运行应核实每条原始结果，增广入口也会拒绝不合格源。
+
+```bash
+r=generated/round2-repro
+run_sim() { bash dependencies/run_container.sh --output "$r" --exec /isaac-sim/python.sh "$@"; }
+run_sim scripts/01_collect_planner_seeds.py --layout nominal --pull-profile smoothstep --output /outputs/nominal
+run_sim scripts/01_collect_planner_seeds.py --layout stratified --pull-profile smoothstep --output /outputs/stratified-smoothstep
+# 本次原曲线在 102 中止，随后独立完成尚未运行的三个站位
+run_sim scripts/01_collect_planner_seeds.py --layout stratified --pull-profile smoothstep --resets 103 104 105 --output /outputs/stratified-smoothstep
+run_sim scripts/01_collect_planner_seeds.py --layout stratified --pull-profile joint-speed --output /outputs/stratified-joint-speed
+mkdir "$r/stratified"
+for n in 101 102 103 104; do ln "$r/stratified-joint-speed/seed-$n.h5" "$r/stratified/"; done
+ln "$r/stratified-smoothstep/seed-105.h5" "$r/stratified/"
+run_sim scripts/02_amplify_with_autodata.py --seeds /outputs/stratified --output /outputs/skillgen
+```
