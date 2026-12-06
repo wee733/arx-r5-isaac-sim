@@ -31,10 +31,12 @@ def run(output, socket_path, action_space):
             with stem.with_suffix(".csv").open("x") as stream:
                 writer = csv.writer(stream)
                 writer.writerow(["physics_tick", *FIELDS])
+                video_frames = 0
                 for frame in range(360):
-                    obs = cell.observe()
-                    video.append_data(np.concatenate((obs["wrist_rgb"][0], obs["ego_rgb"][0]), axis=1))
                     try:
+                        obs = cell.observe()
+                        video.append_data(np.concatenate((obs["wrist_rgb"][0], obs["ego_rgb"][0]), axis=1))
+                        video_frames += 1
                         chunk = client.infer(frame/30, obs)
                         action = ensemble.action(chunk)
                         if action_space == "eef_pose":
@@ -50,11 +52,15 @@ def run(output, socket_path, action_space):
                     physical.extend(trace)
                     if np.abs(trace[:, 7:]).max() > 5. or score(physical)["opened_door"]:
                         break
+                if not numeric_abort:
+                    wrist, ego = cell.images()
+                    video.append_data(np.concatenate((wrist[0], ego[0]), axis=1))
+                    video_frames += 1
         result = score(physical) if physical else dict(reached_knob=False, grasped_knob=False, unlocked_latch=False,
                                                        opened_door=False, peak_joint_vel_rad_s=None, max_arm_collision_n=None)
         if numeric_abort:
             result.update(failure_stage="nonfinite", error=numeric_abort, opened_door=False)
-        result.update(reset_seed=seed, frames=frame+1, initial_q=initial_q.tolist(), action_space=action_space,
+        result.update(reset_seed=seed, frames=len(physical)//4, video_frames=video_frames, initial_q=initial_q.tolist(), action_space=action_space,
                       station=cell.config["seed_station"], video=stem.with_suffix(".mp4").name)
         write_json(stem.with_suffix(".json"), result)
         results.append(result)

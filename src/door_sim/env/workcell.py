@@ -29,7 +29,7 @@ class Workcell:
     def body(self, asset_name, name):
         asset = self.env.scene[asset_name]
         index, = asset.find_bodies([name])[0]
-        pose = asset.data.body_link_state_w.numpy()[:, index]
+        pose = finite(asset.data.body_link_state_w.numpy()[:, index], name + " pose sensor")
         return matrices(pose[:, :3], Rotation.from_quat(pose[:, 3:7]))
 
     def q(self):

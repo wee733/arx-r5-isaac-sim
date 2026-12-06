@@ -1,5 +1,7 @@
 # Third-party notices
 
+Paths to historical model weights and ROS bringup below refer to the snapshot at `archive/pre-clean-v22`. The current branch distributes the assets and their original notices.
+
 ## Fine-tuned GR00T model
 
 `models/groot-n17-b2arx-door/` contains derivative weights fine-tuned from
