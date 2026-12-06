@@ -95,3 +95,7 @@ uv pip install --target "$run/python" --no-deps h5py==3.16.0
 ```
 
 如新建环境，安装 `.[data,test]`、上述 torch/torchvision 版本以及 h5py 即可使用导出与 ACT 入口。PhysX 与 cuRobo 使用本文开头的容器入口，源代码版本见 [AutoData 锁定配置](../dependencies/autodata.lock.json)。
+
+### 首轮策略结果索引
+
+`exp/01-act-dp-rl` 使用上述五条单站种子的 1,115 帧训练一次 ACT。安装位固定，五次真实复位均跑满 360 个控制步，接近、抓住、解锁、稳定开门均为 0/5。TCP 最近距离为 45.04–45.24 cm。该分支在本日志中追加了逐回合分析和原始录像，底座与其他分支可用 `git show exp/01-act-dp-rl:docs/experiment_log.md` 查阅。
