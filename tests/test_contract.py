@@ -105,3 +105,23 @@ def test_planning_hand_covers_usd_collision_vertices():
         radii = np.asarray([s["radius"] for s in cover])
         for part in np.array_split(vertices, 12):
             assert (np.linalg.norm(part[:, None, :]-centers, axis=2) <= radii+1e-9).any(axis=1).all()
+
+
+def test_bounded_joint_timing_preserves_single_arc():
+    from scipy.spatial.transform import Rotation
+    from door_sim.datagen.retiming import hinge_arc, joint_speed_profile
+    from door_sim.env.contract import matrices
+    _, manifest = load_workcell()
+    robot = manifest['assets']['robot']
+    urdf = robot['directory'] / robot['semantics']['planning_files']['urdf']
+    q = np.array([-.127550, 2.010890, 1.594466, .411263, -.392836, -.821048])
+    twist = matrices(np.array([.47534254, -.05058974, .29799998]),
+                     Rotation.from_quat([-.40302145, -.05484882, .12319247, .90520102]))
+    center = np.array([.47299969, .66584039, 0.])
+    progress = joint_speed_profile(urdf, q, twist, center)
+    assert len(progress) == 120 and np.all(np.diff(np.r_[0., progress]) > 0)
+    assert progress[-1] == pytest.approx(1.)
+    arc = hinge_arc(twist, center, progress)
+    np.testing.assert_allclose(np.linalg.norm(arc[:, :3, 3]-center, axis=1), np.linalg.norm(twist[:3, 3]-center))
+    final_rotation = Rotation.from_matrix(arc[-1, :3, :3] @ twist[:3, :3].T)
+    np.testing.assert_allclose(final_rotation.as_rotvec(degrees=True), [0., 0., -36.], atol=1e-9)
