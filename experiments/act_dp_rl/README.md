@@ -8,3 +8,5 @@
 python -m experiments.act_dp_rl.train --seeds generated/clean_round1/seeds --output generated/clean_round1/act
 python -m experiments.act_dp_rl.serve --checkpoint generated/clean_round1/act/act.pt --socket generated/clean_round1/policy.sock
 ```
+
+本轮从物理复位稳定开门 **0/5**。五次动作都未进到旋钮 1.5 cm 范围，每次跑满 360 步。可在本分支直接加载 `checkpoints/round1.pt`；Git LFS 提供该权重与五段原始录像。[逐回合实验日志](../../docs/experiment_log.md) · [JSON、CSV 和原始视频](../../docs/evidence/act/)

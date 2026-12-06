@@ -99,3 +99,34 @@ uv pip install --target "$run/python" --no-deps h5py==3.16.0
 ### 首轮策略结果索引
 
 `exp/01-act-dp-rl` 使用上述五条单站种子的 1,115 帧训练一次 ACT。安装位固定，五次真实复位均跑满 360 个控制步，接近、抓住、解锁、稳定开门均为 0/5。TCP 最近距离为 45.04–45.24 cm。该分支在本日志中追加了逐回合分析和原始录像，底座与其他分支可用 `git show exp/01-act-dp-rl:docs/experiment_log.md` 查阅。
+
+### ACT 训练与五次真实闭环
+
+训练数据为五条标称站位的原始 HDF5。源为 LeRobot 0.4.4 ACT CVAE，共享 ImageNet-1K V1 预训练 ResNet18 并冻结整条视觉主干；腕部和外部相机各自从 640×480 缩放到 224×224，用 ImageNet 均值和标准差归一化。模型宽度 128，4 个注意力头，2 层编码器、1 层解码器，潜变量 16。以随机种子 1206、batch 24、AdamW 学习率 2×10⁻⁴、权重衰减 10⁻⁴ 固定训练 1,000 次更新，使用最终检查点。标准化绝对关节位置使用 L1，夹爪开启使用 BCE，CVAE 的 KL 权重为 10。最后一个训练批次的 L1 / BCE / KL 分别为 0.06158 / 0.00728 / 0.00386。[实际训练曲线数值](../experiments/act_dp_rl/training.json) · [最终权重](../experiments/act_dp_rl/checkpoints/round1.pt)
+
+每次 `ManagerBasedEnv.reset()` 后直接从动作前两路 RGB 与 20D 状态推理。前七维是编码器实测值，中间七维是上一个实际下发的关节目标减去当前实测值，末六维是安装座系末端实测位姿。首帧跟踪残差为零。Socket 的单调时钟只用于收发新鲜度检查。策略每步预测 16 个 7D 关节动作，按原 ACT 时间集成从最早到最新以 exp(−0.01 k) 加权；开启概率融合后以 >0.5 选择 0.028 m，否则 0 m。所有动作从物理复位开始由该模型的输出驱动。
+
+| 复位 | 到达 / 抓住 / 解锁 / 稳定开门 | 最近距离 cm | 末态距离 cm | 峰值关节速度 rad/s | 臂段碰撞峰值 N | 原始记录 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 201 | 否 / 否 / 否 / 否 | 45.12 | 45.92 | 0.997 | 0.0 | [JSON](evidence/act/episode-201.json) · [CSV](evidence/act/episode-201.csv) · [MP4](evidence/act/episode-201.mp4) |
+| 202 | 否 / 否 / 否 / 否 | 45.19 | 45.90 | 0.991 | 0.0 | [JSON](evidence/act/episode-202.json) · [CSV](evidence/act/episode-202.csv) · [MP4](evidence/act/episode-202.mp4) |
+| 203 | 否 / 否 / 否 / 否 | 45.04 | 46.00 | 0.994 | 0.0 | [JSON](evidence/act/episode-203.json) · [CSV](evidence/act/episode-203.csv) · [MP4](evidence/act/episode-203.mp4) |
+| 204 | 否 / 否 / 否 / 否 | 45.13 | 45.85 | 0.994 | 0.0 | [JSON](evidence/act/episode-204.json) · [CSV](evidence/act/episode-204.csv) · [MP4](evidence/act/episode-204.mp4) |
+| 205 | 否 / 否 / 否 / 否 | 45.24 | 45.86 | 0.997 | 0.0 | [JSON](evidence/act/episode-205.json) · [CSV](evidence/act/episode-205.csv) · [MP4](evidence/act/episode-205.mp4) |
+
+五回合均跑满 360 控制步，各含 1,440 个物理子步。每段 MP4 的左半为腕视、右半为外视，H.264、1280×480、30 fps，从复位后的第一张图到末张图时间戳为 0 至 12.000 秒。五份文件各完整解码 361 帧，五份 JSON 的全部分数已经从 CSV 独立重算。[评测总表 JSON](evidence/act/results.json)
+
+**失败发生在接近阶段。** 五次从距旋钮约 45.2 cm 起步，最接近时仍相距 45.04–45.24 cm，进入 1.5 cm 范围的回合数为 0。两指对旋钮的法向力始终为 0 N，铰链角保持在数值零点。末一秒六关节中最大绝对速度为 0.008–0.013 rad/s，录像中门板和旋钮均未动。`failure_stage = reached_knob` 这里记的是第一个未完成的里程碑。训练批次损失持续下降，实际从复位执行却只在初始位置附近小幅运动，对扭转、拉门能力没有获得闭环证据。五次复位使用同一标称安装位，覆盖的是该工位的重复运行。
+
+以下命令从 `exp/01-act-dp-rl` 的工作树根运行。`py` 和 `PYTHONPATH` 与上文导出段一致。`act-review`、`eval-review` 作为复跑的新输出目录。
+
+```bash
+run=generated/clean_round1
+py="$PWD/generated/redesign_20261129_172901/act-locked/bin/python"
+export PYTHONPATH="$PWD/src:$PWD:$PWD/$run/python"
+"$py" -m experiments.act_dp_rl.train --seeds "$run/seeds" --output "$run/act-review" --steps 1000
+# 终端 A 加载本次已提交的最终权重
+"$py" -m experiments.act_dp_rl.serve --checkpoint experiments/act_dp_rl/checkpoints/round1.pt --socket "$PWD/$run/policy.sock"
+# 终端 B 从真实复位评测五次，终端 A 保持运行
+bash dependencies/run_container.sh --output generated/clean_round1 --exec /isaac-sim/python.sh scripts/04_eval_policy.py --socket /outputs/policy.sock --output /outputs/eval-review
+```

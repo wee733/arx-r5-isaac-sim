@@ -12,3 +12,4 @@
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 *.parquet filter=lfs diff=lfs merge=lfs -text
 experiments/act_dp_rl/checkpoints/*.pt filter=lfs diff=lfs merge=lfs -text
+docs/evidence/act/*.csv text eol=crlf
