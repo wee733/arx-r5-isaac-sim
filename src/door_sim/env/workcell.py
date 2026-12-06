@@ -84,7 +84,7 @@ class Workcell:
     def ik(self, action):
         self.env.action_manager.process_action(tensor(action))
         self.env.action_manager.apply_action()
-        raw = self.arm.actuators.target_command.position.numpy()[:, self.ids[:6]]
+        raw = finite(self.arm.actuators.target_command.position.numpy()[:, self.ids[:6]], "Isaac Lab IK target")
         target = ik_joint_target(self.q()[:, :6], self.last[:, :6], raw, self.alpha, self.config["max_joint_lead_rad"])
         return np.column_stack((target, action[:, 7])).astype(np.float32)
 

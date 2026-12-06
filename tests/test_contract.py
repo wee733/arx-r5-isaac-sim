@@ -3,7 +3,7 @@ import pytest
 from pxr import Usd
 
 from door_sim.assets.workcell import load_workcell
-from door_sim.env.contract import state
+from door_sim.env.contract import ik_joint_target, state
 from door_sim.eval.ensemble import TemporalEnsemble
 from door_sim.eval.score import FIELDS, score
 from door_sim.rpc.policy import observation, validate_chunk
@@ -42,6 +42,24 @@ def test_ingress_errors():
         observation(dict(request, state=np.full(20, np.nan)), 0.)
     with pytest.raises(FloatingPointError):
         validate_chunk(np.full((16, 7), np.nan))
+
+
+def test_drive_lead_uses_measured_joint():
+    measured = np.array([.4, -.2, .8])
+    previous = np.array([.95, -.75, .86])
+    ik = np.array([1.1, -1., .9])
+    np.testing.assert_allclose(ik_joint_target(measured, previous, ik, .5, .18), [.58, -.38, .88])
+
+
+@pytest.mark.parametrize('key, error', [('', KeyError), ('max_joint_lead_rad: .nan', ValueError)])
+def test_invalid_drive_config_stops_before_scene(tmp_path, monkeypatch, key, error):
+    from door_sim.assets import workcell
+    config = tmp_path / 'configs/workcell'
+    config.mkdir(parents=True)
+    (config / 'fixed.yaml').write_text(f'manifest: unused.json\n{key}\n')
+    monkeypatch.setattr(workcell, 'ROOT', tmp_path)
+    with pytest.raises(error, match='max_joint_lead_rad'):
+        load_workcell()
 
 
 def test_threshold_and_hold():
