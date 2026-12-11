@@ -5,8 +5,8 @@ import signal
 
 import torch
 
+from door_sim.rpc.policy import serve_sessions
 from .dagger_model import HORIZON, StudentSession, load_student
-from .rpc_session import serve_sessions
 
 
 def terminate(signum, frame):

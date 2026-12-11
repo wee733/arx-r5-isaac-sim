@@ -1,4 +1,4 @@
-"""Serve one diffusion action per PolicyRPC call with per-episode queues."""
+"""Serve diffusion action chunks per PolicyRPC call with per-episode history."""
 
 import argparse
 from collections import deque
@@ -6,12 +6,13 @@ from pathlib import Path
 import signal
 
 import cv2
+from lerobot.utils.constants import OBS_IMAGES, OBS_STATE
 import numpy as np
 import torch
 
+from door_sim.rpc.policy import serve_sessions
 from .dp_model import HORIZON, N_OBS_STEPS, SESSION_SEED, decode, network, observations, prior_noise
 from .model import resize
-from .rpc_session import serve_sessions
 
 
 class DiffusionSession:
@@ -24,18 +25,21 @@ class DiffusionSession:
 
     @torch.inference_mode()
     def __call__(self, state, wrist, ego):
-        frame = (state, wrist, ego)
+        state_t = torch.from_numpy(state).to(device=self.device, dtype=torch.float32)
+        pixels = np.stack((resize(wrist), resize(ego)))
+        images_t = torch.from_numpy(pixels).to(self.device)
+        encoded = observations(state_t[None, None], images_t[None, None], self.stats)
+        entry = (encoded[OBS_STATE][0, 0], encoded[OBS_IMAGES][0, 0])
         if not self.history:
-            self.history.append(frame)
-        self.history.append(frame)
-        states = torch.from_numpy(np.stack([item[0] for item in self.history])).to(
-            device=self.device, dtype=torch.float32,
-        )
-        pixels = np.stack([np.stack((resize(w), resize(e))) for _, w, e in self.history])
-        images = torch.from_numpy(pixels).to(self.device)
-        batch = observations(states[None], images[None], self.stats)
+            self.history.extend([entry] * N_OBS_STEPS)
+        else:
+            self.history.append(entry)
+        batch = {
+            OBS_STATE: torch.stack([item[0] for item in self.history])[None],
+            OBS_IMAGES: torch.stack([item[1] for item in self.history])[None],
+        }
         sampled = self.model.generate_actions(batch, noise=prior_noise(1, self.generator))[0]
-        return decode(sampled, states[-1, :6], self.stats).cpu().numpy()
+        return decode(sampled, state_t[:6], self.stats).cpu().numpy()
 
 
 def checkpoint_statistics(saved):
@@ -63,12 +67,13 @@ def main():
     torch.set_num_threads(4)
     torch.set_float32_matmul_precision("high")
     cv2.setNumThreads(1)
-    saved = torch.load(args.checkpoint, map_location=args.device, weights_only=True)
-    stats = checkpoint_statistics(saved)
+    saved = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    stats = {key: value.to(args.device) for key, value in checkpoint_statistics(saved).items()}
     model = network(None).to(args.device).eval()
     for encoder in model.rgb_encoder:
         encoder.to(memory_format=torch.channels_last)
     model.load_state_dict(saved["weights"])
+    del saved
 
     signal.signal(signal.SIGINT, stop_server)
     signal.signal(signal.SIGTERM, stop_server)

@@ -1,10 +1,10 @@
-import cv2
 import torch
 from lerobot.configs.types import FeatureType, PolicyFeature
 from lerobot.policies.act.configuration_act import ACTConfig
 from lerobot.policies.act.modeling_act import ACT
 
-HORIZON = 16
+from .dagger_model import FREE_BITS, HORIZON, KL_WARMUP_FRAC, cvae_kl_loss, resize, visual_batch
+
 VIEWS = ("wrist", "ego")
 
 
@@ -21,17 +21,6 @@ def network(pretrained):
     for name, stage in model.backbone.named_children():
         stage.requires_grad_(name in ("layer3", "layer4"))
     return model.cuda()
-
-
-def resize(view):
-    return cv2.resize(view, (224, 224), interpolation=cv2.INTER_AREA)
-
-
-def visual_batch(pixels):
-    x = pixels.permute(0, 3, 1, 2).float() / 255.
-    mean = x.new_tensor([.485, .456, .406])[None, :, None, None]
-    std = x.new_tensor([.229, .224, .225])[None, :, None, None]
-    return (x-mean)/std
 
 
 def predictor(checkpoint):

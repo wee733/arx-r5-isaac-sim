@@ -10,14 +10,18 @@ from door_sim.assets.workcell import ROOT
 from door_sim.datagen.recording import write_json
 from door_sim.rpc.policy import Client
 from .ensemble import TemporalEnsemble
-from .score import FIELDS, score
+from .score import FIELDS, OpenTracker, score
 
 
-def run_episode(cell, trial, socket_path, action_space, stem):
+def run_episode(cell, trial, socket_path, action_space, stem, *, reset_cell=None, extra=None):
     seed, station = trial["seed"], trial["station"]
-    cell.reset(seed, np.asarray([station]))
-    initial_q = cell.q()[0].copy()
+    if reset_cell is None:
+        cell.reset(seed, np.asarray([station]))
+    else:
+        reset_cell(cell, trial)
+    initial_q = cell.q()[0].tolist()
     ensemble = TemporalEnsemble()
+    tracker = OpenTracker()
     physical = []
     video_frames = 0
     abort_stage = ""
@@ -51,7 +55,8 @@ def run_episode(cell, trial, socket_path, action_space, stem):
                     break
                 writer.writerows((len(physical)+k+1, *s, *obs["q_meas"][0], *cell.last[0]) for k, s in enumerate(trace))
                 physical.extend(trace)
-                if np.abs(trace[:, 7:]).max() > 5. or score(physical)["opened_door"]:
+                tracker.update(trace)
+                if tracker.overspeed or tracker.opened:
                     break
             if not abort_stage:
                 wrist, ego = cell.images()
@@ -66,10 +71,26 @@ def run_episode(cell, trial, socket_path, action_space, stem):
                                                    opened_door=False, peak_joint_vel_rad_s=None, max_arm_collision_n=None)
     if abort_stage:
         result.update(failure_stage=abort_stage, error=abort_error, opened_door=False)
-    result.update(reset_seed=seed, frames=len(physical)//4, video_frames=video_frames, initial_q=initial_q.tolist(),
+    result.update(reset_seed=seed, frames=len(physical)//4, video_frames=video_frames, initial_q=initial_q,
                   action_space=action_space, station=station, video=stem.with_suffix(".mp4").name)
+    if extra:
+        result.update(extra)
     write_json(stem.with_suffix(".json"), result)
     return result
+
+
+def run_trials(cell, trials, output, socket_path, action_space, *, reset_cell=None, extra_fn=None):
+    results = []
+    try:
+        for trial in trials:
+            extra = extra_fn(trial) if extra_fn is not None else None
+            result = run_episode(cell, trial, socket_path, action_space, output / f"episode-{trial['seed']}",
+                                 reset_cell=reset_cell, extra=extra)
+            results.append(result)
+            write_json(output / "results.json", dict(episodes=results, successes=sum(r["opened_door"] for r in results)))
+            print(result, flush=True)
+    finally:
+        cell.env.close()
 
 
 def run(output, socket_path, action_space, layout):
@@ -77,14 +98,6 @@ def run(output, socket_path, action_space, layout):
 
     output.mkdir(parents=True, exist_ok=False)
     cell = Workcell(1, 201)
-    results = []
     stations = ([dict(seed=s, station=cell.config["seed_station"]) for s in cell.config["eval_resets"]]
                 if layout == "nominal" else json.loads((ROOT / "configs/workcell/unseen.json").read_text()))
-    try:
-        for trial in stations:
-            result = run_episode(cell, trial, socket_path, action_space, output / f"episode-{trial['seed']}")
-            results.append(result)
-            write_json(output / "results.json", dict(episodes=results, successes=sum(r["opened_door"] for r in results)))
-            print(result, flush=True)
-    finally:
-        cell.env.close()
+    run_trials(cell, stations, output, socket_path, action_space)

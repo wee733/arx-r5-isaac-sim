@@ -17,13 +17,39 @@ ENC_LAYERS = 2
 DEC_LAYERS = 1
 VAE_LAYERS = 2
 LATENT_DIM = 16
+FREE_BITS = 0.05
+KL_WARMUP_FRAC = 0.2
+_IMAGENET_NORM = {}
+
+
+def resize(view):
+    return cv2.resize(view, (224, 224), interpolation=cv2.INTER_AREA)
 
 
 def resize_views(wrist, ego):
-    return np.stack([
-        [cv2.resize(view, (224, 224), interpolation=cv2.INTER_AREA) for view in views]
-        for views in zip(wrist, ego, strict=True)
-    ])
+    return np.stack([[resize(w), resize(e)] for w, e in zip(wrist, ego, strict=True)])
+
+
+def visual_batch(pixels):
+    x = pixels.permute(0, 3, 1, 2).to(torch.float32)
+    key = (x.device, x.dtype)
+    norm = _IMAGENET_NORM.get(key)
+    if norm is None:
+        mean = x.new_tensor([.485, .456, .406])[None, :, None, None]
+        std = x.new_tensor([.229, .224, .225])[None, :, None, None]
+        norm = (1. / (255. * std), -mean / std)
+        _IMAGENET_NORM[key] = norm
+    scale, bias = norm
+    return x.mul_(scale).add_(bias)
+
+
+def cvae_kl_loss(mu, logvar, free_bits=FREE_BITS):
+    kl_per_dim = .5 * (mu.square() + logvar.exp() - 1. - logvar)
+    mean_per_dim = kl_per_dim.mean(dim=0)
+    kl = kl_per_dim.sum(dim=-1).mean()
+    kl_loss = mean_per_dim.clamp_min(free_bits).sum()
+    active_dims = (mean_per_dim > free_bits).sum().to(mu.dtype)
+    return kl, kl_loss, active_dims
 
 
 def spatial_position():
@@ -88,16 +114,16 @@ class VisualStudent(nn.Module):
     def augment(x):
         brightness, contrast = x.new_empty((2, len(x), 1, 1, 1)).uniform_(.9, 1.1)
         color_gain = x.new_empty((len(x), 3, 1, 1)).uniform_(.92, 1.08)
-        x = x * brightness * color_gain
+        x.mul_(brightness * color_gain)
         mean = x.mean(dim=(1, 2, 3), keepdim=True)
-        return (mean + (x - mean) * contrast).clamp(0., 1.)
+        return x.sub_(mean).mul_(contrast).add_(mean).clamp_(0., 1.)
 
     def forward(self, images, state_hist, actions=None, action_is_pad=None):
         batch_size = images.shape[0]
-        pixels = images.flatten(0, 1).permute(0, 3, 1, 2).float().div(255.)
+        pixels = images.flatten(0, 1).permute(0, 3, 1, 2).to(torch.float32).div_(255.)
         if self.training:
             pixels = self.augment(pixels)
-        pixels = (pixels - self.rgb_mean) / self.rgb_scale
+        pixels.sub_(self.rgb_mean).div_(self.rgb_scale)
         visual = self.visual_proj(self.late(self.early(pixels))).flatten(2).transpose(1, 2)
         visual = visual.reshape(batch_size, 2, 49, D_MODEL)
         visual = visual + self.spatial_position + self.views.weight[:, None, :]

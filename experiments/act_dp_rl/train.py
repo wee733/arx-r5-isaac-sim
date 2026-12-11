@@ -1,34 +1,17 @@
 """Fit chunk-relative ACT on the specified Round 2 physical cohort."""
 import argparse
-import json
 from pathlib import Path
 
+import cv2
 import h5py
 import numpy as np
 import torch
 from torch.nn import functional as F
 
+from door_sim.datagen.recording import write_json
 from door_sim.env.contract import OPEN
-from .model import HORIZON, VIEWS, network, resize, visual_batch
-
-
-def training_paths(root, experiment):
-    layout = 'nominal' if experiment == 'm1' else 'stratified'
-    paths = sorted((root / layout).glob('seed-*.h5'))
-    if len(paths) != 5:
-        raise ValueError(f'expected five {layout} source episodes')
-    if experiment == 'm2':
-        directory = root / 'skillgen'
-        result = json.loads((directory / 'results.json').read_text())
-        successes = [directory / row['file'] for row in result['episodes'] if row['status'] == 'success']
-        if len(successes) != 100:
-            raise ValueError('M2 needs the 100 successful physical replays')
-        paths.extend(successes)
-    return paths
-
-
-FREE_BITS = 0.05
-KL_WARMUP_FRAC = 0.2
+from .dr import training_paths
+from .model import FREE_BITS, HORIZON, KL_WARMUP_FRAC, VIEWS, cvae_kl_loss, network, visual_batch
 
 
 def chunk_labels(measured, commands, ends):
@@ -48,7 +31,7 @@ def chunk_labels(measured, commands, ends):
 
 
 def load(paths):
-    states, commands, ends = [], [], []
+    states, commands, ends, lengths = [], [], [], []
     count = 0
     for path in paths:
         with h5py.File(path) as f:
@@ -59,6 +42,7 @@ def load(paths):
                 raise ValueError(f'invalid physical training episode {path}')
             states.append(s)
             commands.append(q)
+            lengths.append(len(q))
             count += len(q)
             ends.extend([count] * len(q))
     state, command = np.concatenate(states), np.concatenate(commands)
@@ -68,13 +52,17 @@ def load(paths):
     stats = {k: torch.from_numpy(v).cuda() for k, v in dict(state_mean=mean, state_scale=scale,
                                                              delta_mean=d_mean, delta_scale=d_scale).items()}
     images = [torch.empty((count, 224, 224, 3), dtype=torch.uint8, device='cuda') for _ in VIEWS]
+    staging = torch.empty((max(lengths), 224, 224, 3), dtype=torch.uint8, pin_memory=True)
+    staging_np = staging.numpy()
     start = 0
-    for path in paths:
+    for path, ep_len in zip(paths, lengths, strict=True):
+        end = start + ep_len
         with h5py.File(path) as f:
-            end = start + len(f['action_joint'])
             for name, pixels in zip(VIEWS, images, strict=True):
-                rgb = np.stack([resize(frame) for frame in f[f'obs/{name}_rgb']])
-                pixels[start:end].copy_(torch.from_numpy(rgb))
+                raw = f[f'obs/{name}_rgb'][:]
+                for i in range(ep_len):
+                    cv2.resize(raw[i], (224, 224), dst=staging_np[i], interpolation=cv2.INTER_AREA)
+                pixels[start:end].copy_(staging[:ep_len])
         start = end
     return torch.from_numpy((state-mean)/scale).cuda(), torch.from_numpy(labels).cuda(), torch.from_numpy(pad).cuda(), images, stats
 
@@ -102,10 +90,7 @@ def train(root, experiment, output, steps):
         pred, true = predictions[~pad], labels[~pad]
         l1 = F.l1_loss(pred[:, :6], true[:, :6])
         bce = F.binary_cross_entropy_with_logits(pred[:, 6], true[:, 6])
-        kl_per_dim = -.5*(1 + logvar - mu.square() - logvar.exp())
-        kl = kl_per_dim.sum(-1).mean()
-        kl_loss = kl_per_dim.mean(0).clamp_min(FREE_BITS).sum()
-        active_dims = (kl_per_dim.mean(0) > FREE_BITS).sum()
+        kl, kl_loss, active_dims = cvae_kl_loss(mu, logvar, FREE_BITS)
         beta = min(1., step / warmup_steps) * model.config.kl_weight
         loss = l1 + bce + beta*kl_loss
         optim.zero_grad(set_to_none=True)
@@ -121,7 +106,7 @@ def train(root, experiment, output, steps):
     info = dict(experiment=experiment, seed=1206, steps=steps, batch_size=24, horizon=HORIZON, visual_weights=weights,
                 trainable_visual_stages=['layer3','layer4'], vision_lr=2e-5, transformer_lr=1e-4, kl_weight=model.config.kl_weight,
                 frames=len(states), episodes=[str(p.relative_to(root)) for p in paths], losses=history)
-    (output / 'training.json').write_text(json.dumps(info, indent=2, allow_nan=False)+'\n')
+    write_json(output / 'training.json', info)
 
 
 if __name__ == '__main__':

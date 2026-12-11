@@ -17,13 +17,20 @@ if str(ROOT) not in sys.path:
 
 from door_sim.assets.workcell import load_workcell
 from door_sim.eval.eval_rollout import run_episode as run_nominal_episode
-from door_sim.rpc.policy import Client, send
+from door_sim.rpc.policy import Client, send, serve_sessions
 from experiments.act_dp_rl.dr import (
-    BLIND_PATH, BLIND_SEED, FRICTION_BUCKETS, KNOB_FINISHES, NOMINAL, PANEL_LOOKS, PHYSICS_RANGES,
+    BLIND_PATH, BLIND_SEED, KNOB_FINISHES, NOMINAL, PANEL_LOOKS, PHYSICS_RANGES,
     UNSEEN_PATH, generate_trials, load_trials, physics_for_trial,
 )
 from experiments.act_dp_rl.eval_dr import run_episode
-from experiments.act_dp_rl.rpc_session import serve_sessions
+
+
+def _wait_for_socket(path):
+    for _ in range(100):
+        if path.exists():
+            return
+        time.sleep(0.02)
+    raise AssertionError(f"socket {path} did not appear")
 
 
 def test_frozen_dr_unseen_and_blind_match_generator_and_usd_variants():
@@ -115,11 +122,7 @@ def test_eval_distinguishes_nonfinite_from_rpc_disconnect(tmp_path, monkeypatch)
     dropper = threading.Thread(target=drop_server, daemon=True)
     dropper.start()
     for path in (nan_sock, drop_sock):
-        for _ in range(100):
-            if path.exists():
-                break
-            time.sleep(0.02)
-        assert path.exists()
+        _wait_for_socket(path)
 
     class DummyCell:
         def variants(self, looks, finishes):
@@ -153,51 +156,20 @@ def test_eval_distinguishes_nonfinite_from_rpc_disconnect(tmp_path, monkeypatch)
     assert not drop_nom["opened_door"] and drop_nom["failure_stage"] == "rpc_disconnect"
 
 
-def test_dr_load_trials_fails_fast_on_missing_or_invalid_fields(tmp_path):
-    valid = load_trials(UNSEEN_PATH, randomize=True)
-
-    # Missing required DR key must crash with KeyError.
-    missing = copy.deepcopy(valid)
-    del missing[0]["handle_stiffness_scale"]
-    path = tmp_path / "missing.json"
-    path.write_text(json.dumps(missing))
-    with pytest.raises(KeyError, match="handle_stiffness_scale"):
-        load_trials(path, randomize=True)
-
-    # NaN value must fail fast.
-    nan_case = copy.deepcopy(valid)
-    nan_case[0]["panel_mass_scale"] = float("nan")
-    path.write_text(json.dumps(nan_case))
-    with pytest.raises(ValueError, match="panel_mass_scale"):
-        load_trials(path, randomize=True)
-
-    # Friction value not in exact prebuilt buckets must fail fast.
-    bad_friction = copy.deepcopy(valid)
-    bad_friction[0]["friction_scale"] = 0.777
-    assert 0.777 not in FRICTION_BUCKETS
-    path.write_text(json.dumps(bad_friction))
-    with pytest.raises(ValueError, match="bucket"):
-        load_trials(path, randomize=True)
-
-    # Unknown visual variant must fail fast.
-    bad_look = copy.deepcopy(valid)
-    bad_look[0]["panel_look"] = "neon_plastic"
-    path.write_text(json.dumps(bad_look))
-    with pytest.raises(ValueError, match="variant"):
-        load_trials(path, randomize=True)
-
-    # Out-of-bounds light color must fail fast.
-    bad_light = copy.deepcopy(valid)
-    bad_light[0]["light_color_rgb"] = [0.5, 0.9, 0.9]
-    path.write_text(json.dumps(bad_light))
-    with pytest.raises(ValueError, match="light_color_rgb"):
-        load_trials(path, randomize=True)
-
-    # Duplicate seed must fail fast.
-    dup_seed = copy.deepcopy(valid)
-    dup_seed[1]["seed"] = dup_seed[0]["seed"]
-    path.write_text(json.dumps(dup_seed))
-    with pytest.raises(ValueError, match="seed"):
+@pytest.mark.parametrize("name, mutate, exc, match", [
+    ("missing", lambda rows: rows[0].pop("handle_stiffness_scale"), KeyError, "handle_stiffness_scale"),
+    ("nan", lambda rows: rows[0].__setitem__("panel_mass_scale", float("nan")), ValueError, "panel_mass_scale"),
+    ("friction", lambda rows: rows[0].__setitem__("friction_scale", 0.777), ValueError, "bucket"),
+    ("look", lambda rows: rows[0].__setitem__("panel_look", "neon_plastic"), ValueError, "variant"),
+    ("light", lambda rows: rows[0].__setitem__("light_color_rgb", [0.5, 0.9, 0.9]), ValueError, "light_color_rgb"),
+    ("dup_seed", lambda rows: rows[1].__setitem__("seed", rows[0]["seed"]), ValueError, "seed"),
+])
+def test_dr_load_trials_fails_fast_on_missing_or_invalid_fields(tmp_path, name, mutate, exc, match):
+    rows = copy.deepcopy(load_trials(UNSEEN_PATH, randomize=True))
+    mutate(rows)
+    path = tmp_path / f"{name}.json"
+    path.write_text(json.dumps(rows))
+    with pytest.raises(exc, match=match):
         load_trials(path, randomize=True)
 
 
@@ -222,11 +194,7 @@ def test_rpc_session_isolates_connections_and_rejects_bad_ingress(tmp_path, monk
         target=serve_sessions, args=(sock_path, make_session, "joint_pos"), daemon=True
     )
     server_thread.start()
-    for _ in range(100):
-        if sock_path.exists():
-            break
-        time.sleep(0.02)
-    assert sock_path.exists()
+    _wait_for_socket(sock_path)
 
     rgb = np.zeros((1, 480, 640, 3), dtype=np.uint8)
     obs = dict(state=np.zeros((1, 20), dtype=np.float32), wrist_rgb=rgb, ego_rgb=rgb)

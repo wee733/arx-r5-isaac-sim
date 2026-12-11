@@ -16,10 +16,12 @@ from scipy.spatial.transform import Rotation
 from door_sim.assets.workcell import ROOT, load_workcell
 from door_sim.datagen.recording import write_json
 from door_sim.env.contract import OPEN, finite, matrices
-from door_sim.eval.score import FIELDS, MAX_CONTACT_FORCE_N, score
+from door_sim.eval.score import (
+    FIELDS, GRASP_DISTANCE, GRASP_FORCE, MAX_CONTACT_FORCE_N, SPEED_LIMIT, UNLOCK_DEG, UNLOCK_LATCH_M, score,
+)
 
 from .dr import (FRICTION_BUCKETS, HANDLE_D, HANDLE_K, HINGE_D, JOINT_JITTER, PANEL_MASS, PHYSICS_RANGES,
-                 STATION_LIMIT, UNSEEN_PATH, load_trials, physics_for_trial)
+                 STATION_LIMIT, UNSEEN_PATH, load_trials, physics_for_trial, training_paths)
 
 OUTPUT = ROOT / "generated/round3_rl_dagger"
 DATA = ROOT / "generated/clean_round2"
@@ -35,13 +37,7 @@ PPO_LR, EXPLORATION_STD = 2e-4, .22
 
 
 def cohort(root):
-    seeds = sorted((root / "stratified").glob("seed-*.h5"))
-    skillgen = root / "skillgen"
-    rows = json.loads((skillgen / "results.json").read_text())["episodes"]
-    successes = [skillgen / row["file"] for row in rows if row["status"] == "success"]
-    if len(seeds) != 5 or len(successes) != 100 or len(set(successes)) != 100:
-        raise ValueError("Expected five stratified sources and 100 distinct successful SkillGen replays")
-    return seeds + successes
+    return training_paths(root, "m2")
 
 
 def expert_recording(path):
@@ -78,16 +74,16 @@ def extract_rsi(data, output):
         # Observation row t follows the last physics substep of command t - 1.
         before = physical[3:-1:4]
         hinge, handle, latch, _, _, distance = before[:, :6].T
-        grasp_seen = np.logical_or.accumulate(physical[:, 3:5].min(axis=1) >= 3.)[3:-1:4]
-        unlock_seen = np.logical_or.accumulate((physical[:, 1] >= 43.5) & (physical[:, 2] >= .0154))[3:-1:4]
+        grasp_seen = np.logical_or.accumulate(physical[:, 3:5].min(axis=1) >= GRASP_FORCE)[3:-1:4]
+        unlock_seen = np.logical_or.accumulate((physical[:, 1] >= UNLOCK_DEG) & (physical[:, 2] >= UNLOCK_LATCH_M))[3:-1:4]
         open_grip = (q[1:, 6] >= .024) & (command[:-1, 6] == np.float32(OPEN))
         before_grasp = open_grip & ~grasp_seen & (handle < 5.) & (hinge < 2.)
         substeps = physical.reshape(-1, 4, len(FIELDS))[:-1]
         closed = command[:-1, 6] == 0.
-        valid = closed & ((substeps[:, :, 5] <= .015) & (substeps[:, :, 3:5].min(axis=2) >= 3.)).all(axis=1)
+        valid = closed & ((substeps[:, :, 5] <= GRASP_DISTANCE) & (substeps[:, :, 3:5].min(axis=2) >= GRASP_FORCE)).all(axis=1)
         masks = ((distance >= .03) & (distance <= .08) & before_grasp,
-                 (distance <= .015) & before_grasp,
-                 (handle >= 43.5) & (latch >= .0154) & (hinge < 3.) & valid,
+                 (distance <= GRASP_DISTANCE) & before_grasp,
+                 (handle >= UNLOCK_DEG) & (latch >= UNLOCK_LATCH_M) & (hinge < 3.) & valid,
                  (hinge >= 8.) & (hinge <= 25.) & unlock_seen & valid)
         arm = np.column_stack((q[1:], q[1:, 6]))
         door = np.column_stack((np.deg2rad(hinge), np.deg2rad(handle), latch))
@@ -336,32 +332,33 @@ def evaluate_link(env, actor, bank, path, seed, phases, iterations, minimum):
     n = len(rows)
     train_bank, rng_state = env.rsi_bank, env.rng.get_state()
     totals = env.metric_totals.clone()
-    env.rng.manual_seed(seed)
-    env.rsi_bank = {key: torch.as_tensor(value, device=env.device) for key, value in bank.items()}
-    env.eval_rows[:n] = torch.as_tensor(rows, device=env.device)
+    try:
+        env.rng.manual_seed(seed)
+        env.rsi_bank = {key: torch.as_tensor(value, device=env.device) for key, value in bank.items()}
+        env.eval_rows[:n] = torch.as_tensor(rows, device=env.device)
 
-    obs, _ = env.reset()
-    initial = obs["policy"][:n].clone()
-    station = env.stations[:n].cpu().numpy().copy()
-    physics = env.physics[:n].cpu().numpy().copy()
-    ticks, cmds, actions = [], [], []
-    finished = torch.zeros(n, dtype=torch.bool, device=env.device)
-    control_steps = torch.zeros(n, dtype=torch.int32, device=env.device)
-    for _ in range(EPISODE_STEPS):
-        action = actor(obs["policy"])
-        obs, _, dead, timeout, _ = env.step(action)
-        ticks.append(env.trace[:n].clone())
-        cmds.append(env.executed_cmd[:n].clone())
-        actions.append(action[:n].clone())
-        control_steps += ~finished
-        finished |= (dead | timeout)[:n]
-        if bool(finished.all()):
-            break
-
-    env.rsi_bank = train_bank
-    env.rng.set_state(rng_state)
-    env.metric_totals.copy_(totals)
-    env.reset()
+        obs, _ = env.reset()
+        initial = obs["policy"][:n].clone()
+        station = env.stations[:n].cpu().numpy().copy()
+        physics = env.physics[:n].cpu().numpy().copy()
+        ticks, cmds, actions = [], [], []
+        finished = torch.zeros(n, dtype=torch.bool, device=env.device)
+        control_steps = torch.zeros(n, dtype=torch.int32, device=env.device)
+        for _ in range(EPISODE_STEPS):
+            action = actor(obs["policy"])
+            obs, _, dead, timeout, _ = env.step(action)
+            ticks.append(env.trace[:n].clone())
+            cmds.append(env.executed_cmd[:n].clone())
+            actions.append(action[:n].clone())
+            control_steps += ~finished
+            finished |= (dead | timeout)[:n]
+            if bool(finished.all()):
+                break
+    finally:
+        env.rsi_bank = train_bank
+        env.rng.set_state(rng_state)
+        env.metric_totals.copy_(totals)
+        env.reset()
 
     physical, commands, actions = (torch.stack(values, dim=1).cpu().numpy() for values in (ticks, cmds, actions))
     initial, control_steps = initial.cpu().numpy(), control_steps.cpu().numpy()
@@ -528,7 +525,7 @@ def train(args, output):
 
 @torch.inference_mode()
 def eval_cpu_checkpoint(env, checkpoint, output, suites, *, max_steps):
-    from .rl_env import MAX_LEAD, OBS_DIM, OBS_SLICES, PULL_ROLL_RAD, SPEED_LIMIT, SUBSTEPS, lm, rotvec_quat
+    from .rl_env import MAX_LEAD, OBS_DIM, OBS_SLICES, PULL_ROLL_RAD, lm, rotvec_quat
 
     policy = torch.jit.load(str(checkpoint), map_location="cpu").eval()
     samples_dir = output / "trajectories"

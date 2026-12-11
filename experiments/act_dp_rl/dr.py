@@ -85,5 +85,28 @@ def physics_for_trial(row, *, randomize):
     return tuple(row[key] for key in PHYSICS_RANGES) if randomize else NOMINAL
 
 
+def training_paths(root, experiment):
+    layout = "nominal" if experiment == "m1" else "stratified"
+    paths = sorted((root / layout).glob("seed-*.h5"))
+    if len(paths) != 5:
+        raise ValueError(f"expected five {layout} source episodes")
+    if experiment == "m2":
+        directory = root / "skillgen"
+        result = json.loads((directory / "results.json").read_text())
+        successes = [directory / row["file"] for row in result["episodes"] if row["status"] == "success"]
+        if len(successes) != 100 or len(set(successes)) != 100:
+            raise ValueError("M2 needs 100 distinct successful physical replays")
+        paths.extend(successes)
+    return paths
+
+
+def reset_dr_batch(cell, looks, finishes, light_intensity, light_color, light_elevation, light_azimuth,
+                   seed, stations, physics):
+    cell.variants(looks, finishes)
+    cell.lighting(light_intensity, light_color, light_elevation, light_azimuth)
+    cell.reset(seed, np.asarray(stations))
+    cell.reset_physics(physics)
+
+
 if __name__ == "__main__":
     print(json.dumps(generate_trials(), indent=2, allow_nan=False))

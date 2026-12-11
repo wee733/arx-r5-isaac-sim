@@ -7,19 +7,21 @@ import json
 from math import cos, pi
 from pathlib import Path
 from time import perf_counter
+from typing import NamedTuple
 
 import cv2
 import h5py
 import numpy as np
 import torch
 
+from door_sim.datagen.recording import write_json
 from door_sim.env.contract import OPEN
 from .dp_model import (
     DELTA_SPAN_FLOOR, HORIZON, IMAGENET_WEIGHTS, N_ACTION_STEPS, N_OBS_STEPS,
-    delta_span, network, observations, prior_noise,
+    decode, network, observations, prior_noise,
 )
-from .model import VIEWS, resize
-from .train import training_paths
+from .dr import training_paths
+from .model import VIEWS
 
 EPISODES = 105
 VAL_EPISODES = 10
@@ -35,9 +37,21 @@ WEIGHT_DECAY = 1e-4
 GRAD_CLIP = 1.0
 
 
+class Cohort(NamedTuple):
+    states: torch.Tensor
+    history: torch.Tensor
+    labels: torch.Tensor
+    pad: torch.Tensor
+    delta: torch.Tensor
+    images: torch.Tensor
+    train_frame_end: int
+
+
 def load_cohort(paths):
     image_bank = torch.empty((FRAMES, len(VIEWS), 224, 224, 3), dtype=torch.uint8, device="cuda")
     states, commands, episode_starts, episode_ends = [], [], [], []
+    staging = torch.empty((512, 224, 224, 3), dtype=torch.uint8, pin_memory=True)
+    staging_np = staging.numpy()
     start = 0
     train_frame_end = None
     for index, path in enumerate(paths):
@@ -51,12 +65,17 @@ def load_cohort(paths):
                     or not np.isfinite(state).all() or not np.isfinite(command).all()
                     or not np.isin(command[:, 6], np.array([0.0, OPEN], dtype=np.float32)).all()):
                 raise ValueError(f"invalid physical episode {path}")
+            if count > len(staging):
+                staging = torch.empty((count, 224, 224, 3), dtype=torch.uint8, pin_memory=True)
+                staging_np = staging.numpy()
             for camera, view in enumerate(VIEWS):
                 frames = source[f"obs/{view}_rgb"]
                 if frames.shape != (count, 480, 640, 3) or frames.dtype != np.uint8:
                     raise ValueError(f"invalid {view} RGB stream in {path}")
-                pixels = np.stack([resize(frame) for frame in frames])
-                image_bank[start:end, camera].copy_(torch.from_numpy(pixels))
+                raw = frames[:]
+                for i in range(count):
+                    cv2.resize(raw[i], (224, 224), dst=staging_np[i], interpolation=cv2.INTER_AREA)
+                image_bank[start:end, camera].copy_(staging[:count])
         states.append(state)
         commands.append(command)
         episode_starts.extend([start] * count)
@@ -97,16 +116,15 @@ def load_cohort(paths):
         "max_delta": maximum,
     }
     arrays = tuple(torch.from_numpy(array).cuda() for array in (state, history, labels, pad, delta))
-    return (*arrays, image_bank, train_frame_end), {key: torch.from_numpy(value).cuda() for key, value in stats.items()}
+    return Cohort(*arrays, image_bank, train_frame_end), {key: torch.from_numpy(value).cuda() for key, value in stats.items()}
 
 
 def make_batch(cohort, stats, anchors):
-    states, history, labels, pad, _delta, images, _split = cohort
-    history_indices = history[anchors]
+    history_indices = cohort.history[anchors]
     return {
-        **observations(states[history_indices], images[history_indices], stats),
-        "action": labels[anchors],
-        "action_is_pad": pad[anchors],
+        **observations(cohort.states[history_indices], cohort.images[history_indices], stats),
+        "action": cohort.labels[anchors],
+        "action_is_pad": cohort.pad[anchors],
     }
 
 
@@ -121,9 +139,8 @@ def lr_factor(index):
 def measure(model, cohort, stats):
     seed = SEED + 1
     generator = torch.Generator(device="cuda").manual_seed(seed)
-    train_frame_end = cohort[6]
-    val_count = FRAMES - train_frame_end
-    anchors = train_frame_end + torch.randperm(val_count, generator=generator, device="cuda")[:min(256, val_count)]
+    val_count = FRAMES - cohort.train_frame_end
+    anchors = cohort.train_frame_end + torch.randperm(val_count, generator=generator, device="cuda")[:min(256, val_count)]
     predictions = []
     for indices in anchors.split(16):
         batch = make_batch(cohort, stats, indices)
@@ -131,10 +148,10 @@ def measure(model, cohort, stats):
     predicted = torch.cat(predictions)
     if not torch.isfinite(predicted).all() or predicted.abs().max() > 1.0:
         raise FloatingPointError("invalid DDIM action reconstruction")
-    truth = cohort[2][anchors, :N_ACTION_STEPS]
-    valid = ~cohort[3][anchors, :N_ACTION_STEPS]
-    true_delta = cohort[4][anchors, :N_ACTION_STEPS]
-    pred_delta = ((predicted[..., :6] + 1.0) * 0.5) * delta_span(stats)[:N_ACTION_STEPS] + stats["min_delta"][:N_ACTION_STEPS]
+    truth = cohort.labels[anchors, :N_ACTION_STEPS]
+    valid = ~cohort.pad[anchors, :N_ACTION_STEPS]
+    true_delta = cohort.delta[anchors, :N_ACTION_STEPS]
+    pred_delta = decode(predicted, 0.0, stats)[..., :6]
     absolute_error = (pred_delta - true_delta).abs()
     metrics = {
         "split": f"held-out last {VAL_EPISODES} episodes from the Round 2 M2 cohort",
@@ -204,11 +221,10 @@ def train(root, output):
     )
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_factor)
 
-    train_frame_end = cohort[6]
     curve = []
     began = perf_counter()
     for step in range(1, STEPS + 1):
-        anchors = torch.randint(train_frame_end, (BATCH_SIZE,), device="cuda")
+        anchors = torch.randint(cohort.train_frame_end, (BATCH_SIZE,), device="cuda")
         batch = make_batch(cohort, stats, anchors)
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -247,7 +263,7 @@ def train(root, output):
         offline_denoising=metrics,
     )
     for name, data in (("dp_training.json", receipt), ("dp_latency.json", latency)):
-        (output / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+        write_json(output / name, data)
     print(json.dumps({"offline_denoising": metrics, "latency": latency}, allow_nan=False), flush=True)
 
 

@@ -1,7 +1,10 @@
 """Length-prefixed NumPy arrays over a Unix socket. One connection per physical reset."""
 import io
+import logging
+from pathlib import Path
 import socket
 import struct
+from contextlib import closing
 
 import numpy as np
 
@@ -53,27 +56,48 @@ def validate_chunk(chunk):
     return chunk
 
 
-def serve(path, predict, action_space):
+def serve_sessions(path, session_factory, action_space):
+    path = Path(path)
     with socket.socket(socket.AF_UNIX) as listener:
         listener.bind(str(path))
-        path.chmod(0o600)
         try:
+            path.chmod(0o600)
             listener.listen()
             while True:
                 conn, _ = listener.accept()
-                with conn:
-                    conn.settimeout(180)
-                    previous = -np.inf
-                    send(conn, action_space=action_space)
-                    request = receive(conn)
-                    while str(request["op"]) == "predict":
-                        previous, features = observation(request, previous)
-                        send(conn, timestamp=previous, chunk=predict(*features))
-                        request = receive(conn)
-                    if str(request["op"]) != "end":
-                        raise ValueError("unknown RPC operation")
+                with closing(conn):
+                    session = session_factory()
+                    try:
+                        conn.settimeout(180)
+                        previous = -np.inf
+                        send(conn, action_space=action_space)
+                        while True:
+                            request = receive(conn)
+                            op = str(request["op"])
+                            if op == "end":
+                                break
+                            if op != "predict":
+                                raise ValueError(f"unknown RPC operation {op!r}")
+                            previous, features = observation(request, previous)
+                            chunk = validate_chunk(session(*features))
+                            send(conn, timestamp=previous, chunk=chunk)
+                    except (EOFError, ConnectionError):
+                        pass  # Closing a socket discards its session, even without an end message.
+                    except (FloatingPointError, TimeoutError, KeyError, ValueError) as error:
+                        code = "nonfinite" if isinstance(error, FloatingPointError) else "invalid"
+                        logging.warning("PolicyRPC session closed (%s): %s", code, error)
+                        try:
+                            send(conn, error=code, detail=str(error))
+                        except OSError:
+                            pass
+                    finally:
+                        del session
         finally:
             path.unlink()
+
+
+def serve(path, predict, action_space):
+    serve_sessions(path, lambda: predict, action_space)
 
 
 class Client:

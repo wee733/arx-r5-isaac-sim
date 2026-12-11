@@ -6,15 +6,25 @@ from scipy.spatial.transform import Rotation
 OPEN = 0.028
 
 
+def urdf_joint_specs(urdf_path, joint_names):
+    urdf = ElementTree.parse(urdf_path).getroot()
+    xyz, rpy, axes, limits = [], [], [], []
+    for name in joint_names:
+        joint = urdf.find(f"./joint[@name='{name}']")
+        origin, limit = joint.find("origin"), joint.find("limit")
+        xyz.append(np.fromstring(origin.attrib["xyz"], sep=" "))
+        rpy.append(np.fromstring(origin.attrib["rpy"], sep=" "))
+        axes.append(np.fromstring(joint.find("axis").attrib["xyz"], sep=" "))
+        limits.append([float(limit.attrib[key]) for key in ("lower", "upper", "velocity")])
+    return (np.asarray(xyz, dtype=np.float64), np.asarray(rpy, dtype=np.float64),
+            np.asarray(axes, dtype=np.float64), np.asarray(limits, dtype=np.float64))
+
+
 def urdf_joint_limits(robot_spec):
-    urdf = ElementTree.parse(robot_spec["directory"] / robot_spec["semantics"]["planning_files"]["urdf"]).getroot()
+    urdf_path = robot_spec["directory"] / robot_spec["semantics"]["planning_files"]["urdf"]
     names = [path.rsplit("/", 1)[-1] for path in
              (*robot_spec["semantics"]["joints"]["arm"], robot_spec["semantics"]["joints"]["fingers"][0])]
-    limits = []
-    for name in names:
-        limit = urdf.find(f"./joint[@name='{name}']/limit")
-        limits.append((float(limit.attrib["lower"]), float(limit.attrib["upper"])))
-    return np.asarray(limits, dtype=np.float32)
+    return urdf_joint_specs(urdf_path, names)[3][:, :2].astype(np.float32)
 
 
 def clamp_joint_target(q_meas, target, limits, max_lead):

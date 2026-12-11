@@ -1,11 +1,9 @@
 """Offline timing of a fixed Cartesian arc in the robot's bounded joint space."""
-from xml.etree import ElementTree as ET
-
 import numpy as np
 from scipy.optimize import lsq_linear
 from scipy.spatial.transform import Rotation
 
-from door_sim.env.contract import matrices
+from door_sim.env.contract import matrices, urdf_joint_specs
 
 
 def hinge_arc(twist, center, progress):
@@ -14,18 +12,9 @@ def hinge_arc(twist, center, progress):
 
 
 def joint_speed_profile(urdf, start, twist, center):
-    robot = ET.parse(urdf)
-    joints = [robot.find(f"joint[@name='joint{i}']") for i in range(1, 7)]
-    origins, axes, limits = [], [], []
-    for joint in joints:
-        origin, limit = joint.find('origin'), joint.find('limit')
-        xyz = np.fromstring(origin.attrib['xyz'], sep=' ')
-        rpy = np.fromstring(origin.attrib['rpy'], sep=' ')
-        origins.append(matrices(xyz, Rotation.from_euler('xyz', rpy)))
-        axes.append(np.fromstring(joint.find('axis').attrib['xyz'], sep=' '))
-        limits.append([float(limit.attrib[k]) for k in ('lower', 'upper', 'velocity')])
-    lower, upper, velocity = np.asarray(limits).T
-    axes = np.asarray(axes)
+    xyz, rpy, axes, limits = urdf_joint_specs(urdf, [f"joint{i}" for i in range(1, 7)])
+    origins = [matrices(pos, Rotation.from_euler('xyz', rot)) for pos, rot in zip(xyz, rpy, strict=True)]
+    lower, upper, velocity = limits.T
 
     def forward(q):
         tool = np.eye(4)

@@ -10,17 +10,25 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from .dagger_model import (
-    EXEC_HORIZON, HISTORY, HORIZON, ResNet18_Weights, StudentSession, VisualStudent, append_state,
-    load_student, predict_chunk, resize_views,
+from door_sim.datagen.recording import write_json
+from door_sim.eval.score import (
+    GRASP_DISTANCE, GRASP_FORCE, HOLD_TICKS, MAX_CONTACT_FORCE_N, OPEN_DEG, SPEED_LIMIT,
+    UNLOCK_DEG, UNLOCK_LATCH_M,
 )
-from .dr import FRICTION_BUCKETS, KNOB_FINISHES, LIGHT_COLOR_RANGE, LIGHT_RANGES, PANEL_LOOKS, PHYSICS_RANGES, STATION_LIMIT
+from .dagger_model import (
+    EXEC_HORIZON, FREE_BITS, HISTORY, HORIZON, KL_WARMUP_FRAC, ResNet18_Weights, StudentSession,
+    VisualStudent, append_state, cvae_kl_loss, load_student, predict_chunk, resize_views,
+)
+from .dr import (
+    FRICTION_BUCKETS, KNOB_FINISHES, LIGHT_COLOR_RANGE, LIGHT_RANGES, PANEL_LOOKS, PHYSICS_RANGES,
+    STATION_LIMIT, reset_dr_batch,
+)
 
 COLLECT_ENVS = 4
-FREE_BITS = 0.05
-KL_WARMUP_FRAC = 0.2
 TRACKING_SCALE_FLOOR = 0.05
 MAX_TAKEOVER_RATIO = 0.15
+_HIST_OFFSETS = np.arange(HISTORY - 1, -1, -1)
+_HORIZON_OFFSETS = np.arange(HORIZON)
 # Collection mode, directory, round index, seed, episode count.
 COLLECTIONS = {
     "0": ("teacher", "round-0b", 0, 5064, 64),
@@ -28,13 +36,32 @@ COLLECTIONS = {
     "1": ("takeover", "round-1", 1, 5100, 32),
     "2": ("takeover", "round-2", 2, 5200, 32),
 }
-TRAIN_STEPS = {"0": 12000, "1": 3000, "2": 3000, "3": 16000}
 
 
-def report(path, result):
-    temporary = path.with_suffix(".writing")
-    temporary.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    temporary.replace(path)
+@dataclass(frozen=True)
+class TrainSpec:
+    round_index: int
+    steps: int
+    clean_folders: tuple[str, ...]
+    recovery_folders: tuple[str, ...]
+    warm_start: str | None
+    head_lr: float
+    backbone_lr: float
+    min_batch: int
+    require_seed_round0: bool = False
+
+
+TRAIN_ROUNDS = {
+    "0": TrainSpec(0, 12000, ("round-0b",), (), None, 1e-4, 2e-5, 1),
+    "1": TrainSpec(1, 3000, ("round-0b",), ("round-1",), "student-v0.pt", 5e-5, 1e-5, 4),
+    "2": TrainSpec(2, 3000, ("round-0b",), ("round-1", "round-2"), "student-v1.pt", 5e-5, 1e-5, 4),
+    "3": TrainSpec(3, 16000, ("round-0b", "round-0c"), ("round-1", "round-2"), None, 1e-4, 2e-5, 2, True),
+}
+
+
+def is_recovered_open(row):
+    return (row["reached_knob"] and row["grasped_knob"]
+            and row["unlocked_latch"] and row["longest_open_s"] >= HOLD_TICKS / 120.)
 
 
 def camera_probe(output, *, baseline):
@@ -78,13 +105,13 @@ def camera_probe(output, *, baseline):
         receipt = dict(control_steps=300, simulated_seconds=10, wall_seconds=monotonic() - start,
                        brightness_reference=reference.tolist(), brightness_collector=means.tolist(),
                        absolute_mean_difference=difference.tolist(), mean_absolute_image_change=changes)
-        report(output / "camera_probe.json", receipt)
+        write_json(output / "camera_probe.json", receipt)
         np.savez_compressed(output / "camera_probe_frames.npz", nominal=at_rest, panel=panel, knob=knobs, lighting=light)
         print(receipt, flush=True)
         assert difference.max() < 3. / 255., "camera mean brightness differs from Workcell(1)"
         for name, change in changes.items():
             assert np.max(change) > .0001, f"{name} did not change the camera image"
-        report(output / "camera_pass.json", receipt)
+        write_json(output / "camera_pass.json", receipt)
     finally:
         cell.env.close()
 
@@ -130,11 +157,12 @@ def teacher_reference(output, teacher_path):
 
 def reset_batch(cell, batch, seed):
     light = batch["lighting"]
-    cell.variants(batch["panel_look"], batch["knob_finish"])
-    cell.lighting(light["light_intensity_scale"], light["light_color_rgb"],
-                  light["light_elevation_deg"], light["light_azimuth_deg"])
-    cell.reset(seed, np.asarray(batch["station"]))
-    cell.reset_physics(batch["physics"])
+    reset_dr_batch(
+        cell, batch["panel_look"], batch["knob_finish"],
+        light["light_intensity_scale"], light["light_color_rgb"],
+        light["light_elevation_deg"], light["light_azimuth_deg"],
+        seed, batch["station"], batch["physics"],
+    )
 
 
 class Takeover:
@@ -172,10 +200,9 @@ class Takeover:
 @torch.inference_mode()
 def rollout(cell, teacher, student, switch_steps, *, record, parity, exec_horizon=EXEC_HORIZON):
     from door_sim.eval.ensemble import TemporalEnsemble
-    from door_sim.eval.score import MAX_CONTACT_FORCE_N, score
+    from door_sim.eval.score import score
     from door_sim.rpc.policy import validate_chunk
-    from .rl_env import (EPISODE_STEPS, GRASP_DISTANCE, GRASP_FORCE, HOLD_TICKS, MAX_LEAD,
-                         OPEN_DEG, SPEED_LIMIT, UNLOCK_DEG, UNLOCK_LATCH_M)
+    from .rl_env import EPISODE_STEPS, MAX_LEAD
 
     n = COLLECT_ENVS
     contact = torch.zeros(n, dtype=torch.bool)
@@ -212,8 +239,11 @@ def rollout(cell, teacher, student, switch_steps, *, record, parity, exec_horizo
 
         label = target.numpy()
         joint = label.copy()
-        if record or student is not None:
-            pixels = resize_views(obs["wrist_rgb"], obs["ego_rgb"])
+        active_ids = np.flatnonzero(active)
+        pixels = None
+        if record:
+            resized = resize_views(obs["wrist_rgb"][active_ids], obs["ego_rgb"][active_ids])
+            pixels = dict(zip(active_ids.tolist(), resized, strict=True))
         if student is not None:
             history = np.stack([append_state(h, s) for h, s in zip(histories, state, strict=True)])
             if step:
@@ -223,15 +253,19 @@ def rollout(cell, teacher, student, switch_steps, *, record, parity, exec_horizo
                         starts[i], reasons[i], teacher_control[i] = step, reason, True
             roll_in = np.flatnonzero(active & ~teacher_control)
             if roll_in.size:
-                chunks = predict_chunk(student, "cuda:0", pixels, history)
-                for i in roll_in:
-                    joint[i] = ensembles[i].action(validate_chunk(chunks[i, :exec_horizon]))
+                if pixels is not None:
+                    student_pixels = np.stack([pixels[i] for i in roll_in])
+                else:
+                    student_pixels = resize_views(obs["wrist_rgb"][roll_in], obs["ego_rgb"][roll_in])
+                chunks = predict_chunk(student, "cuda:0", student_pixels, history[roll_in])
+                for j, i in enumerate(roll_in):
+                    joint[i] = ensembles[i].action(validate_chunk(chunks[j, :exec_horizon]))
 
         joint[~active] = obs["q_meas"][~active]
         trace = cell.step(joint)
         executed = cell.last
         cell.update_teacher(trace, executed)
-        for i in np.flatnonzero(active):
+        for i in active_ids:
             traces[i].extend(trace[i])
             if record:
                 values = (pixels[i], state[i], label[i], executed[i], teacher_control[i], trace[i])
@@ -259,11 +293,8 @@ def rollout(cell, teacher, student, switch_steps, *, record, parity, exec_horizo
             suffix = physical[start * 4:]
             max_force = float(suffix[:, 3:5].max()) if suffix_frames else None
             peak_vel = float(np.abs(suffix[:, 7:]).max()) if suffix_frames else None
-            recovered_open = (result["reached_knob"] and result["grasped_knob"]
-                              and result["unlocked_latch"] and result["longest_open_s"] >= 0.5)
-            accepted = ((result["opened_door"] if start == 0 else recovered_open)
-                        and suffix_frames >= 8 and max_force <= MAX_CONTACT_FORCE_N
-                        and peak_vel <= SPEED_LIMIT)
+            accepted = (is_recovered_open(result) and suffix_frames >= 8
+                        and max_force <= MAX_CONTACT_FORCE_N and peak_vel <= SPEED_LIMIT)
             result.update(handover_step=start, handover_reason=reasons[i], suffix_frames=suffix_frames,
                           teacher_suffix_max_single_n=max_force, teacher_suffix_peak_vel=peak_vel,
                           accepted=accepted)
@@ -287,8 +318,6 @@ def teacher_probe(output, teacher_path):
             batch = sample_batch(rng, COLLECT_ENVS)
             reset_batch(cell, batch, seed)
             outcomes, _, privilege, errors = rollout(cell, teacher, None, (), record=False, parity=gpu_teacher)
-            # Preserve the verified probe batches after removing per-step mixing draws.
-            rng.bit_generator.advance(COLLECT_ENVS * max(row["frames"] for row in outcomes))
             observed.append(privilege)
             device_error.extend(errors)
             episodes.extend(outcomes)
@@ -301,11 +330,11 @@ def teacher_probe(output, teacher_path):
                      reset_observation_max_abs_error=float(error[0].max()),
                      first_16_observation_errors={k: float(error[:, :, v].max()) for k, v in OBS_SLICES.items()})
     np.savez_compressed(output / "teacher_probe_observations.npz", collector=observed, m2_cpu_reference=reference)
-    report(output / "teacher_probe.json", scorecard)
+    write_json(output / "teacher_probe.json", scorecard)
     assert error[0].max() < 1e-4, "collector reset observation is misaligned with M2"
     assert max(device_error) < 1e-4, "teacher targets disagree between CPU and GPU"
     assert scorecard["successes"] / len(episodes) >= .85, "collector teacher success below 85%"
-    report(output / "teacher_pass.json", scorecard)
+    write_json(output / "teacher_pass.json", scorecard)
 
 
 def save_episode(path, buffer):
@@ -379,10 +408,10 @@ def collect(output, teacher_path, round_name, mode, *, resume):
             accepted = sum(row["accepted"] for row in episodes)
             successes = sum(row["opened_door"] for row in episodes)
             reasons = dict(Counter(row["handover_reason"] for row in episodes))
-            report(out / "collection.json", dict(round=round_index, mode=mode, seed=seed, expected_episodes=count,
-                                                 roll_in_checkpoint=roll_in_checkpoint, exec_horizon=exec_horizon,
-                                                 episodes=episodes, successes=successes, accepted=accepted,
-                                                 rejected=len(episodes) - accepted, handover_reasons=reasons))
+            write_json(out / "collection.json", dict(round=round_index, mode=mode, seed=seed, expected_episodes=count,
+                                                     roll_in_checkpoint=roll_in_checkpoint, exec_horizon=exec_horizon,
+                                                     episodes=episodes, successes=successes, accepted=accepted,
+                                                     rejected=len(episodes) - accepted, handover_reasons=reasons))
             print(f"{out.name} {len(episodes)}/{count}, opened {successes}, accepted {accepted}, {reasons}", flush=True)
     finally:
         cell.env.close()
@@ -394,20 +423,44 @@ class Episode:
     state: np.ndarray
     issued_joint: np.ndarray
     start: int
+    rgb_offset: int = 0
+
+    def fill_window(self, anchor, rgb_dst, history_dst, action_dst, pad_dst):
+        length = len(self.state)
+        rgb_dst[...] = self.rgb[anchor - self.rgb_offset]
+        history_dst[...] = self.state[np.maximum(anchor - _HIST_OFFSETS, 0)]
+        future = anchor + _HORIZON_OFFSETS
+        pad_dst[...] = future >= length
+        issued = self.issued_joint[np.minimum(future, length - 1)]
+        np.subtract(issued[:, :6], self.state[anchor, :6], out=action_dst[:, :6])
+        action_dst[:, 6] = issued[:, 6] > 0.
 
     def window(self, anchor):
-        historical = np.maximum(anchor - np.arange(HISTORY - 1, -1, -1), 0)
-        future = anchor + np.arange(HORIZON)
-        pad = future >= len(self.state)
-        issued = self.issued_joint[np.minimum(future, len(self.state) - 1)]
-        actions = np.column_stack((issued[:, :6] - self.state[anchor, :6], issued[:, 6] > 0.))
-        return self.rgb[anchor], self.state[historical], actions, pad
+        rgb = np.empty_like(self.rgb[0])
+        history = np.empty((HISTORY, 20), dtype=np.float32)
+        actions = np.empty((HORIZON, 7), dtype=np.float32)
+        pad = np.empty((HORIZON,), dtype=bool)
+        self.fill_window(anchor, rgb, history, actions, pad)
+        return rgb, history, actions, pad
+
+
+class SamplePool:
+    def __init__(self, episodes):
+        self.episodes = episodes
+        weights = np.array([len(ep.state) - ep.start for ep in episodes], dtype=np.float64)
+        self.probs = weights / weights.sum()
+
+    def fill(self, count, rng, dsts, offset=0):
+        rgb_buf, hist_buf, act_buf, pad_buf = dsts
+        for slot, i in enumerate(rng.choice(len(self.episodes), size=count, p=self.probs), start=offset):
+            ep = self.episodes[int(i)]
+            anchor = int(rng.integers(ep.start, len(ep.state)))
+            ep.fill_window(anchor, rgb_buf[slot], hist_buf[slot], act_buf[slot], pad_buf[slot])
 
 
 def load_pool(folders, *, takeover):
     import h5py
     from door_sim.env.contract import OPEN, finite
-    from door_sim.eval.score import MAX_CONTACT_FORCE_N
 
     pool, counts = [], {}
     for folder in folders:
@@ -418,7 +471,8 @@ def load_pool(folders, *, takeover):
         seen = set()
         admitted = 0
         for row in rows:
-            clean = row["opened_door"] and row["max_single_finger_n"] <= MAX_CONTACT_FORCE_N and row["peak_joint_vel_rad_s"] <= 5.
+            clean = (row["opened_door"] and row["max_single_finger_n"] <= MAX_CONTACT_FORCE_N
+                     and row["peak_joint_vel_rad_s"] <= SPEED_LIMIT)
             if not (row["accepted"] if takeover else clean):
                 continue
             path = folder / row["file"]
@@ -435,20 +489,19 @@ def load_pool(folders, *, takeover):
                     raise ValueError(f"invalid state or issued joint commands in {path}")
                 if takeover:
                     control = stream["teacher_control"][:]
-                    recovered_open = (row["reached_knob"] and row["grasped_knob"]
-                                      and row["unlocked_latch"] and row["longest_open_s"] >= 0.5)
-                    if (not 0 <= start <= frames - 8 or not recovered_open
+                    if (not 0 <= start <= frames - 8 or not is_recovered_open(row)
                             or row["suffix_frames"] != frames - start
                             or not 0. <= row["teacher_suffix_max_single_n"] <= MAX_CONTACT_FORCE_N
-                            or not 0. <= row["teacher_suffix_peak_vel"] <= 5.
+                            or not 0. <= row["teacher_suffix_peak_vel"] <= SPEED_LIMIT
                             or not np.array_equal(control, np.arange(frames) >= start)
                             or not np.allclose(issued[start:], stream["target"][start:], rtol=0., atol=1e-5)):
                         raise ValueError(f"inconsistent teacher-executed suffix in {path}")
                 rgb = stream["rgb"]
                 if not 0 <= start < frames or rgb.dtype != np.uint8 or rgb.shape != (frames, 2, 224, 224, 3):
                     raise ValueError(f"invalid frames or RGB in {path}")
-                pool.append(Episode(rgb[:], state.astype(np.float32, copy=False),
-                                    issued.astype(np.float32, copy=False), start))
+                rgb_slice = rgb[start:] if takeover else rgb[:]
+                pool.append(Episode(rgb_slice, state.astype(np.float32, copy=False),
+                                    issued.astype(np.float32, copy=False), start, start if takeover else 0))
             admitted += 1
         counts[folder.name] = dict(episodes=len(rows), admitted=admitted)
         print(f"{folder.name}: loaded {admitted}/{len(rows)} episodes", flush=True)
@@ -482,10 +535,9 @@ def normalize(model, clean, recovery=()):
 
 
 def sample_windows(pool, count, rng):
-    weights = np.array([len(ep.state) - ep.start for ep in pool], dtype=np.float64)
-    probs = weights / weights.sum()
-    for i in rng.choice(len(pool), size=count, p=probs):
-        episode = pool[int(i)]
+    sampler = pool if isinstance(pool, SamplePool) else SamplePool(pool)
+    for i in rng.choice(len(sampler.episodes), size=count, p=sampler.probs):
+        episode = sampler.episodes[int(i)]
         yield episode.window(int(rng.integers(episode.start, len(episode.state))))
 
 
@@ -502,10 +554,7 @@ def train_step(model, optimizer, batch, kl_beta):
         bce = F.binary_cross_entropy_with_logits(prediction[..., 6].float(), actions[..., 6], reduction="none")
         l1 = (l1 * valid).sum() / count
         bce = (bce * valid).sum() / count
-        kl_per_dim = .5 * (mu.square() + logvar.exp() - 1. - logvar)
-        kl = kl_per_dim.sum(dim=-1).mean()
-        kl_loss = kl_per_dim.mean(dim=0).clamp_min(FREE_BITS).sum()
-        active_dims = (kl_per_dim.mean(dim=0) > FREE_BITS).sum().float()
+        kl, kl_loss, active_dims = cvae_kl_loss(mu, logvar, FREE_BITS)
         loss = l1 + bce + kl_beta * kl_loss
     loss.backward()
     gradient_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)
@@ -516,13 +565,12 @@ def train_step(model, optimizer, batch, kl_beta):
 def train(output, round_name, seed_round0, steps, batch_size):
     from math import cos, pi
 
-    round_index = int(round_name)
-    folders = [*seed_round0, output / "round-0b"]
-    if round_index == 3:
-        folders.append(output / "round-0c")
+    spec = TRAIN_ROUNDS[round_name]
+    round_index = spec.round_index
+    folders = [*seed_round0, *(output / name for name in spec.clean_folders)]
     if len({folder.resolve() for folder in folders}) != len(folders):
         raise ValueError("duplicate clean collection directories")
-    recovery_folders = [output / f"round-{i}" for i in range(1, min(round_index, 2) + 1)]
+    recovery_folders = [output / name for name in spec.recovery_folders]
     for folder in [*folders, *recovery_folders]:
         receipt = folder / "collection.json"
         if not receipt.is_file():
@@ -536,26 +584,20 @@ def train(output, round_name, seed_round0, steps, batch_size):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     training_receipt = output / "training.json"
-    if round_index in (0, 3):
-        warm_start = None
-        model = VisualStudent(ResNet18_Weights.IMAGENET1K_V1)
-        normalize(model, clean, recovery)
-        previous = []
-        if round_index == 3 and training_receipt.is_file():
-            previous = [row for row in json.loads(training_receipt.read_text())["rounds"]
-                        if row["round"] < round_index]
-        head_lr, backbone_lr = 1e-4, 2e-5
-    else:
-        warm_start = f"student-v{round_index - 1}.pt"
-        model = load_student(output / warm_start, "cuda:0")
+    previous = []
+    if training_receipt.is_file() and (spec.warm_start is not None or round_index > 0):
         previous = [row for row in json.loads(training_receipt.read_text())["rounds"]
                     if row["round"] < round_index]
-        head_lr, backbone_lr = 5e-5, 1e-5
+    if spec.warm_start is None:
+        model = VisualStudent(ResNet18_Weights.IMAGENET1K_V1)
+        normalize(model, clean, recovery)
+    else:
+        model = load_student(output / spec.warm_start, "cuda:0")
     model = model.to(device="cuda:0", memory_format=torch.channels_last).train()
     late = list(model.late.parameters())
     late_ids = {id(p) for p in late}
     heads = [p for p in model.parameters() if p.requires_grad and id(p) not in late_ids]
-    optimizer = torch.optim.AdamW([{"params": heads, "lr": head_lr}, {"params": late, "lr": backbone_lr}],
+    optimizer = torch.optim.AdamW([{"params": heads, "lr": spec.head_lr}, {"params": late, "lr": spec.backbone_lr}],
                                   weight_decay=1e-4)
     # CosineAnnealingLR accepts a single absolute floor. Scale each group to 10% of its own LR.
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: .1 + .45 * (1. + cos(pi * step / steps)))
@@ -567,8 +609,10 @@ def train(output, round_name, seed_round0, steps, batch_size):
     else:
         takeover_batch = 0
     clean_batch = batch_size - takeover_batch
+    clean_sampler = SamplePool(clean)
+    recovery_sampler = SamplePool(recovery) if takeover_batch else None
     stage = dict(round=round_index, round_name=round_name, seed=seed, requested_steps=steps, batch_size=batch_size,
-                 warm_start=warm_start, head_lr=head_lr, backbone_lr=backbone_lr,
+                 warm_start=spec.warm_start, head_lr=spec.head_lr, backbone_lr=spec.backbone_lr,
                  precision="bfloat16", weight_decay=1e-4, lr_floor_ratio=0.1, grad_clip=1.0,
                  free_bits=FREE_BITS, kl_warmup_frac=KL_WARMUP_FRAC,
                  clean_batch_size=clean_batch, takeover_batch_size=takeover_batch,
@@ -579,15 +623,22 @@ def train(output, round_name, seed_round0, steps, batch_size):
                  curve=[])
     checkpoint = output / f"student-v{round_name}.pt"
     totals = torch.zeros(6, device="cuda:0")
+    host_batch = (
+        torch.empty((batch_size, 2, 224, 224, 3), dtype=torch.uint8, pin_memory=True),
+        torch.empty((batch_size, HISTORY, 20), dtype=torch.float32, pin_memory=True),
+        torch.empty((batch_size, HORIZON, 7), dtype=torch.float32, pin_memory=True),
+        torch.empty((batch_size, HORIZON), dtype=torch.bool, pin_memory=True),
+    )
+    host_views = tuple(buf.numpy() for buf in host_batch)
     start = monotonic()
     last = 0
     warmup_steps = max(1, int(steps * KL_WARMUP_FRAC))
     for step in range(1, steps + 1):
-        windows = list(sample_windows(clean, clean_batch, rng))
-        if takeover_batch:
-            windows.extend(sample_windows(recovery, takeover_batch, rng))
-        batch = [torch.from_numpy(np.stack(items)).cuda() for items in zip(*windows, strict=True)]
-        kl_beta = 1.0 if warm_start else min(1.0, step / warmup_steps)
+        clean_sampler.fill(clean_batch, rng, host_views, offset=0)
+        if recovery_sampler is not None:
+            recovery_sampler.fill(takeover_batch, rng, host_views, offset=clean_batch)
+        batch = [buf.to("cuda:0", non_blocking=True) for buf in host_batch]
+        kl_beta = 1.0 if spec.warm_start else min(1.0, step / warmup_steps)
         totals += train_step(model, optimizer, batch, kl_beta)
         scheduler.step()
         if step % 100 == 0 or step == steps:
@@ -596,7 +647,7 @@ def train(output, round_name, seed_round0, steps, batch_size):
                                values, strict=True))
             metrics.update(step=step, seconds=monotonic() - start, learning_rates=scheduler.get_last_lr())
             stage["curve"].append(metrics)
-            report(training_receipt, dict(rounds=[*previous, stage]))
+            write_json(training_receipt, dict(rounds=[*previous, stage]))
             print(f"round {round_name} {step}/{steps}: {metrics}", flush=True)
             totals.zero_()
             last = step
@@ -636,7 +687,7 @@ def benchmark_latency(output, checkpoint, samples):
     path = output / "latency.json"
     versions = json.loads(path.read_text())["versions"] if path.is_file() else {}
     versions[checkpoint.name] = result
-    report(path, dict(result, versions=versions))
+    write_json(path, dict(result, versions=versions))
     print(result, flush=True)
 
 
@@ -646,7 +697,7 @@ def main():
                                           "teacher-probe", "collect", "train", "benchmark-latency"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--teacher", type=Path)
-    parser.add_argument("--round", choices=sorted(COLLECTIONS.keys() | TRAIN_STEPS.keys()))
+    parser.add_argument("--round", choices=sorted(COLLECTIONS.keys() | TRAIN_ROUNDS.keys()))
     parser.add_argument("--mode", choices=("teacher", "takeover"))
     parser.add_argument("--probes-dir", type=Path)
     parser.add_argument("--resume", action="store_true", help="resume collection after the last committed vector batch")
@@ -669,15 +720,15 @@ def main():
             parser.error(f"--mode {mode} is required for round {args.round}")
         require_probes(args.output if args.probes_dir is None else args.probes_dir)
     if args.stage == "train":
-        if args.round not in TRAIN_STEPS:
+        if args.round not in TRAIN_ROUNDS:
             parser.error(f"round {args.round} has no training stage")
-        if args.round == "3" and not args.seed_round0:
-            parser.error("round 3 requires --seed-round0 for the original clean teacher collection")
+        spec = TRAIN_ROUNDS[args.round]
+        if spec.require_seed_round0 and not args.seed_round0:
+            parser.error(f"round {args.round} requires --seed-round0 for the original clean teacher collection")
         if args.steps is not None and args.steps < 1:
             parser.error("--steps must be positive")
-        minimum_batch = {"0": 1, "1": 4, "2": 4, "3": 2}[args.round]
-        if args.batch_size < minimum_batch:
-            parser.error(f"round {args.round} requires --batch-size >= {minimum_batch}")
+        if args.batch_size < spec.min_batch:
+            parser.error(f"round {args.round} requires --batch-size >= {spec.min_batch}")
     if args.stage == "benchmark-latency" and (args.checkpoint is None or args.samples < 1):
         parser.error("benchmark-latency requires --checkpoint and positive --samples")
 
@@ -685,7 +736,7 @@ def main():
     torch.set_num_threads(4)
     torch.set_float32_matmul_precision("high")
     if args.stage == "train":
-        steps = args.steps if args.steps is not None else TRAIN_STEPS[args.round]
+        steps = args.steps if args.steps is not None else TRAIN_ROUNDS[args.round].steps
         train(args.output, args.round, args.seed_round0, steps, args.batch_size)
         return
     if args.stage == "benchmark-latency":

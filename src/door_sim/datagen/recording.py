@@ -9,7 +9,9 @@ from door_sim.eval.score import FIELDS
 
 
 def write_json(path, record):
-    path.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
+    temporary = path.with_suffix(".writing")
+    temporary.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
+    temporary.replace(path)
 
 
 class Episode:
