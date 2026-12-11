@@ -27,14 +27,22 @@ def training_paths(root, experiment):
     return paths
 
 
+FREE_BITS = 0.05
+KL_WARMUP_FRAC = 0.2
+
+
 def chunk_labels(measured, commands, ends):
     indices = np.arange(len(commands))[:, None] + np.arange(HORIZON)
     pad = indices >= ends[:, None]
     future = commands[np.minimum(indices, ends[:, None]-1)]
     delta = future[:, :, :6] - measured[:, None, :6]
-    valid = delta[~pad]
-    mean = valid.mean(axis=0, dtype=np.float64).astype('f4')
-    scale = np.sqrt(valid.var(axis=0, dtype=np.float64) + 1e-12).astype('f4')
+    mean = np.zeros((HORIZON, 6), dtype=np.float32)
+    scale = np.ones((HORIZON, 6), dtype=np.float32)
+    for k in range(HORIZON):
+        valid = delta[~pad[:, k], k]
+        if len(valid):
+            mean[k] = valid.mean(axis=0, dtype=np.float64).astype('f4')
+            scale[k] = np.maximum(np.sqrt(valid.var(axis=0, dtype=np.float64) + 1e-12), 1e-4).astype('f4')
     labels = np.concatenate(((delta-mean)/scale, future[:, :, 6:] > 0), axis=-1)
     return labels, pad, mean, scale
 
@@ -84,6 +92,7 @@ def train(root, experiment, output, steps):
     head = [p for name, p in model.named_parameters() if not name.startswith('backbone.')]
     optim = torch.optim.AdamW([{'params': vision, 'lr': 2e-5}, {'params': head, 'lr': 1e-4}], weight_decay=1e-4)
     history = []
+    warmup_steps = max(1, int(steps * KL_WARMUP_FRAC))
     for step in range(1, steps+1):
         anchors = torch.randint(len(states), (24,), device='cuda')
         labels, pad = targets[anchors], padding[anchors]
@@ -93,14 +102,19 @@ def train(root, experiment, output, steps):
         pred, true = predictions[~pad], labels[~pad]
         l1 = F.l1_loss(pred[:, :6], true[:, :6])
         bce = F.binary_cross_entropy_with_logits(pred[:, 6], true[:, 6])
-        kl = -.5*(1 + logvar - mu.square() - logvar.exp()).sum(-1).mean()
-        loss = l1 + bce + model.config.kl_weight*kl
+        kl_per_dim = -.5*(1 + logvar - mu.square() - logvar.exp())
+        kl = kl_per_dim.sum(-1).mean()
+        kl_loss = kl_per_dim.mean(0).clamp_min(FREE_BITS).sum()
+        active_dims = (kl_per_dim.mean(0) > FREE_BITS).sum()
+        beta = min(1., step / warmup_steps) * model.config.kl_weight
+        loss = l1 + bce + beta*kl_loss
         optim.zero_grad(set_to_none=True)
         loss.backward()
         optim.step()
         if step == 1 or step % 100 == 0 or step == steps:
-            mae = ((pred[:, :6]-true[:, :6]).detach().abs()*stats['delta_scale']).mean()
-            point = dict(step=step, joint_delta_l1=l1.item(), joint_delta_mae_rad=mae.item(), grip_bce=bce.item(), kl=kl.item())
+            mae = ((predictions[..., :6]-labels[..., :6]).detach().abs()*stats['delta_scale'])[~pad].mean()
+            point = dict(step=step, joint_delta_l1=l1.item(), joint_delta_mae_rad=mae.item(), grip_bce=bce.item(),
+                         kl=kl.item(), active_latent_dims=active_dims.item())
             history.append(point)
             print(point, flush=True)
     torch.save({'weights': model.state_dict(), **stats}, output / 'act.pt')

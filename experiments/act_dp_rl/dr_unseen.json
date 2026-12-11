@@ -1,0 +1,242 @@
+[
+  {
+    "seed": 20261211,
+    "station": [
+      -0.011679834763739471,
+      -0.013324767142131988,
+      3.5719581389154236
+    ],
+    "handle_stiffness_scale": 1.6372369442652461,
+    "handle_damping_scale": 0.5797074924723867,
+    "hinge_damping_scale": 1.4631782653496574,
+    "hinge_stiffness_abs": 0.030919052384901308,
+    "panel_mass_scale": 0.7655913273698608,
+    "friction_scale": 0.7,
+    "panel_look": "brushed_metal",
+    "knob_finish": "brass",
+    "light_intensity_scale": 1.1655567697577123,
+    "light_elevation_deg": 42.28429823619678,
+    "light_azimuth_deg": 157.48497113426987,
+    "light_color_rgb": [
+      0.8826231924504299,
+      0.9618889830518671,
+      0.9473753983849249
+    ]
+  },
+  {
+    "seed": 20261212,
+    "station": [
+      0.005266699734795301,
+      -0.0011937236393014423,
+      2.3115226628419965
+    ],
+    "handle_stiffness_scale": 0.8029009453441462,
+    "handle_damping_scale": 1.1397039346505093,
+    "hinge_damping_scale": 0.5146677181539892,
+    "hinge_stiffness_abs": 0.03673757419635243,
+    "panel_mass_scale": 1.0884446147441273,
+    "friction_scale": 0.6,
+    "panel_look": "white_laminate",
+    "knob_finish": "brass",
+    "light_intensity_scale": 0.9364262138103627,
+    "light_elevation_deg": 70.47137167350638,
+    "light_azimuth_deg": 110.08085784294423,
+    "light_color_rgb": [
+      0.8867927049922499,
+      0.9271846070759098,
+      0.8373186571918543
+    ]
+  },
+  {
+    "seed": 20261213,
+    "station": [
+      0.020275790329785062,
+      -0.004973996943314199,
+      -4.734482865951434
+    ],
+    "handle_stiffness_scale": 1.4711398194537915,
+    "handle_damping_scale": 0.5930077245457819,
+    "hinge_damping_scale": 1.0145627654417322,
+    "hinge_stiffness_abs": 0.2039761963868047,
+    "panel_mass_scale": 0.8937508716281053,
+    "friction_scale": 0.7,
+    "panel_look": "white_laminate",
+    "knob_finish": "polished_chrome",
+    "light_intensity_scale": 1.0471143285212712,
+    "light_elevation_deg": 46.817411208039616,
+    "light_azimuth_deg": -130.46510796448013,
+    "light_color_rgb": [
+      0.8508057481345617,
+      0.9942788712083086,
+      0.9136090755674142
+    ]
+  },
+  {
+    "seed": 20261214,
+    "station": [
+      0.004520897785536118,
+      0.0016961023342198303,
+      2.5981782846776174
+    ],
+    "handle_stiffness_scale": 0.9212153343763347,
+    "handle_damping_scale": 1.942233301121021,
+    "hinge_damping_scale": 0.8562362811839695,
+    "hinge_stiffness_abs": 0.05113104589360326,
+    "panel_mass_scale": 1.3010719977269813,
+    "friction_scale": 0.9,
+    "panel_look": "warm_wood",
+    "knob_finish": "brass",
+    "light_intensity_scale": 1.120193265315112,
+    "light_elevation_deg": 62.279847229801,
+    "light_azimuth_deg": 18.339692341595736,
+    "light_color_rgb": [
+      0.9577653863045,
+      0.867247382228653,
+      0.8115907029101375
+    ]
+  },
+  {
+    "seed": 20261215,
+    "station": [
+      0.02852733489914644,
+      -0.010747621309628454,
+      4.904186380055345
+    ],
+    "handle_stiffness_scale": 1.1634081649650987,
+    "handle_damping_scale": 1.0982366209222536,
+    "hinge_damping_scale": 0.8690728664404769,
+    "hinge_stiffness_abs": 0.07061156022803283,
+    "panel_mass_scale": 1.291851375044427,
+    "friction_scale": 0.85,
+    "panel_look": "white_laminate",
+    "knob_finish": "dark_matte",
+    "light_intensity_scale": 0.9943486302928874,
+    "light_elevation_deg": 66.36396982520833,
+    "light_azimuth_deg": 165.84754205120925,
+    "light_color_rgb": [
+      0.8959069434086345,
+      0.8547539441252618,
+      0.8501388758324393
+    ]
+  },
+  {
+    "seed": 20261216,
+    "station": [
+      0.02350143546498419,
+      -0.021845609856516512,
+      -4.121315610951555
+    ],
+    "handle_stiffness_scale": 0.5693708593157181,
+    "handle_damping_scale": 1.2655242976377634,
+    "hinge_damping_scale": 1.453684246887418,
+    "hinge_stiffness_abs": 0.021434489799957712,
+    "panel_mass_scale": 0.7860114243979845,
+    "friction_scale": 1.2857142857142856,
+    "panel_look": "matte_gray",
+    "knob_finish": "satin_steel",
+    "light_intensity_scale": 1.1401343285088557,
+    "light_elevation_deg": 32.024110393336834,
+    "light_azimuth_deg": 168.2669031909407,
+    "light_color_rgb": [
+      0.9061339838230561,
+      0.9740937367839229,
+      0.9223538263300282
+    ]
+  },
+  {
+    "seed": 20261217,
+    "station": [
+      0.004490414442760431,
+      0.002912330211016223,
+      -4.03531465287185
+    ],
+    "handle_stiffness_scale": 1.5134329660185504,
+    "handle_damping_scale": 0.6652472755655858,
+    "hinge_damping_scale": 0.9724032049055434,
+    "hinge_stiffness_abs": 0.1669961236152499,
+    "panel_mass_scale": 1.3370284965434194,
+    "friction_scale": 0.7,
+    "panel_look": "white_laminate",
+    "knob_finish": "polished_chrome",
+    "light_intensity_scale": 0.670194031705136,
+    "light_elevation_deg": 36.02750437409081,
+    "light_azimuth_deg": 108.92724926069008,
+    "light_color_rgb": [
+      0.8438818839516464,
+      0.8467974201917927,
+      0.9602466025552003
+    ]
+  },
+  {
+    "seed": 20261218,
+    "station": [
+      0.02959629735633415,
+      0.029991281053239185,
+      -1.3009695247306863
+    ],
+    "handle_stiffness_scale": 0.7962966024163898,
+    "handle_damping_scale": 1.6072008451600945,
+    "hinge_damping_scale": 2.444158579979099,
+    "hinge_stiffness_abs": 0.04381273805842187,
+    "panel_mass_scale": 1.161026511732391,
+    "friction_scale": 0.75,
+    "panel_look": "brushed_metal",
+    "knob_finish": "dark_matte",
+    "light_intensity_scale": 1.1910236104712668,
+    "light_elevation_deg": 45.59906269844585,
+    "light_azimuth_deg": 56.44829368892141,
+    "light_color_rgb": [
+      0.9492924792760377,
+      0.9997667498211215,
+      0.999213769166093
+    ]
+  },
+  {
+    "seed": 20261219,
+    "station": [
+      -0.011353456534601451,
+      -0.02623969822204251,
+      -4.6098710885969645
+    ],
+    "handle_stiffness_scale": 0.6534215154400903,
+    "handle_damping_scale": 1.8806434619725372,
+    "hinge_damping_scale": 1.2552974913841064,
+    "hinge_stiffness_abs": 0.04412935641242513,
+    "panel_mass_scale": 0.7012710894317854,
+    "friction_scale": 0.6,
+    "panel_look": "brushed_metal",
+    "knob_finish": "brass",
+    "light_intensity_scale": 0.921256621405906,
+    "light_elevation_deg": 70.24972393352779,
+    "light_azimuth_deg": -57.312598368089326,
+    "light_color_rgb": [
+      0.9057261702709521,
+      0.8829607649472008,
+      0.9975690765991165
+    ]
+  },
+  {
+    "seed": 20261220,
+    "station": [
+      -0.017192093127915756,
+      -0.02026982066963606,
+      1.0732259402125885
+    ],
+    "handle_stiffness_scale": 0.8586939151583265,
+    "handle_damping_scale": 1.730150430704322,
+    "hinge_damping_scale": 1.5244213094304344,
+    "hinge_stiffness_abs": 0.10664724160526753,
+    "panel_mass_scale": 1.3360475282876096,
+    "friction_scale": 0.75,
+    "panel_look": "white_laminate",
+    "knob_finish": "polished_chrome",
+    "light_intensity_scale": 0.6984554630667593,
+    "light_elevation_deg": 55.90069141787478,
+    "light_azimuth_deg": 24.163195892915724,
+    "light_color_rgb": [
+      0.9062038852211451,
+      0.8663445688098945,
+      0.9153582407682792
+    ]
+  }
+]

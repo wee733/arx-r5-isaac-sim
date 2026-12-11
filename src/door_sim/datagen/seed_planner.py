@@ -89,12 +89,12 @@ def collect(cell, engine, path, seed, offset, profile):
             move(target, 0., "hold")
         result = score(f["physical"][:])
         result.update(seed=seed, frames=ep.frames, seconds=ep.frames/30, file=path.name)
-        f.attrs["success"] = result["final_hinge_deg"] >= 30.
+        f.attrs["success"] = bool(result["opened_door"])
         result["success"] = bool(f.attrs["success"])
         write_json(path.with_suffix(".json"), result)
         print(result, flush=True)
         if not f.attrs["success"]:
-            raise RuntimeError(f"seed {seed} finished below 30 degrees")
+            raise RuntimeError(f"seed {seed} failed milestone/contact open gate ({result['failure_stage']})")
 
 
 def run(output, layout, selected, profile):

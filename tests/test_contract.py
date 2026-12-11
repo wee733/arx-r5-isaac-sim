@@ -3,9 +3,9 @@ import pytest
 from pxr import Usd
 
 from door_sim.assets.workcell import load_workcell
-from door_sim.env.contract import ik_joint_target, state
+from door_sim.env.contract import OPEN, clamp_joint_target, ik_joint_target, state, urdf_joint_limits
 from door_sim.eval.ensemble import TemporalEnsemble
-from door_sim.eval.score import FIELDS, score
+from door_sim.eval.score import FIELDS, MAX_CONTACT_FORCE_N, score
 from door_sim.rpc.policy import observation, validate_chunk
 
 
@@ -64,18 +64,55 @@ def test_invalid_drive_config_stops_before_scene(tmp_path, monkeypatch, key, err
 
 def test_threshold_and_hold():
     samples = np.zeros((120, len(FIELDS)))
+    samples[:, 5] = 0.010
+    samples[:, 3:5] = 10.0
+    samples[:, 1] = 44.0
+    samples[:, 2] = 0.0155
     samples[:, 0] = 29.999
     samples[5:64, 0] = 30.
     samples[65:118, 0] = 30.
     assert not score(samples)["opened_door"]
     samples[64, 0] = 30.
     assert score(samples)["opened_door"]
+
+    # Missing unlock milestone (latch forced past strike plate) must not count as opened_door.
+    forced = samples.copy()
+    forced[:, 1] = 38.0
+    forced[:, 2] = 0.0135
+    forced_result = score(forced)
+    assert not forced_result["opened_door"] and forced_result["failure_stage"] == "unlocked_latch"
+
+    # Missing bilateral grasp must not count as opened_door.
+    no_grasp = samples.copy()
+    no_grasp[:, 4] = 0.0
+    assert not score(no_grasp)["opened_door"] and score(no_grasp)["failure_stage"] == "grasped_knob"
+
+    # Excessive single-finger contact force must fail with contact_force.
+    violent = samples.copy()
+    violent[10, 3] = MAX_CONTACT_FORCE_N + 1.0
+    violent_result = score(violent)
+    assert not violent_result["opened_door"] and violent_result["failure_stage"] == "contact_force"
+
     samples[64, 7] = 5.01
     stopped = score(samples)
     assert not stopped["opened_door"] and stopped["failure_stage"] == "joint_velocity"
     samples[-1, 1] = np.nan
     with pytest.raises(FloatingPointError):
         score(samples)
+
+
+def test_clamp_joint_target_enforces_urdf_limits_and_lead():
+    _, manifest = load_workcell()
+    limits = urdf_joint_limits(manifest["assets"]["robot"])
+    assert limits.shape == (7, 2)
+    q = np.array([[0.0, 0.05, 0.1, 0.0, 0.0, 2.05, OPEN]], dtype=np.float32)
+    target = np.array([[1.0, -0.5, 0.9, -0.8, 0.8, 2.5, 0.1]], dtype=np.float32)
+    clamped = clamp_joint_target(q, target, limits, 0.18)
+    assert np.all(clamped[0] >= limits[:, 0]) and np.all(clamped[0] <= limits[:, 1])
+    assert np.all(np.abs(clamped[0, :6] - q[0, :6]) <= 0.18 + 1e-6)
+    assert clamped[0, 1] == pytest.approx(limits[1, 0])
+    assert clamped[0, 5] == pytest.approx(limits[5, 1])
+    assert clamped[0, 6] == pytest.approx(limits[6, 1])
 
 
 def test_missing_workcell_key_stops_startup(tmp_path, monkeypatch):

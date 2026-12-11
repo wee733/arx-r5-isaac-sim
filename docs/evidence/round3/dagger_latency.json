@@ -1,0 +1,132 @@
+{
+  "checkpoint": "student-v3.pt",
+  "device": "NVIDIA GeForce RTX 5090 D v2",
+  "exec_horizon": 16,
+  "warmup": 25,
+  "samples": 100,
+  "batch_1": {
+    "p50_ms": 2.476548994309269,
+    "p95_ms": 2.8013055271003395
+  },
+  "batch_4": {
+    "p50_ms": 5.836102005559951,
+    "p95_ms": 6.1553728199214675
+  },
+  "versions": {
+    "student-v0.pt": {
+      "checkpoint": "student-v0.pt",
+      "device": "NVIDIA GeForce RTX 5090 D v2",
+      "warmup": 25,
+      "samples": 100,
+      "batch_1": {
+        "p50_ms": 2.40349599334877,
+        "p95_ms": 2.5283418566687033
+      },
+      "batch_4": {
+        "p50_ms": 5.4059279937064275,
+        "p95_ms": 5.685046612052247
+      },
+      "rpc_batch_1": {
+        "cpu": {
+          "warmup": 25,
+          "samples": 100,
+          "p50_ms": 20.32284199958667,
+          "p95_ms": 21.522663692303468
+        },
+        "cuda": {
+          "warmup": 25,
+          "samples": 100,
+          "p50_ms": 6.229000500752591,
+          "p95_ms": 7.1780890531954356
+        }
+      }
+    },
+    "student-v1.pt": {
+      "checkpoint": "student-v1.pt",
+      "device": "NVIDIA GeForce RTX 5090 D v2",
+      "warmup": 25,
+      "samples": 100,
+      "batch_1": {
+        "p50_ms": 2.646108507178724,
+        "p95_ms": 4.698645010648761
+      },
+      "batch_4": {
+        "p50_ms": 5.702160997316241,
+        "p95_ms": 6.0092291358159855
+      },
+      "rpc_batch_1": {
+        "cpu": {
+          "warmup": 25,
+          "samples": 100,
+          "p50_ms": 20.25167300598696,
+          "p95_ms": 21.511607102002017
+        },
+        "cuda": {
+          "warmup": 25,
+          "samples": 100,
+          "p50_ms": 6.220424009370618,
+          "p95_ms": 6.882320136355702
+        }
+      }
+    },
+    "student-v2.pt": {
+      "checkpoint": "student-v2.pt",
+      "device": "NVIDIA GeForce RTX 5090 D v2",
+      "warmup": 25,
+      "samples": 100,
+      "batch_1": {
+        "p50_ms": 2.4125599884428084,
+        "p95_ms": 2.5855009516817518
+      },
+      "batch_4": {
+        "p50_ms": 5.945651500951499,
+        "p95_ms": 6.139361401437782
+      },
+      "rpc_batch_1": {
+        "cpu": {
+          "warmup": 25,
+          "samples": 100,
+          "p50_ms": 20.32255250378512,
+          "p95_ms": 21.47024599398719
+        },
+        "cuda": {
+          "warmup": 25,
+          "samples": 100,
+          "p50_ms": 7.099851005477831,
+          "p95_ms": 7.823490134614985
+        }
+      }
+    },
+    "student-v3.pt": {
+      "checkpoint": "student-v3.pt",
+      "device": "NVIDIA GeForce RTX 5090 D v2",
+      "exec_horizon": 16,
+      "warmup": 25,
+      "samples": 100,
+      "batch_1": {
+        "p50_ms": 2.476548994309269,
+        "p95_ms": 2.8013055271003395
+      },
+      "batch_4": {
+        "p50_ms": 5.836102005559951,
+        "p95_ms": 6.1553728199214675
+      },
+      "rpc_batch_1": {
+        "cuda": {
+          "warmup": 25,
+          "samples": 100,
+          "p50_ms": 6.664035507128574,
+          "p95_ms": 7.406455258023925
+        }
+      }
+    }
+  },
+  "rpc_batch_1": {
+    "cuda": {
+      "warmup": 25,
+      "samples": 100,
+      "p50_ms": 6.664035507128574,
+      "p95_ms": 7.406455258023925
+    }
+  }
+}

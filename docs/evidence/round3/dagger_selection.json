@@ -1,0 +1,322 @@
+{
+  "selected_version": "v1",
+  "checkpoint": "best_student.pt",
+  "source_checkpoint": "student-v1.pt",
+  "selected_eval_dirs": {
+    "unseen": "eval_unseen-v1",
+    "dr": "eval_dr_unseen-v1"
+  },
+  "passed_both": false,
+  "spec_targets_met": false,
+  "round2_act_unseen_peak_single_finger_n": 3588.21142578125,
+  "ranking": [
+    "v1",
+    "v3",
+    "v0",
+    "v2"
+  ],
+  "ranking_criteria": [
+    "maximize minimum openings across suites",
+    "maximize total openings",
+    "prefer zero overspeed trials",
+    "minimize median of 20 per-trial force peaks",
+    "minimize maximum of 20 per-trial force peaks"
+  ],
+  "gate_criteria": {
+    "unseen_open_min": 9,
+    "dr_open_min": 8,
+    "overspeed_max": 0,
+    "numeric_aborts_max": 0,
+    "unseen_median_single_finger_n_lt": 250.0,
+    "both_max_single_finger_n_lt": 600.0
+  },
+  "excluded_ablations": [
+    {
+      "exec_horizon": 1,
+      "unseen": "eval_unseen-v1-h1",
+      "dr": "eval_dr_unseen-v1-h1"
+    },
+    {
+      "exec_horizon": 2,
+      "unseen": "eval_unseen-v1-h2",
+      "dr": "eval_dr_unseen-v1-h2"
+    }
+  ],
+  "versions": {
+    "v0": {
+      "checkpoint": "student-v0.pt",
+      "exec_horizon": 16,
+      "policy_device": "cpu",
+      "unseen": {
+        "trials": 10,
+        "open": 8,
+        "reach": 8,
+        "grasp": 8,
+        "unlock": 8,
+        "median_single_finger_n": 674.890869140625,
+        "max_single_finger_n": 15941.2470703125,
+        "peak_joint_vel_rad_s": 9.711613655090332,
+        "overspeed": 1,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_unseen-v0/results.json"
+      },
+      "dr": {
+        "trials": 10,
+        "open": 6,
+        "reach": 9,
+        "grasp": 9,
+        "unlock": 6,
+        "median_single_finger_n": 695.3732299804688,
+        "max_single_finger_n": 15381.615234375,
+        "peak_joint_vel_rad_s": 2.9318974018096924,
+        "overspeed": 0,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_dr_unseen-v0/results.json"
+      },
+      "minimum_open": 6,
+      "total_open": 14,
+      "total_overspeed": 1,
+      "pooled_median_single_finger_n": 674.890869140625,
+      "pooled_max_single_finger_n": 15941.2470703125,
+      "spec_targets_met": false,
+      "passed_both": false,
+      "latency_p95_ms": {
+        "batch_1": 2.5283418566687033,
+        "batch_4": 5.685046612052247,
+        "rpc_batch_1_cpu": 21.522663692303468,
+        "rpc_batch_1_cuda": 7.1780890531954356
+      },
+      "takeover": {}
+    },
+    "v1": {
+      "checkpoint": "student-v1.pt",
+      "exec_horizon": 16,
+      "policy_device": "cpu",
+      "unseen": {
+        "trials": 10,
+        "open": 8,
+        "reach": 9,
+        "grasp": 9,
+        "unlock": 8,
+        "median_single_finger_n": 1994.502197265625,
+        "max_single_finger_n": 16196.373046875,
+        "peak_joint_vel_rad_s": 4.662090301513672,
+        "overspeed": 0,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_unseen-v1/results.json"
+      },
+      "dr": {
+        "trials": 10,
+        "open": 7,
+        "reach": 10,
+        "grasp": 10,
+        "unlock": 7,
+        "median_single_finger_n": 645.9933471679688,
+        "max_single_finger_n": 32204.478515625,
+        "peak_joint_vel_rad_s": 2.603325128555298,
+        "overspeed": 0,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_dr_unseen-v1/results.json"
+      },
+      "minimum_open": 7,
+      "total_open": 15,
+      "total_overspeed": 0,
+      "pooled_median_single_finger_n": 672.9900512695312,
+      "pooled_max_single_finger_n": 32204.478515625,
+      "spec_targets_met": false,
+      "passed_both": false,
+      "latency_p95_ms": {
+        "batch_1": 4.698645010648761,
+        "batch_4": 6.0092291358159855,
+        "rpc_batch_1_cpu": 21.511607102002017,
+        "rpc_batch_1_cuda": 6.882320136355702
+      },
+      "takeover": {
+        "round-1": {
+          "episodes": 32,
+          "opened": 21,
+          "accepted": 17,
+          "rejected": 15,
+          "handover_reasons": {
+            "uniform": 11,
+            "high_force": 16,
+            "grasp_lost": 3,
+            "stall": 1,
+            "never": 1
+          },
+          "accepted_handover_reasons": {
+            "uniform": 7,
+            "high_force": 10
+          }
+        }
+      }
+    },
+    "v2": {
+      "checkpoint": "student-v2.pt",
+      "exec_horizon": 16,
+      "policy_device": "cpu",
+      "unseen": {
+        "trials": 10,
+        "open": 4,
+        "reach": 9,
+        "grasp": 9,
+        "unlock": 5,
+        "median_single_finger_n": 2934.8023681640625,
+        "max_single_finger_n": 15959.4306640625,
+        "peak_joint_vel_rad_s": 23.677932739257812,
+        "overspeed": 4,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_unseen-v2/results.json"
+      },
+      "dr": {
+        "trials": 10,
+        "open": 6,
+        "reach": 10,
+        "grasp": 10,
+        "unlock": 5,
+        "median_single_finger_n": 209.38326263427734,
+        "max_single_finger_n": 5900.4541015625,
+        "peak_joint_vel_rad_s": 1.9421597719192505,
+        "overspeed": 0,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_dr_unseen-v2/results.json"
+      },
+      "minimum_open": 4,
+      "total_open": 10,
+      "total_overspeed": 4,
+      "pooled_median_single_finger_n": 643.1267700195312,
+      "pooled_max_single_finger_n": 15959.4306640625,
+      "spec_targets_met": false,
+      "passed_both": false,
+      "latency_p95_ms": {
+        "batch_1": 2.5855009516817518,
+        "batch_4": 6.139361401437782,
+        "rpc_batch_1_cpu": 21.47024599398719,
+        "rpc_batch_1_cuda": 7.823490134614985
+      },
+      "takeover": {
+        "round-1": {
+          "episodes": 32,
+          "opened": 21,
+          "accepted": 17,
+          "rejected": 15,
+          "handover_reasons": {
+            "uniform": 11,
+            "high_force": 16,
+            "grasp_lost": 3,
+            "stall": 1,
+            "never": 1
+          },
+          "accepted_handover_reasons": {
+            "uniform": 7,
+            "high_force": 10
+          }
+        },
+        "round-2": {
+          "episodes": 32,
+          "opened": 22,
+          "accepted": 19,
+          "rejected": 13,
+          "handover_reasons": {
+            "uniform": 18,
+            "never": 1,
+            "high_force": 11,
+            "grasp_lost": 2
+          },
+          "accepted_handover_reasons": {
+            "high_force": 5,
+            "uniform": 13,
+            "grasp_lost": 1
+          }
+        }
+      }
+    },
+    "v3": {
+      "checkpoint": "student-v3.pt",
+      "exec_horizon": 16,
+      "policy_device": "cuda:0",
+      "unseen": {
+        "trials": 10,
+        "open": 7,
+        "reach": 10,
+        "grasp": 10,
+        "unlock": 7,
+        "median_single_finger_n": 1051.8001403808594,
+        "max_single_finger_n": 7522.52587890625,
+        "peak_joint_vel_rad_s": 10.301459312438965,
+        "overspeed": 3,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_unseen-v3/results.json"
+      },
+      "dr": {
+        "trials": 10,
+        "open": 7,
+        "reach": 9,
+        "grasp": 9,
+        "unlock": 7,
+        "median_single_finger_n": 459.67051696777344,
+        "max_single_finger_n": 12404.4658203125,
+        "peak_joint_vel_rad_s": 16.35894775390625,
+        "overspeed": 2,
+        "numeric_aborts": 0,
+        "passed": false,
+        "results": "eval_dr_unseen-v3/results.json"
+      },
+      "minimum_open": 7,
+      "total_open": 14,
+      "total_overspeed": 5,
+      "pooled_median_single_finger_n": 632.536865234375,
+      "pooled_max_single_finger_n": 12404.4658203125,
+      "spec_targets_met": false,
+      "passed_both": false,
+      "latency_p95_ms": {
+        "batch_1": 2.8013055271003395,
+        "batch_4": 6.1553728199214675,
+        "rpc_batch_1_cuda": 7.406455258023925
+      },
+      "takeover": {
+        "round-1": {
+          "episodes": 32,
+          "opened": 21,
+          "accepted": 17,
+          "rejected": 15,
+          "handover_reasons": {
+            "uniform": 11,
+            "high_force": 16,
+            "grasp_lost": 3,
+            "stall": 1,
+            "never": 1
+          },
+          "accepted_handover_reasons": {
+            "uniform": 7,
+            "high_force": 10
+          }
+        },
+        "round-2": {
+          "episodes": 32,
+          "opened": 22,
+          "accepted": 19,
+          "rejected": 13,
+          "handover_reasons": {
+            "uniform": 18,
+            "never": 1,
+            "high_force": 11,
+            "grasp_lost": 2
+          },
+          "accepted_handover_reasons": {
+            "high_force": 5,
+            "uniform": 13,
+            "grasp_lost": 1
+          }
+        }
+      }
+    }
+  }
+}

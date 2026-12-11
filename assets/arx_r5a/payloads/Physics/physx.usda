@@ -12,32 +12,32 @@ over "Asset"
     {
         over "joint1"
         {
-            float physxJoint:maxJointVelocity = 57.295776
+            float physxJoint:maxJointVelocity = 171.88734
         }
 
         over "joint2"
         {
-            float physxJoint:maxJointVelocity = 57.295776
+            float physxJoint:maxJointVelocity = 171.88734
         }
 
         over "joint3"
         {
-            float physxJoint:maxJointVelocity = 57.295776
+            float physxJoint:maxJointVelocity = 171.88734
         }
 
         over "joint4"
         {
-            float physxJoint:maxJointVelocity = 57.295776
+            float physxJoint:maxJointVelocity = 171.88734
         }
 
         over "joint5"
         {
-            float physxJoint:maxJointVelocity = 57.295776
+            float physxJoint:maxJointVelocity = 171.88734
         }
 
         over "joint6"
         {
-            float physxJoint:maxJointVelocity = 57.295776
+            float physxJoint:maxJointVelocity = 171.88734
         }
 
         over "joint7"
@@ -65,42 +65,49 @@ over "Asset"
     over "link1"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
     }
 
     over "link2"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
     }
 
     over "link3"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
     }
 
     over "link4"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
     }
 
     over "link5"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
     }
 
     over "link6"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
     }
 
     over "link7"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
 
         over "collisions"
@@ -109,7 +116,7 @@ over "Asset"
             {
                 over "node_STL_BINARY_"
                 {
-                    float physxCollision:contactOffset = 0.001
+                    float physxCollision:contactOffset = 0.003
                     float physxCollision:restOffset = 0
                     int physxConvexDecompositionCollision:hullVertexLimit = 64
                     int physxConvexDecompositionCollision:maxConvexHulls = 32
@@ -121,6 +128,7 @@ over "Asset"
     over "link8"
     {
         float physxContactReport:threshold = 0
+        float physxRigidBody:maxDepenetrationVelocity = 0.5
         float physxRigidBody:sleepThreshold = 0
 
         over "collisions"
@@ -129,7 +137,7 @@ over "Asset"
             {
                 over "node_STL_BINARY_"
                 {
-                    float physxCollision:contactOffset = 0.001
+                    float physxCollision:contactOffset = 0.003
                     float physxCollision:restOffset = 0
                     int physxConvexDecompositionCollision:hullVertexLimit = 64
                     int physxConvexDecompositionCollision:maxConvexHulls = 32

@@ -5,7 +5,7 @@ from scipy.spatial.transform import Rotation
 from autodata_utils.tensor_utils import as_torch
 
 from door_sim.assets.workcell import load_workcell
-from .contract import finite, ik_joint_target, matrices, pose_vector, state
+from .contract import clamp_joint_target, finite, ik_joint_target, matrices, pose_vector, state, urdf_joint_limits
 from .physical import DoorSensors
 from .scene import build
 
@@ -21,6 +21,8 @@ class Workcell:
         self.arm = self.env.scene["robot"]
         self.ids = self.arm.find_joints([f"joint{i}" for i in range(1, 8)], preserve_order=True)[0]
         self.finger_ids = self.arm.find_joints(["joint7", "joint8"], preserve_order=True)[0]
+        self.joint_limits = urdf_joint_limits(self.spec["assets"]["robot"])
+        self.max_lead = float(self.config["max_joint_lead_rad"])
         self.wrist = np.asarray(self.spec["camera"]["mount_transform"])
         self.ego = matrices(np.array([.10, 0., .12]), Rotation.from_euler("y", -20., degrees=True))
         self.sensors = DoorSensors(self)
@@ -89,6 +91,8 @@ class Workcell:
         return np.column_stack((target, action[:, 7])).astype(np.float32)
 
     def step(self, joint):
+        joint = clamp_joint_target(self.q(), finite(np.asarray(joint, dtype=np.float32), "joint target"),
+                                   self.joint_limits, self.max_lead)
         self.arm.set_joint_position_target_index(target=tensor(joint[:, :6]), joint_ids=self.ids[:6])
         self.arm.set_joint_position_target_index(target=tensor(np.repeat(joint[:, 6:], 2, axis=1)), joint_ids=self.finger_ids)
         self.last = joint.copy()

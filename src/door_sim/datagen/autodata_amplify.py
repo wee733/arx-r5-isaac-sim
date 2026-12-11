@@ -77,7 +77,7 @@ def replay_batch(cell, generator, output, first, stations, seed_paths):
                 unstable = np.abs(trace[i, :, 7:]).max() > 5.
                 if unstable or frame+1 == len(plans[i][0]):
                     result = score(tape.file["physical"][:])
-                    success = result["final_hinge_deg"] >= 30. and not unstable
+                    success = bool(result["opened_door"]) and not unstable
                     tape.file.attrs["success"] = success
                     status = "success" if success else ("numerical_abort" if unstable else "replay_failed")
                     records[i].update(**result, status=status, frames=tape.frames)

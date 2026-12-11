@@ -11,5 +11,7 @@ args = parser.parse_args()
 app = AppLauncher(headless=True, enable_cameras=True, device="cpu").app
 from door_sim.eval.eval_rollout import run
 
-run(args.output, args.socket, args.action_space, args.stations)
-app.close()
+try:
+    run(args.output, args.socket, args.action_space, args.stations)
+finally:
+    app.close()

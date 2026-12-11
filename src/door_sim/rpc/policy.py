@@ -88,6 +88,12 @@ class Client:
         send(self.conn, op="predict", timestamp=timestamp, state=obs["state"][0],
              wrist_rgb=obs["wrist_rgb"][0], ego_rgb=obs["ego_rgb"][0])
         reply = receive(self.conn)
+        if "error" in reply:
+            code = str(reply["error"])
+            detail = str(reply["detail"])
+            if code == "nonfinite":
+                raise FloatingPointError(detail)
+            raise ValueError(f"policy server error ({code}): {detail}")
         if float(reply["timestamp"]) != timestamp:
             raise ValueError("stale policy response")
         return validate_chunk(reply["chunk"])

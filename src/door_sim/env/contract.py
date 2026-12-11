@@ -1,7 +1,27 @@
+from xml.etree import ElementTree
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 OPEN = 0.028
+
+
+def urdf_joint_limits(robot_spec):
+    urdf = ElementTree.parse(robot_spec["directory"] / robot_spec["semantics"]["planning_files"]["urdf"]).getroot()
+    names = [path.rsplit("/", 1)[-1] for path in
+             (*robot_spec["semantics"]["joints"]["arm"], robot_spec["semantics"]["joints"]["fingers"][0])]
+    limits = []
+    for name in names:
+        limit = urdf.find(f"./joint[@name='{name}']/limit")
+        limits.append((float(limit.attrib["lower"]), float(limit.attrib["upper"])))
+    return np.asarray(limits, dtype=np.float32)
+
+
+def clamp_joint_target(q_meas, target, limits, max_lead):
+    bounded = np.clip(target, limits[:, 0], limits[:, 1])
+    arm = np.clip(q_meas[:, :6] + np.clip(bounded[:, :6] - q_meas[:, :6], -max_lead, max_lead),
+                  limits[:6, 0], limits[:6, 1])
+    return np.column_stack((arm, bounded[:, 6])).astype(np.float32)
 
 
 def ik_joint_target(q_meas, previous, ik_target, alpha, max_lead):

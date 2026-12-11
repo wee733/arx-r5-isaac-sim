@@ -293,3 +293,90 @@ name=m2
 layout=unseen
 bash dependencies/run_container.sh --output "$PWD/generated/round2-policy-repro" --exec /isaac-sim/python.sh scripts/04_eval_policy.py --socket "/outputs/$name.sock" --stations "$layout" --output "/outputs/$name-eval"
 ```
+
+## Round 3：混合特权 RL 教师 + 在线视觉 DAgger + 物理/视觉 DR + Diffusion Policy 四方法对比
+
+本轮在 `exp/01-act-dp-rl` 上保持所有受保护路径与 Round 1/2 冻结权重零改动，新增实现并实测了混合特权 RL 教师（闭环解析 DLS-IK 接近/抓握/解锁 + Full-DR PPO 拉门）、在线教师接管视觉 DAgger + 全 DR 学生、以及与 Round 2 M2 ACT 完全同数据的 Diffusion Policy，并在三套 10 回合 CPU PhysX 套件（共 120 组 120 Hz 原始轨迹全量复算校验）上完成配对评测。[完整 120 回合复算汇总](evidence/round3/benchmark_complete.json) · [教师验收](evidence/round3/teacher_best.json) · [DAgger 选优与消融](evidence/round3/dagger_selection.json) · [DAgger 延迟](evidence/round3/dagger_latency.json) · [DP 训练统计](evidence/round3/dp_training.json) · [DP 延迟](evidence/round3/dp_latency.json)
+
+### 套件定义、训练分布边界与防泄露说明
+
+- `unseen_dev`（`configs/workcell/unseen.json`，10 站位，标称物理与外观，`±25 mm / ±4°`，**`0/10` 超出 Round 2 训练站位盒**）：开发/选优套件。
+- `dr_unseen_dev`（`experiments/act_dp_rl/dr_unseen.json`，seed `20261211`，10 组全物理+视觉 DR，`±30 mm / ±5°`，**`6/10` 超出 Round 2 的 `±25 mm / ±4°` 训练盒**）：开发/选优套件（教师曾针对其中 3 组失败样本做过拧锁步长调参，视觉学生亦按该套件选出 `v1`，因此不作为盲测结论）。
+- **`dr_blind`（`experiments/act_dp_rl/dr_blind.json`，seed `20261299`，10 组全物理+视觉 DR，`±30 mm / ±5°`，`7/10` 超出 Round 2 的 `±25 mm / ±4°` 训练盒）**：**完全未触碰的单次盲测集**；四套权重、控制器与执行视界在运行前全部冻结，零调参、零重选。
+
+物理 DR 覆盖 `handle_stiffness_scale ∈ [0.5, 1.8]`、`handle_damping_scale ∈ [0.5, 2.0]`、`hinge_damping_scale ∈ [0.4, 2.5]`、`hinge_stiffness_abs ∈ [0.0, 0.25]`、`panel_mass_scale ∈ [0.7, 1.4]`（同步缩放门板惯量）、以及 16 档预建 `friction_scale ∈ [0.6, 1.4]`；视觉 DR 覆盖 USD `PanelLook`（4 档）、`KnobFinish`（4 档）与方向光/环境光强度、色温 RGB、方位角和俯仰角。**训练分布差异**：Round 2 M2 ACT 与 Diffusion Policy 均仅使用 105 条无 DR、标称外观/物理、`±25 mm / ±4°` 离线轨迹；M3 DAgger `v1` 使用 102 条全物理+视觉 DR、`±30 mm / ±5°` 教师轨迹 + 17 条在线接管恢复后缀，并含 `K=4` 本体历史与光度增强。
+
+### 四方法三套件配对 CPU PhysX 实测结果
+
+所有指标均由 120 Hz CSV / NPZ 逐子步重算，并与各 JSON 结果完全一致。URDF 限位超界统计下发到 `joint1..joint6` 的指令超出 `assets/arx_r5a/urdf/r5a.urdf` 上下限 `> 0.001 rad` 的回合数与最大超量。注：`DAgger v1` 的开发套件（`unseen_dev`、`dr_unseen_dev`）于 CPU 服务评测，盲测 `dr_blind` 于 `cuda:0` 服务评测（同一 FP32 冻结权重）。
+
+| 套件（角色） | 策略 | 官方开门 | 全里程碑开门 | 到达 / 抓握 / 解锁 | 超速 (`>5 rad/s`) | 单指峰值中位 / 最大 (N) | `<600 N` 开门 | URDF 限位超界 (最大超量 rad) |
+| --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| `unseen_dev`（开发/选优） | Frozen Round 2 M2 ACT | 8/10 | 8/10 | 9 / 8 / 9 | 0 | 252.4 / 3,588.2 | 6 | 2 (0.2033) |
+| `unseen_dev`（开发/选优） | Diffusion Policy (105 源) | 6/10 | 5/10 | 8 / 8 / 5 | 2 | 2,095.8 / 24,941.1 | 2 | 0 (0.0000) |
+| `unseen_dev`（开发/选优） | M2 混合特权教师（IK+PPO） | **10/10** | **10/10** | 10 / 10 / 10 | 0 | **147.5 / 182.4** | **10** | 0 (0.0000) |
+| `unseen_dev`（开发/选优） | M3 在线视觉 DAgger + DR (`v1`) | 8/10 | 8/10 | 9 / 9 / 8 | 0 | 1,994.5 / 16,196.4 | 1 | 1 (0.2605) |
+| `dr_unseen_dev`（开发/选优） | Frozen Round 2 M2 ACT | 1/10 | 1/10 | 5 / 3 / 2 | 1 | 862.0 / 5,158.8 | 0 | 7 (0.1777) |
+| `dr_unseen_dev`（开发/选优） | Diffusion Policy (105 源) | 2/10 | 1/10 | 4 / 6 / 3 | 1 | 1,890.3 / 18,879.9 | 0 | 6 (0.5092) |
+| `dr_unseen_dev`（开发/选优） | M2 混合特权教师（IK+PPO） | **9/10** | **9/10** | 10 / 10 / 9 | 0 | **143.2 / 161.2** | **9** | 0 (0.0000) |
+| `dr_unseen_dev`（开发/选优） | M3 在线视觉 DAgger + DR (`v1`) | **7/10** | **7/10** | 10 / 10 / 7 | 0 | 646.0 / 32,204.5 | 3 | 2 (0.2813) |
+| **`dr_blind`（完全盲测）** | Frozen Round 2 M2 ACT | 3/10 | 3/10 | 8 / 8 / 5 | 1 | 835.9 / 11,087.0 | 2 | 6 (0.2906) |
+| **`dr_blind`（完全盲测）** | Diffusion Policy (105 源) | 0/10 | 0/10 | 4 / 5 / 8 | 1 | 6,785.7 / 16,254.8 | 0 | 5 (0.5089) |
+| **`dr_blind`（完全盲测）** | M2 混合特权教师（IK+PPO） | **9/10** | **9/10** | 10 / 10 / 9 | 0 | **163.3 / 3,409.2** | **7** | 0 (0.0000) |
+| **`dr_blind`（完全盲测）** | M3 在线视觉 DAgger + DR (`v1`) | **6/10** | **6/10** | 10 / 10 / 8 | 0 | 793.3 / 10,594.9 | 1 | 4 (0.3462) |
+
+### 关键实验结论与已知限制
+
+1. **严格分两层解读对比结果（区分同数据算法对比与系统级 DR 管线对比）**：
+   - **同数据离线模仿对比（ACT vs DP，均在 Round 2 105 条标称数据、`±25 mm / ±4°` 训练）**：在分布内 `unseen_dev` 上，ACT（`8/10`，`0` 超速，中位峰力 `252.4 N`，`6/8` 成功回合 `<600 N`）明显稳于当前配置的 DP（`6/10`，全里程碑仅 `5/10`，`2` 超速，中位峰力 `2,095.8 N`，单次去噪 P95 `33.20 ms` / 均摊 `4.15 ms/步`）。DP 采用 `n_action_steps=8` 开环执行 267 ms 放大了接触撞击；其中 `306`（`unseen_dev`）与 `20261215`（`dr_unseen_dev`）在把手 `<43.5°` 时强行拉开，凸显补充 `full_milestone_open` 的必要性。
+   - **系统级 DR 泛化对比（无 DR 离线模仿 vs Full-DR 在线蒸馏管线）**：在 20 组全 DR 测试（`dr_unseen_dev + dr_blind`，站位 `±30 mm / ±5°` 中 `13/20` 超出 Round 2 训练盒）上，无 DR 的 ACT 与 DP 分别跌至 `4/20`（20%）与 `2/20`（10%），而 Full-DR 混合特权教师保持 `18/20`（90%），纯视觉蒸馏的 DAgger + DR 学生 `v1` 保持 **`13/20`（65%，到达/抓握 `20/20`，`0/30` 超速；盲测 `dr_blind` 为 `6/10` vs ACT `3/10`）**。该优势反映的是“全物理+视觉 DR 与在线教师接管蒸馏”的系统级泛化增益，不能直接归因为同数据条件下的纯算法胜负；且单套仅 `n=10`（单回合即 10%），不对 1–2 回合的离散波动做过度解读。
+2. **混合特权教师的真实构成与物理边界**：
+   - 教师（[rl_env.py](../experiments/act_dp_rl/rl_env.py) `HybridTeacher`）并非端到端纯 RL：从全部 30 组 NPZ 轨迹复算，闭环解析 DLS-IK（预抓对准、直线接近、双指闭爪以及读取特权 `stiffness/friction` 调速的 `-48°` 解锁扭转）占全程控制步的 **74.4%（`unseen_dev`，`157.9/212.5` 步）、78.8%（`dr_unseen_dev`，`194.1/241.6` 步）和 75.7%（`dr_blind`，`180.3/236.2` 步）**，仅解锁后的拉门与保持段（21.2%–25.6%）由 Full-DR PPO（`link4_dr`）驱动。
+   - 教师在 `dr_unseen_dev` 与 `dr_blind` 各失败的 1 回合（`20261211` `k_h/fric=2.34`、`20261302` `k_h/fric=2.55`）均为高弹簧刚度/低摩擦比下解析扭转打滑未达解锁角（最大把手角仅 `40.3°` / `36.1°`，单指峰值约 `50 N`）；`dr_blind` 另有 2 组成功回合（`20261301`、`20261304`）出现 `3.38–3.41 kN` 瞬时峰值（`sub600 = 7/9`），说明低力特性在盲测分布下仍存在局部尖峰。
+3. **在线视觉 DAgger 的工程发现与未过闸项**：
+   - 相比初版被动 `beta=0` 标注 GRU（因未执行回退标签与 `±4 px` 几何抖动退化至 `5/10` / `1/10`），改用完整 `7×7` 空间 token + `K=4` 本体历史 + `H=16` CVAE + 在线教师接管（仅接纳 `<500 N` 教师执行后缀）后，`v1` 达到 `unseen_dev 8/10`、`dr_unseen_dev 7/10`、`dr_blind 6/10`（单请求端到端 CUDA RPC P95 `6.88 ms`；进程内 `batch_1` / `batch_4` 前向 P95 `4.70 / 6.01 ms`）。
+   - 执行视界消融证伪了短视界猜测：同一 `v1` 权重在 `H=1` 与 `H=2` 下均跌至 `0/10 unseen`、`1/10 DR`（失去 `TemporalEnsemble(0.01)` 平滑后反复触发近把手后退），证明 `H=16` 时序集成对闭环稳定性不可或缺。
+   - **未过闸项与接触力根因**：`v1` **未通过**预定的 `<250 N` 中位 / `<600 N` 峰值接触力门禁（`unseen_dev` 仅 `1/8`、`dr_unseen_dev` `3/7`、`dr_blind` `1/6` 成功开门低于 `600 N`），且视觉策略均存在超出 URDF 关节限位的目标指令（教师全程 `0/30`）。逐帧核查全部 30 组 `v1` 120 Hz CSV 表明：高力尖峰的主导模式发生在**张爪接近旋钮边缘阶段（`g_cmd = 0.028 m`, `d = 16.3–31.6 mm`, `hinge ≈ 0°`, `tick 291–348`）**——包括 `dr_blind` 中 `5/6` 次成功开门——源于 16 步时序集成滞后带来的毫米级侧向擦撞，再顺势滑入完成抓握。扩充清洁教师池至 155 条的 `v3` 将 `unseen` 到达/抓握推至 `10/10`，但因继承教师 `d→0 mm` 轴向贴合目标，在 `d = 1.3–2.3 mm` 处触发单子步指根接触跳变导致 5 次速度中止（`7/10` / `7/10`）。
+4. **独立盲审发现与修复**：
+   - 修复 [dagger_scene.py](../experiments/act_dp_rl/dagger_scene.py) 中 USD 变体切换置于 `assert` 内导致 `python -O` 下静默失效的缺陷，改为无条件 `SetVariantSelection` + `GetVariantSelection` 回读校验。
+   - 修复 [eval_dr.py](../experiments/act_dp_rl/eval_dr.py) 在策略返回非有限值引起 RPC 断连时中断整套评测与向已关闭连接发 `end` 的缺陷，区分记录 `nonfinite` 与 `rpc_disconnect`。
+   - 补齐 `dr_blind.json` 单次盲测与全量 URDF 限位超界、全里程碑开门和 `<600 N` 开门统计；新增边界回归单测 [test_rl_dagger_dp.py](../tests/test_rl_dagger_dp.py)（6 项新增 + 10 项基线，`.venv/bin/pytest -q` `16/16` 通过）。
+
+### Round 3 复现命令索引
+
+以下命令从仓库根目录执行，使用新输出目录 `out`（避免触发 `eval_dr.py` 的新目录防覆盖保护）：
+
+```bash
+out="$PWD/generated/round3-repro"
+mkdir -p "$out/runtime"
+host="$PWD/generated/redesign_20261129_172901/act-locked/bin/python"
+export PYTHONPATH="$PWD/src:$PWD:$PWD/generated/clean_round1/python"
+
+# 1. 混合特权教师评估（单次盲测集）
+bash dependencies/run_container.sh --output "$out" --exec /isaac-sim/python.sh \
+  -m experiments.act_dp_rl.rl_teacher eval-trials \
+  --checkpoint /workspaces/arx/generated/round3_rl_dagger/teacher/best_teacher.pt \
+  --trials /workspaces/arx/experiments/act_dp_rl/dr_blind.json --label eval_dr_blind_teacher --output /outputs
+
+# 2. 在线视觉 DAgger 学生盲测（终端 A 启服务，终端 B 跑评测）
+# 终端 A
+"$host" -m experiments.act_dp_rl.dagger_serve --checkpoint generated/round3_rl_dagger/dagger_v2/best_student.pt \
+  --socket "$out/runtime/dagger.sock" --device cuda:0 --exec-horizon 16
+# 终端 B
+bash dependencies/run_container.sh --output "$out" --exec /isaac-sim/python.sh \
+  -m experiments.act_dp_rl.eval_dr --trials /workspaces/arx/experiments/act_dp_rl/dr_blind.json \
+  --socket /outputs/runtime/dagger.sock --output /outputs/eval_dr_blind_dagger_v1
+
+# 3. Diffusion Policy（训练 + 服务 + 盲测；标称 unseen 评测将 eval_dr 换为 scripts/04_eval_policy.py --stations unseen）
+"$host" -m experiments.act_dp_rl.dp_train --data generated/clean_round2 --output "$out/dp"
+# 终端 A
+"$host" -m experiments.act_dp_rl.dp_serve --checkpoint "$out/dp/dp_m2.pt" \
+  --socket "$out/runtime/dp.sock" --device cuda:0
+# 终端 B
+bash dependencies/run_container.sh --output "$out" --exec /isaac-sim/python.sh \
+  -m experiments.act_dp_rl.eval_dr --trials /workspaces/arx/experiments/act_dp_rl/dr_blind.json \
+  --socket /outputs/runtime/dp.sock --output /outputs/eval_dr_blind_dp
+
+# 4. 全套边界单测（16/16）
+.venv/bin/pytest -q
+```
