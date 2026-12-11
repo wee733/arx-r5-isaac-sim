@@ -1,0 +1,251 @@
+{
+  "schema": "door-workcell/v2",
+  "camera": {
+    "mount_source_prim": "/R5a/link6/TeachingWristCamera",
+    "mount_convention": "opengl",
+    "mount_transform": [
+      [
+        2.7618310083354913e-08,
+        0.5000000539386819,
+        -0.8660253726429241,
+        0.1044276157
+      ],
+      [
+        -0.9999999999999997,
+        2.761831030539953e-08,
+        -1.5945437470410443e-08,
+        -0.0115000179
+      ],
+      [
+        1.5945438025521952e-08,
+        0.8660253726429242,
+        0.5000000539386821,
+        0.0767273606
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "width": 640,
+    "height": 480,
+    "attributes": {
+      "focalLength": 1.9299999475479126,
+      "horizontalAperture": 3.8959999084472656,
+      "verticalAperture": 2.921999931335449,
+      "horizontalApertureOffset": 0.0,
+      "verticalApertureOffset": 0.0,
+      "clippingRange": [
+        0.009999999776482582,
+        10.0
+      ],
+      "focusDistance": 0.0
+    },
+    "update_period_s": 0.0,
+    "use_tiled_camera": false,
+    "parent_frame": "environment",
+    "instance_name": "WristCamera"
+  },
+  "overview_camera": {
+    "prim_path": "{ENV_REGEX_NS}/OverviewCamera",
+    "convention": "opengl",
+    "position": [
+      2.2,
+      -3.1,
+      2.0999999999999996
+    ],
+    "quaternion_xyzw": [
+      0.5540897346047303,
+      0.19436418408415795,
+      0.26793312453629986,
+      0.7638186766027488
+    ],
+    "width": 960,
+    "height": 720,
+    "attributes": {
+      "focalLength": 30.0,
+      "horizontalAperture": 20.954999923706055,
+      "verticalAperture": 15.290800094604492,
+      "horizontalApertureOffset": 0.0,
+      "verticalApertureOffset": 0.0,
+      "clippingRange": [
+        1.0,
+        1000000.0
+      ],
+      "focusDistance": 0.0
+    }
+  },
+  "source_settings": {
+    "scene_path": "/physicsScene",
+    "values": {
+      "broadphaseType": "MBP",
+      "enableGPUDynamics": false,
+      "enableCCD": true,
+      "solverType": "TGS",
+      "enableStabilization": false,
+      "frictionCorrelationDistance": 0.025,
+      "frictionOffsetThreshold": 0.04,
+      "bounceThreshold": 0.0,
+      "enableExternalForcesEveryIteration": false,
+      "minPositionIterationCount": 1,
+      "maxPositionIterationCount": 255,
+      "minVelocityIterationCount": 0,
+      "maxVelocityIterationCount": 255,
+      "frictionType": "patch",
+      "timeStepsPerSecond": 120
+    },
+    "value_origins": {
+      "broadphaseType": "authored_source",
+      "enableGPUDynamics": "authored_source",
+      "enableCCD": "authored_source",
+      "solverType": "authored_source",
+      "enableStabilization": "authored_source",
+      "frictionCorrelationDistance": "reviewed_sim51_schema_fallback",
+      "frictionOffsetThreshold": "reviewed_sim51_schema_fallback",
+      "bounceThreshold": "reviewed_sim51_schema_fallback",
+      "enableExternalForcesEveryIteration": "reviewed_sim51_schema_fallback",
+      "minPositionIterationCount": "reviewed_sim51_schema_fallback",
+      "maxPositionIterationCount": "reviewed_sim51_schema_fallback",
+      "minVelocityIterationCount": "reviewed_sim51_schema_fallback",
+      "maxVelocityIterationCount": "reviewed_sim51_schema_fallback",
+      "frictionType": "reviewed_sim51_schema_fallback",
+      "timeStepsPerSecond": "authored_source"
+    },
+    "current_schema_values": {
+      "broadphaseType": "MBP",
+      "enableGPUDynamics": false,
+      "enableCCD": true,
+      "solverType": "TGS",
+      "enableStabilization": false,
+      "frictionCorrelationDistance": null,
+      "frictionOffsetThreshold": null,
+      "bounceThreshold": null,
+      "enableExternalForcesEveryIteration": null,
+      "minPositionIterationCount": null,
+      "maxPositionIterationCount": null,
+      "minVelocityIterationCount": null,
+      "maxVelocityIterationCount": null,
+      "frictionType": null,
+      "timeStepsPerSecond": 120
+    },
+    "gravity": {
+      "gravityDirection": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "gravityMagnitude": 9.8100004196167
+    },
+    "reference_source_profile": "Core_Sim5.1_CPU",
+    "reviewed_reference": "configs/workcell/source_cpu_physics_spec.json"
+  },
+  "env_spacing_m": 4.246640199732603,
+  "assets": {
+    "robot": {
+      "initial_pose": {
+        "position": [
+          0.12758980337503156,
+          -0.945833909777092,
+          0.63
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.5877852409956771,
+          0.8090170025825502
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "instance_path": "{ENV_REGEX_NS}/R5a",
+      "spec_path": "arx_r5a/asset_spec.yaml"
+    },
+    "door": {
+      "initial_pose": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "instance_path": "{ENV_REGEX_NS}/Door",
+      "spec_path": "door/asset_spec.yaml"
+    },
+    "workcell": {
+      "usd_path": "workcell.usd",
+      "initial_pose": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "instance_path": "{ENV_REGEX_NS}/Workcell"
+    },
+    "ground": {
+      "usd_path": "ground.usd",
+      "initial_pose": {
+        "position": [
+          0.0,
+          0.0,
+          -0.05
+        ],
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          5.0,
+          5.0,
+          0.10000000149011612
+        ]
+      },
+      "instance_path": "/World/ground",
+      "collision_prim": "."
+    }
+  },
+  "asset_catalog_root": "../..",
+  "embodiment": "fixed",
+  "ego_camera": {
+    "parent_frame": "environment",
+    "instance_name": "EgoCamera",
+    "mount": {}
+  },
+  "initial_arm_state_rad": [
+    -7.822022212167212e-07,
+    1.0002118349075317,
+    1.49851655960083,
+    -0.0019079649355262518,
+    -4.5365965206656256e-07,
+    -1.1146544238727074e-06
+  ]
+}

@@ -1,16 +1,15 @@
-# Door asset provenance
+# Round-knob door
 
-Copied as regular files from the user's existing local `assets/door` on 2026-09-11.
-The scene does not require the old workspace or symbolic links.
+Load [interface.usda](interface.usda). Coordinates use metres and Z up. The default prim is `/Door`. The visual branches are payloads. The joint tree and colliders also load in a physics-only stage. [asset_spec.yaml](asset_spec.yaml) maps the three joints, grasp target, physical events, tunable attributes and appearance variants.
 
-`door.usda` composes `door_visuals.usdc` and its `textures/` directory. Existing
-hinge, handle, latch, collision shapes and dynamics are preserved. Dynamics in
-the source asset are marked as unmeasured initial values; the placement scene
-does not claim validated opening forces or successful robot manipulation.
+The closed-pose spindle is at (0.313, −0.3082, 0.928) m and the front grasp point is at (0.313, −0.3752, 0.928) m, in asset coordinates. The front normal is −Y. Positive knob joint motion rotates about asset −Y and retracts the latch. Both joint-local frames use the front-view sign of the directly exercised fixed-base workcell. The Mimic constraint couples 45 degrees of handle rotation to 16 mm of latch travel. The strip of frame around the strike pocket physically blocks the projected bolt.
 
-Closed-pose handle spindle: `(0.313, -0.3082, 0.928)` m.
-Front grasp target: `(0.313, -0.3752, 0.928)` m. Front normal: world `-Y`.
-The placement radius uses the front grasp target's XY projection.
+Angular USD drive coefficients use degrees. To author a stiffness or damping specified per radian, multiply it by π/180. Default values, collision geometry, solver settings and Mimic gearing live in the USD layers. All door dynamics have calibration status `unmeasured_initial`.
 
-This file records the local provenance; it does not assign a new license to
-the source meshes or textures.
+## Provenance
+
+The source geometry and textures were copied from the user's local door asset on 2026-09-11. The materials retain their default white laminate and polished chrome. Panel and knob variant selections provide alternate surface settings. The original mesh and texture licensing terms continue to apply.
+
+## Independent PhysX fixture
+
+The standalone fixture and its historical invocation are available in `archive/pre-clean-v22`. The current [experiment log](../../docs/experiment_log.md) records physical measurements from the assembled door.

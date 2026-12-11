@@ -1,0 +1,52 @@
+[
+  {
+    "seed": 101,
+    "station": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "profile": "joint-speed",
+    "source": "stratified-joint-speed/seed-101.h5"
+  },
+  {
+    "seed": 102,
+    "station": [
+      -0.015,
+      -0.015,
+      2.5
+    ],
+    "profile": "joint-speed",
+    "source": "stratified-joint-speed/seed-102.h5"
+  },
+  {
+    "seed": 103,
+    "station": [
+      -0.015,
+      0.015,
+      -2.5
+    ],
+    "profile": "joint-speed",
+    "source": "stratified-joint-speed/seed-103.h5"
+  },
+  {
+    "seed": 104,
+    "station": [
+      0.015,
+      -0.015,
+      -2.5
+    ],
+    "profile": "joint-speed",
+    "source": "stratified-joint-speed/seed-104.h5"
+  },
+  {
+    "seed": 105,
+    "station": [
+      0.015,
+      0.015,
+      2.5
+    ],
+    "profile": "smoothstep",
+    "source": "stratified-smoothstep/seed-105.h5"
+  }
+]

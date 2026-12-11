@@ -1,0 +1,121 @@
+#usda 1.0
+(
+    defaultPrim = "my_robot"
+    subLayers = [
+        @./physics.usda@
+    ]
+)
+
+over "my_robot"
+{
+    over "joints"
+    {
+        over "b2_description_FL_hip_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_FL_thigh_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_FL_calf_joint"
+        {
+            float physxJoint:maxJointVelocity = 802.14087
+        }
+
+        over "b2_description_FR_hip_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_FR_thigh_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_FR_calf_joint"
+        {
+            float physxJoint:maxJointVelocity = 802.14087
+        }
+
+        over "b2_description_RL_hip_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_RL_thigh_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_RL_calf_joint"
+        {
+            float physxJoint:maxJointVelocity = 802.14087
+        }
+
+        over "b2_description_RR_hip_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_RR_thigh_joint"
+        {
+            float physxJoint:maxJointVelocity = 1317.8029
+        }
+
+        over "b2_description_RR_calf_joint"
+        {
+            float physxJoint:maxJointVelocity = 802.14087
+        }
+
+        over "R5a_joint1"
+        {
+            float physxJoint:maxJointVelocity = 57295.777
+        }
+
+        over "R5a_joint2"
+        {
+            float physxJoint:maxJointVelocity = 57295.777
+        }
+
+        over "R5a_joint3"
+        {
+            float physxJoint:maxJointVelocity = 57295.777
+        }
+
+        over "R5a_joint4"
+        {
+            float physxJoint:maxJointVelocity = 57295.777
+        }
+
+        over "R5a_joint5"
+        {
+            float physxJoint:maxJointVelocity = 57295.777
+        }
+
+        over "R5a_joint6"
+        {
+            float physxJoint:maxJointVelocity = 57295.777
+        }
+
+        over "R5a_joint7"
+        {
+            float physxJoint:maxJointVelocity = 1000
+        }
+
+        over "R5a_joint8"
+        {
+            float physxJoint:maxJointVelocity = 1000
+        }
+    }
+
+    over "b2_description"
+    {
+        bool physxArticulation:enabledSelfCollisions = 0
+        int physxArticulation:solverPositionIterationCount = 32
+        int physxArticulation:solverVelocityIterationCount = 1
+    }
+}
+

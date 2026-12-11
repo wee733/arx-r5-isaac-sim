@@ -1,0 +1,550 @@
+#usda 1.0
+(
+    defaultPrim = "Door"
+    subLayers = [
+        @./physics.usda@
+    ]
+)
+
+over "Door"
+{
+    over "root"
+    {
+        over "Colliders"
+        {
+            over "post_0_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "post_0_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "post_1_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "post_1_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "strike_post_lower" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "strike_post_upper" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "strike_post_front_cheek" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "strike_post_rear_cheek" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "strike_post_pocket_back" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "post_2_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "post_3_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "post_3_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "top_width_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "upper_header_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "top_width_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "upper_header_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "top_depth_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "top_depth_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "top_depth_2" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "top_depth_3" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_0_0_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_0_0_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_0_0_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_0_0_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_0_1_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_0_1_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_0_1_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_0_1_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_1_0_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_1_0_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_1_0_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_1_0_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_1_1_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_horizontal_1_1_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_1_1_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "side_depth_1_1_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+        }
+    }
+
+    over "door_panel"
+    {
+        over "Colliders"
+        {
+            over "panel" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Leaf_vertical_rail" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Leaf_vertical_rail_001" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Leaf_horizontal_rail" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Leaf_horizontal_rail_001" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+        }
+    }
+
+    over "door_handle"
+    {
+        over "Colliders"
+        {
+            over "Front_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_4" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Front_round_knob_segment_5" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_0" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_1" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_2" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_3" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_4" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+
+            over "Rear_round_knob_segment_5" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+        }
+    }
+
+    over "latch_link"
+    {
+        over "Colliders"
+        {
+            over "bolt" (
+                prepend apiSchemas = ["PhysxCollisionAPI"]
+            )
+            {
+                float physxCollision:contactOffset = 0.001
+                float physxCollision:restOffset = 0
+            }
+        }
+    }
+
+    over "root_joint" (
+        prepend apiSchemas = ["PhysxArticulationAPI"]
+    )
+    {
+        bool physxArticulation:enabledSelfCollisions = 1
+        uint physxArticulation:solverPositionIterationCount = 32
+        uint physxArticulation:solverVelocityIterationCount = 8
+    }
+
+    over "latch_joint" (
+        prepend apiSchemas = ["PhysxMimicJointAPI:rotX"]
+    )
+    {
+        float physxMimicJoint:rotX:gearing = -0.00035555556
+        float physxMimicJoint:rotX:offset = 0
+        rel physxMimicJoint:rotX:referenceJoint = </Door/handle_joint>
+        uniform token physxMimicJoint:rotX:referenceJointAxis = "rotY"
+    }
+}
+

@@ -1,0 +1,5 @@
+{
+  "seed": 105,
+  "file": "seed-105.h5",
+  "error": "PhysX velocity exceeded 5 rad/s in pull"
+}

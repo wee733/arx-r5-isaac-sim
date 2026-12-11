@@ -1,0 +1,202 @@
+#usda 1.0
+(
+    defaultPrim = "Asset"
+    subLayers = [
+        @./Physics/physx.usda@,
+        @./instances.usda@,
+        @./materials.usda@,
+        @./geometries.usdc@
+    ]
+)
+
+def Xform "Asset" (
+    apiSchemas = ["IsaacRobotAPI"]
+)
+{
+    string[] isaac:changelog
+    string isaac:description
+    token isaac:license
+    string isaac:namespace (
+        displayName = "Namespace"
+        doc = "Namespace of the prim in Isaac Sim"
+    )
+    rel isaac:physics:robotJoints = [
+        </Asset/joints/joint1>,
+        </Asset/joints/joint2>,
+        </Asset/joints/joint3>,
+        </Asset/joints/joint4>,
+        </Asset/joints/joint5>,
+        </Asset/joints/joint6>,
+        </Asset/joints/joint7>,
+        </Asset/joints/joint8>,
+    ]
+    rel isaac:physics:robotLinks = [
+        </Asset/base_link>,
+        </Asset/link1>,
+        </Asset/link2>,
+        </Asset/link3>,
+        </Asset/link4>,
+        </Asset/link5>,
+        </Asset/link6>,
+        </Asset/link7>,
+        </Asset/link8>,
+    ]
+    token isaac:robotType
+    string isaac:source
+    string isaac:version
+    rel proxyPrim = None
+    quatd xformOp:orient = (0.9961946980917455, 0, 0.08715574274765803, 0)
+    quatf xformOp:orient:doorPlacement = (0.70710677, 0, 0, 0.70710677)
+    quatf xformOp:orient:skillgenPlacement = (0.809017, 0, 0, 0.58778524)
+    double3 xformOp:scale = (1, 1, 1)
+    matrix4d xformOp:transform:arena = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+    double3 xformOp:translate = (-0.2, 0, 0.3)
+    double3 xformOp:translate:doorPlacement = (0.313, -0.9652, 0.63)
+    double3 xformOp:translate:skillgenPlacement = (0.12758980337503156, -0.945833909777092, 0.63)
+    uniform token[] xformOpOrder = ["xformOp:transform:arena"]
+
+    def Scope "joints"
+    {
+        rel proxyPrim = None
+    }
+
+    def Xform "base_link" (
+        apiSchemas = ["PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride (
+            displayName = "Name Override"
+            doc = "Name override for prim lookup in base name search"
+        )
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.9999999999999988, 0, 0, 4.942156062059699e-8)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-6.9618223408340896e-9, 6.437301858230882e-9, -4.768371586472142e-9)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "link1" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride (
+            displayName = "Name Override"
+            doc = "Name override for prim lookup in base name search"
+        )
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.9670828909461517, 4.0829759354821944e-8, 1.975633430931232e-8, 0.25446155316517177)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-6.9618223408340896e-9, 6.437301858230882e-9, 0.05650001287460327)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "link2" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.8510772913685284, -0.1208407511630055, 0.45925679164156835, 0.22393784027328364)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.01740997367219188, 0.009843414902815428, 0.10350000381469726)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "link3" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.04353194004880343, 0.9528270190954811, 0.25071307015899386, -0.16543457416349974)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.10874778938938745, -0.061484833332928146, 0.3241638493537903)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "link4" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.0019261177136655073, 0.9670545064230455, 0.25445704790663587, -0.007313169495711982)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.10962318890251821, 0.06203875214146537, 0.29806529998779296)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "link5" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.004561116037058016, 0.9911948295880832, -0.1321953774814034, -0.0060322625022937865)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.1750799977807047, 0.09899076863876724, 0.38032888889312744)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "link6" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.9098361126651455, -0.3933017357368688, 0.057443095215350626, -0.1192152824466017)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.19838261222145748, 0.09174182975750406, 0.2966754984855652)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def Xform "grasp_frame"
+        {
+            rel proxyPrim = None
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0.10999999940395355, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Camera "TeachingWristCamera"
+        {
+            float2 clippingRange = (0.01, 10)
+            float focalLength = 1.93
+            float horizontalAperture = 3.896
+            rel proxyPrim = None
+            float verticalAperture = 2.922
+            quatd xformOp:orient = (0.6123724579811095, 0.35355337152306926, -0.3535533715230695, -0.612372435430854)
+            double3 xformOp:scale = (1, 1.0000000000000004, 1.0000000000000002)
+            double3 xformOp:translate = (0.1044276157, -0.0115000179, 0.0767273606)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    def Xform "link7" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.9098361126651455, -0.3933017357368688, 0.057443095215350626, -0.1192152824466017)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.2937050431343392, 0.11450242634636454, 0.245326931476593)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "link8" (
+        apiSchemas = ["PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsRigidBodyAPI", "IsaacLinkAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride (
+            displayName = "Name Override"
+            doc = "Name override for prim lookup in base name search"
+        )
+        rel proxyPrim = None
+        quatd xformOp:orient = (0.9098361126651455, -0.3933017357368688, 0.057443095215350626, -0.1192152824466017)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.2700388369890172, 0.023253467853521947, 0.3458320450782776)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+}
+

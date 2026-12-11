@@ -1,0 +1,23 @@
+{
+  "reached_knob": true,
+  "grasped_knob": true,
+  "unlocked_latch": true,
+  "opened_door": true,
+  "peak_joint_vel_rad_s": 1.0183303356170654,
+  "max_arm_collision_n": 0.0,
+  "failure_stage": "none",
+  "min_tcp_distance_m": 0.00014722748892381787,
+  "max_bilateral_force_n": 30.468116760253906,
+  "max_single_finger_n": 94.30140686035156,
+  "final_handle_deg": 39.56282043457031,
+  "max_handle_deg": 45.00000762939453,
+  "max_latch_m": 0.01600036956369877,
+  "max_hinge_deg": 35.871707916259766,
+  "final_hinge_deg": 35.86579895019531,
+  "longest_open_s": 1.7,
+  "seed": 102,
+  "frames": 277,
+  "seconds": 9.233333333333333,
+  "file": "seed-102.h5",
+  "success": true
+}

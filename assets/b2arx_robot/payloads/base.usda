@@ -1,0 +1,633 @@
+#usda 1.0
+(
+    defaultPrim = "my_robot"
+    subLayers = [
+        @./Physics/physx.usda@,
+        @./instances.usda@,
+        @./materials.usda@,
+        @./geometries.usdc@
+    ]
+)
+
+def Xform "my_robot" (
+    prepend apiSchemas = ["IsaacRobotAPI"]
+)
+{
+    string[] isaac:changelog
+    string isaac:description
+    token isaac:license
+    string isaac:namespace
+    prepend rel isaac:physics:robotJoints = [
+        </my_robot/joints/b2_description_FL_hip_joint>,
+        </my_robot/joints/b2_description_FL_thigh_joint>,
+        </my_robot/joints/b2_description_FL_calf_joint>,
+        </my_robot/joints/b2_description_FL_foot_joint>,
+        </my_robot/joints/b2_description_FL_calf_rotor_joint>,
+        </my_robot/joints/b2_description_FL_thigh_rotor_joint>,
+        </my_robot/joints/b2_description_FL_hip_rotor_joint>,
+        </my_robot/joints/b2_description_FR_hip_joint>,
+        </my_robot/joints/b2_description_FR_thigh_joint>,
+        </my_robot/joints/b2_description_FR_calf_joint>,
+        </my_robot/joints/b2_description_FR_foot_joint>,
+        </my_robot/joints/b2_description_FR_calf_rotor_joint>,
+        </my_robot/joints/b2_description_FR_thigh_rotor_joint>,
+        </my_robot/joints/b2_description_FR_hip_rotor_joint>,
+        </my_robot/joints/b2_description_RL_hip_joint>,
+        </my_robot/joints/b2_description_RL_thigh_joint>,
+        </my_robot/joints/b2_description_RL_calf_joint>,
+        </my_robot/joints/b2_description_RL_foot_joint>,
+        </my_robot/joints/b2_description_RL_calf_rotor_joint>,
+        </my_robot/joints/b2_description_RL_thigh_rotor_joint>,
+        </my_robot/joints/b2_description_RL_hip_rotor_joint>,
+        </my_robot/joints/b2_description_RR_hip_joint>,
+        </my_robot/joints/b2_description_RR_thigh_joint>,
+        </my_robot/joints/b2_description_RR_calf_joint>,
+        </my_robot/joints/b2_description_RR_foot_joint>,
+        </my_robot/joints/b2_description_RR_calf_rotor_joint>,
+        </my_robot/joints/b2_description_RR_thigh_rotor_joint>,
+        </my_robot/joints/b2_description_RR_hip_rotor_joint>,
+        </my_robot/joints/b2_description_joint_f_dc>,
+        </my_robot/joints/b2_description_joint_f_oc>,
+        </my_robot/joints/b2_description_joint_head>,
+        </my_robot/joints/b2_description_joint_imu>,
+        </my_robot/joints/b2_description_joint_r_dc>,
+        </my_robot/joints/b2_description_joint_r_oc>,
+        </my_robot/joints/b2_description_joint_tail>,
+        </my_robot/joints/r5_to_b2>,
+        </my_robot/joints/R5a_joint1>,
+        </my_robot/joints/R5a_joint2>,
+        </my_robot/joints/R5a_joint3>,
+        </my_robot/joints/R5a_joint4>,
+        </my_robot/joints/R5a_joint5>,
+        </my_robot/joints/R5a_joint6>,
+        </my_robot/joints/R5a_joint7>,
+        </my_robot/joints/R5a_joint8>,
+        </my_robot/joints/R5a_joint_ee>,
+    ]
+    prepend rel isaac:physics:robotLinks = [
+        </my_robot/b2_description>,
+        </my_robot/b2_description_FL_hip>,
+        </my_robot/b2_description_FL_thigh>,
+        </my_robot/b2_description_FL_calf>,
+        </my_robot/b2_description_FL_foot>,
+        </my_robot/b2_description_FL_calf_rotor>,
+        </my_robot/b2_description_FL_thigh_rotor>,
+        </my_robot/b2_description_FL_hip_rotor>,
+        </my_robot/b2_description_FR_hip>,
+        </my_robot/b2_description_FR_thigh>,
+        </my_robot/b2_description_FR_calf>,
+        </my_robot/b2_description_FR_foot>,
+        </my_robot/b2_description_FR_calf_rotor>,
+        </my_robot/b2_description_FR_thigh_rotor>,
+        </my_robot/b2_description_FR_hip_rotor>,
+        </my_robot/b2_description_RL_hip>,
+        </my_robot/b2_description_RL_thigh>,
+        </my_robot/b2_description_RL_calf>,
+        </my_robot/b2_description_RL_foot>,
+        </my_robot/b2_description_RL_calf_rotor>,
+        </my_robot/b2_description_RL_thigh_rotor>,
+        </my_robot/b2_description_RL_hip_rotor>,
+        </my_robot/b2_description_RR_hip>,
+        </my_robot/b2_description_RR_thigh>,
+        </my_robot/b2_description_RR_calf>,
+        </my_robot/b2_description_RR_foot>,
+        </my_robot/b2_description_RR_calf_rotor>,
+        </my_robot/b2_description_RR_thigh_rotor>,
+        </my_robot/b2_description_RR_hip_rotor>,
+        </my_robot/b2_description_f_dc_link>,
+        </my_robot/b2_description_f_oc_link>,
+        </my_robot/b2_description_head_Link>,
+        </my_robot/b2_description_imu_link>,
+        </my_robot/b2_description_r_dc_link>,
+        </my_robot/b2_description_r_oc_link>,
+        </my_robot/b2_description_tail_link>,
+        </my_robot/R5a>,
+        </my_robot/R5a_link1>,
+        </my_robot/R5a_link2>,
+        </my_robot/R5a_link3>,
+        </my_robot/R5a_link4>,
+        </my_robot/R5a_link5>,
+        </my_robot/R5a_link6>,
+        </my_robot/R5a_link7>,
+        </my_robot/R5a_link8>,
+        </my_robot/R5a_ee>,
+    ]
+    token isaac:robotType
+    string isaac:source
+    string isaac:version
+    quatd xformOp:orient = (1, 0, 0, 0)
+    double3 xformOp:scale = (1, 1, 1)
+    double3 xformOp:translate = (0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+    def Scope "joints"
+    {
+    }
+
+    def Xform "b2_description" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysxArticulationAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FL_hip" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, 0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FL_thigh" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, 0.19172999262809753, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FL_calf" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, 0.19164299964904785, -0.3499999940395355)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FL_foot" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, 0.19164299964904785, -0.699999988079071)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FL_calf_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, 0.13384999334812164, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FL_thigh_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, 0.06401999294757843, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FL_hip_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.20205000042915344, 0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FR_hip" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, -0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FR_thigh" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, -0.19172999262809753, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FR_calf" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, -0.19164299964904785, -0.3499999940395355)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FR_foot" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, -0.19164299964904785, -0.699999988079071)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FR_calf_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, -0.13384999334812164, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FR_thigh_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32850000262260437, -0.06401999294757843, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_FR_hip_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.20205000042915344, -0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RL_hip" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, 0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RL_thigh" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, 0.19172999262809753, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RL_calf" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, 0.19164299964904785, -0.3499999940395355)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RL_foot" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, 0.19164299964904785, -0.699999988079071)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RL_calf_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, 0.13384999334812164, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RL_thigh_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, 0.06401999294757843, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RL_hip_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.20205000042915344, 0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RR_hip" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, -0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RR_thigh" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, -0.19172999262809753, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RR_calf" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, -0.19164299964904785, -0.3499999940395355)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RR_foot" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, -0.19172999262809753, -0.699999988079071)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RR_calf_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, -0.13384999334812164, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RR_thigh_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.32850000262260437, -0.06401999294757843, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_RR_hip_rotor" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.20205000042915344, -0.07199999690055847, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_f_dc_link" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (0.2705957591533661, -0.653281033039093, 0.653283417224884, -0.2705967426300049)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.4125100076198578, 0.02499699965119362, 0.04764999821782112)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_f_oc_link" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (0.49999821186065674, -0.5, 0.500001847743988, -0.5)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.3907899856567383, 0, -0.013433000072836876)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_head_Link" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_imu_link" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, -0.023409999907016754, 0.04927000030875206)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_r_dc_link" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (0.27075907588005066, -0.653213381767273, -0.653215765953064, 0.27076005935668945)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.4081000089645386, -0.02500000037252903, 0.02486100047826767)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_r_oc_link" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (0.49999821186065674, -0.5, -0.500001847743988, 0.5)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.38451001048088074, 0, -0.023249000310897827)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "b2_description_tail_link" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.2199999988079071, 0, 0.10000000149011612)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link1" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.2199999988079071, 0, 0.15649999678134918)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link2" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.23999999463558197, 0, 0.20350000262260437)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link3" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (-0.0000036199901387590216, -1, -0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (-0.024000003933906555, 0, 0.20350000262260437)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link4" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (-0.0000036199901387590216, -1, -0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.22100000083446503, 0.00005043439887231216, 0.26350000500679016)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link5" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (-0.0000036199901387590216, -1, -0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.29491400718688965, 0.0000010381481843069196, 0.34689101576805115)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link6" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.32019999623298645, 4.343989417066041e-7, 0.26350000500679016)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link7" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.4067699909210205, 0.02489643357694149, 0.26325640082359314)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_link8" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.4067699909210205, -0.024899566546082497, 0.263256311416626)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "R5a_ee" (
+        prepend apiSchemas = ["IsaacLinkAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        string isaac:nameOverride
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.4067699909210205, 4.343989417066041e-7, 0.26350000500679016)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+}
+

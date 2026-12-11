@@ -1,0 +1,387 @@
+#usda 1.0
+(
+    defaultPrim = "Door"
+)
+
+over "Door"
+{
+    over "root"
+    {
+        over "Visuals"
+        {
+            def "Looks"
+            {
+                def Material "Portable_Anodized_silver___fine_extrusion_grain_003"
+                {
+                    token outputs:surface.connect = </Door/root/Visuals/Looks/Portable_Anodized_silver___fine_extrusion_grain_003/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.56, 0.6, 0.63)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.83
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.27
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Recessed_steel_and_slot_shadows_002"
+                {
+                    token outputs:surface.connect = </Door/root/Visuals/Looks/Portable_Recessed_steel_and_slot_shadows_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.035, 0.042, 0.048)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.75
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.38
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Machined_stainless_steel_002"
+                {
+                    token outputs:surface.connect = </Door/root/Visuals/Looks/Portable_Machined_stainless_steel_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.44, 0.48, 0.5)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.94
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.23
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Polished_knob_nickel_chrome_002"
+                {
+                    token outputs:surface.connect = </Door/root/Visuals/Looks/Portable_Polished_knob_nickel_chrome_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.64, 0.66, 0.64)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.96
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.16
+                        token outputs:surface
+                    }
+                }
+            }
+        }
+    }
+
+    over "door_panel"
+    {
+        over "Visuals"
+        {
+            def "Looks"
+            {
+                def Material "Portable_Machined_stainless_steel_002"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_Machined_stainless_steel_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.44, 0.48, 0.5)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.94
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.23
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Polished_knob_nickel_chrome_002"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_Polished_knob_nickel_chrome_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.64, 0.66, 0.64)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.96
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.16
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Recessed_steel_and_slot_shadows_002"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_Recessed_steel_and_slot_shadows_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.035, 0.042, 0.048)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.75
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.38
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Raw_compressed_fibre_edge_002"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_Raw_compressed_fibre_edge_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.3, 0.19, 0.072)
+                        color3f inputs:diffuseColor.connect = </Door/door_panel/Visuals/Looks/Portable_Raw_compressed_fibre_edge_002/color.outputs:rgb>
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0
+                        normal3f inputs:normal.connect = </Door/door_panel/Visuals/Looks/Portable_Raw_compressed_fibre_edge_002/normal.outputs:rgb>
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.85
+                        token outputs:surface
+                    }
+
+                    def Shader "UV"
+                    {
+                        uniform token info:id = "UsdPrimvarReader_float2"
+                        token inputs:varname = "st"
+                        float2 outputs:result
+                    }
+
+                    def Shader "color"
+                    {
+                        uniform token info:id = "UsdUVTexture"
+                        asset inputs:file = @./Textures/Door_panel_core_color.png@
+                        token inputs:sourceColorSpace = "sRGB"
+                        float2 inputs:st.connect = </Door/door_panel/Visuals/Looks/Portable_Raw_compressed_fibre_edge_002/UV.outputs:result>
+                        color3f outputs:rgb
+                    }
+
+                    def Shader "normal"
+                    {
+                        uniform token info:id = "UsdUVTexture"
+                        float4 inputs:bias = (-1, -1, -1, 0)
+                        asset inputs:file = @./Textures/Door_panel_core_normal.png@
+                        float4 inputs:scale = (2, 2, 2, 1)
+                        token inputs:sourceColorSpace = "raw"
+                        float2 inputs:st.connect = </Door/door_panel/Visuals/Looks/Portable_Raw_compressed_fibre_edge_002/UV.outputs:result>
+                        normal3f outputs:rgb
+                    }
+                }
+
+                def Material "Portable_White_glossy_laminate_002"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_White_glossy_laminate_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.83, 0.835, 0.8)
+                        color3f inputs:diffuseColor.connect = </Door/door_panel/Visuals/Looks/Portable_White_glossy_laminate_002/color.outputs:rgb>
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0
+                        normal3f inputs:normal.connect = </Door/door_panel/Visuals/Looks/Portable_White_glossy_laminate_002/normal.outputs:rgb>
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.235
+                        token outputs:surface
+                    }
+
+                    def Shader "UV"
+                    {
+                        uniform token info:id = "UsdPrimvarReader_float2"
+                        token inputs:varname = "st"
+                        float2 outputs:result
+                    }
+
+                    def Shader "color"
+                    {
+                        uniform token info:id = "UsdUVTexture"
+                        asset inputs:file = @./Textures/Door_panel_white_front_color.png@
+                        token inputs:sourceColorSpace = "sRGB"
+                        float2 inputs:st.connect = </Door/door_panel/Visuals/Looks/Portable_White_glossy_laminate_002/UV.outputs:result>
+                        color3f outputs:rgb
+                    }
+
+                    def Shader "normal"
+                    {
+                        uniform token info:id = "UsdUVTexture"
+                        float4 inputs:bias = (-1, -1, -1, 0)
+                        asset inputs:file = @./Textures/Door_panel_white_front_normal.png@
+                        float4 inputs:scale = (2, 2, 2, 1)
+                        token inputs:sourceColorSpace = "raw"
+                        float2 inputs:st.connect = </Door/door_panel/Visuals/Looks/Portable_White_glossy_laminate_002/UV.outputs:result>
+                        normal3f outputs:rgb
+                    }
+                }
+
+                def Material "Portable_Warm_tan_fibreboard_back_002"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_Warm_tan_fibreboard_back_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.39, 0.265, 0.12)
+                        color3f inputs:diffuseColor.connect = </Door/door_panel/Visuals/Looks/Portable_Warm_tan_fibreboard_back_002/color.outputs:rgb>
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0
+                        normal3f inputs:normal.connect = </Door/door_panel/Visuals/Looks/Portable_Warm_tan_fibreboard_back_002/normal.outputs:rgb>
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.73
+                        token outputs:surface
+                    }
+
+                    def Shader "UV"
+                    {
+                        uniform token info:id = "UsdPrimvarReader_float2"
+                        token inputs:varname = "st"
+                        float2 outputs:result
+                    }
+
+                    def Shader "color"
+                    {
+                        uniform token info:id = "UsdUVTexture"
+                        asset inputs:file = @./Textures/Door_panel_tan_back_color.png@
+                        token inputs:sourceColorSpace = "sRGB"
+                        float2 inputs:st.connect = </Door/door_panel/Visuals/Looks/Portable_Warm_tan_fibreboard_back_002/UV.outputs:result>
+                        color3f outputs:rgb
+                    }
+
+                    def Shader "normal"
+                    {
+                        uniform token info:id = "UsdUVTexture"
+                        float4 inputs:bias = (-1, -1, -1, 0)
+                        asset inputs:file = @./Textures/Door_panel_tan_back_normal.png@
+                        float4 inputs:scale = (2, 2, 2, 1)
+                        token inputs:sourceColorSpace = "raw"
+                        float2 inputs:st.connect = </Door/door_panel/Visuals/Looks/Portable_Warm_tan_fibreboard_back_002/UV.outputs:result>
+                        normal3f outputs:rgb
+                    }
+                }
+
+                def Material "Portable_Anodized_silver___fine_extrusion_grain_003"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_Anodized_silver___fine_extrusion_grain_003/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.56, 0.6, 0.63)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.83
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.27
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Clear_repair_tape_001"
+                {
+                    token outputs:surface.connect = </Door/door_panel/Visuals/Looks/Portable_Clear_repair_tape_001/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.92, 0.89, 0.73)
+                        float inputs:ior = 1.46
+                        float inputs:metallic = 0
+                        float inputs:opacity = 0.2
+                        float inputs:roughness = 0.18
+                        token outputs:surface
+                    }
+                }
+            }
+        }
+    }
+
+    over "door_handle"
+    {
+        over "Visuals"
+        {
+            def "Looks"
+            {
+                def Material "Portable_Polished_knob_nickel_chrome_002"
+                {
+                    token outputs:surface.connect = </Door/door_handle/Visuals/Looks/Portable_Polished_knob_nickel_chrome_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.64, 0.66, 0.64)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.96
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.16
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Machined_stainless_steel_002"
+                {
+                    token outputs:surface.connect = </Door/door_handle/Visuals/Looks/Portable_Machined_stainless_steel_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.44, 0.48, 0.5)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.94
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.23
+                        token outputs:surface
+                    }
+                }
+
+                def Material "Portable_Keyway_interior_002"
+                {
+                    token outputs:surface.connect = </Door/door_handle/Visuals/Looks/Portable_Keyway_interior_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.006, 0.007, 0.008)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.1
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.48
+                        token outputs:surface
+                    }
+                }
+            }
+        }
+    }
+
+    over "latch_link"
+    {
+        over "Visuals"
+        {
+            def "Looks"
+            {
+                def Material "Portable_Latch_brass_002"
+                {
+                    token outputs:surface.connect = </Door/latch_link/Visuals/Looks/Portable_Latch_brass_002/PreviewSurface.outputs:surface>
+
+                    def Shader "PreviewSurface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor = (0.43, 0.31, 0.12)
+                        float inputs:ior = 1.5
+                        float inputs:metallic = 0.82
+                        float inputs:opacity = 1
+                        float inputs:roughness = 0.29
+                        token outputs:surface
+                    }
+                }
+            }
+        }
+    }
+}
+

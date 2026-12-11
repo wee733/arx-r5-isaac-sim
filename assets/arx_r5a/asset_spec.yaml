@@ -1,0 +1,25 @@
+schema_version: door-asset-spec/v1
+asset:
+  id: arx_r5a_fixed
+  category: robot
+  entry_usd: ./interface.usda
+  default_prim: /Asset
+  provenance: Fixed-base K001 position-control model from the October 18 PhysX baseline.
+semantics:
+  frames:
+    arm_mount: base_link
+    end_effector: link6
+    wrist_camera: link6/TeachingWristCamera
+  contact_groups:
+    arm_chain: [link1, link2, link3, link4, link5, link6]
+    arm_contact_extra: []
+    grasp_bodies: [link7, link8]
+  joints:
+    arm: [joints/joint1, joints/joint2, joints/joint3, joints/joint4, joints/joint5, joints/joint6]
+    fingers: [joints/joint7, joints/joint8]
+  passive_joints: [joints/joint8]
+  planning_files: {urdf: urdf/r5a_cumotion.urdf, xrdf: xrdf/r5a.xrdf}
+  articulation_root: root_joint
+  fixed_base: true
+tunables:
+  calibration: unmeasured_initial

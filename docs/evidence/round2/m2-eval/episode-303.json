@@ -1,0 +1,37 @@
+{
+  "reached_knob": true,
+  "grasped_knob": true,
+  "unlocked_latch": true,
+  "opened_door": true,
+  "peak_joint_vel_rad_s": 1.0000207424163818,
+  "max_arm_collision_n": 0.0,
+  "failure_stage": "none",
+  "min_tcp_distance_m": 0.00843057752926676,
+  "max_bilateral_force_n": 65.37691497802734,
+  "max_single_finger_n": 192.29469299316406,
+  "final_handle_deg": 45.0,
+  "max_handle_deg": 45.000003814697266,
+  "max_latch_m": 0.016000371426343918,
+  "max_hinge_deg": 34.04258728027344,
+  "final_hinge_deg": 34.04258728027344,
+  "longest_open_s": 0.5,
+  "reset_seed": 303,
+  "frames": 226,
+  "video_frames": 227,
+  "initial_q": [
+    -7.822022212167212e-07,
+    1.0002118349075317,
+    1.49851655960083,
+    -0.0019079649355262518,
+    -4.5365965206656256e-07,
+    -1.1146544238727074e-06,
+    0.02800000086426735
+  ],
+  "action_space": "joint_pos",
+  "station": [
+    -0.007310166628163386,
+    -0.008047757645282594,
+    2.762034507930977
+  ],
+  "video": "episode-303.mp4"
+}

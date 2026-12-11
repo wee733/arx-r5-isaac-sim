@@ -1,0 +1,55 @@
+{
+  "teacher_type": "hybrid_dls_ik_rl_pull_dr",
+  "checkpoint": "best_teacher.pt",
+  "obs_dim": 54,
+  "obs_groups": {
+    "state": 20,
+    "dq": 6,
+    "knob_pos_mount": 3,
+    "knob_rel_tcp": 3,
+    "stage_target_rotvec_err": 3,
+    "door_state": 3,
+    "contacts": 3,
+    "dr_params": 6,
+    "open_tangent": 3,
+    "hinge_vel": 1,
+    "phase_flags": 3
+  },
+  "max_lead": 0.1,
+  "cpu_gates_passed": true,
+  "link4_dr_metrics": {
+    "iterations": 120,
+    "seed": 1207,
+    "validation_source": "seed-104.h5",
+    "phases": {
+      "unlocked": {
+        "trials": 100,
+        "successes": 100,
+        "first_open": 0,
+        "unique_snapshots": 100,
+        "reached": 100,
+        "grasped": 3,
+        "unlocked": 100,
+        "overspeed": 0,
+        "median_peak_single_finger_n": 194.01548767089844,
+        "max_single_finger_n": 223.34666442871094,
+        "passed": true
+      },
+      "mid_pull": {
+        "trials": 100,
+        "successes": 98,
+        "first_open": 0,
+        "unique_snapshots": 100,
+        "reached": 100,
+        "grasped": 95,
+        "unlocked": 26,
+        "overspeed": 0,
+        "median_peak_single_finger_n": 63.338470458984375,
+        "max_single_finger_n": 172.31771850585938,
+        "passed": true
+      }
+    }
+  },
+  "interface": "(obs[N,54], in_contact_skill[N]) -> (joint_target[N,7], next_in_contact_skill[N])",
+  "episode_init": "Initialize in_contact_skill to false and feed back next_in_contact_skill at each tick."
+}

@@ -1,0 +1,21 @@
+{
+  "device": "NVIDIA GeForce RTX 5090 D v2",
+  "precision": "float32 with TF32 enabled",
+  "scope": "batch-1 generate_actions with normalized inputs and supplied noise",
+  "warmup_calls": 10,
+  "measured_calls": 50,
+  "ddim_steps": 16,
+  "actions_per_call": 8,
+  "single_call_ms": {
+    "mean": 30.887247501523234,
+    "p50": 30.442421513726003,
+    "p95": 33.2003522416926,
+    "max": 33.7471539969556
+  },
+  "amortized_per_action_ms": {
+    "mean": 3.8609059376904042,
+    "p50": 3.8053026892157504,
+    "p95": 4.150044030211575,
+    "max": 4.21839424961945
+  }
+}

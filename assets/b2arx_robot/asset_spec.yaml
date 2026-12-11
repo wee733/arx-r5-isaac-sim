@@ -1,0 +1,41 @@
+schema_version: door-asset-spec/v1
+asset:
+  id: b2arx_floating
+  category: robot
+  entry_usd: ./interface.usda
+  default_prim: /my_robot
+  provenance: B2+ARX URDF converter layers, with active drive gains from the floating-base simulation configuration.
+semantics:
+  frames:
+    chassis: b2_description
+    arm_mount: R5a
+    end_effector: R5a_link6
+    tool_frame: R5a_ee
+  contact_groups:
+    arm_chain: [R5a_link1, R5a_link2, R5a_link3, R5a_link4, R5a_link5, R5a_link6]
+    arm_contact_extra: [R5a]
+    chassis_bodies: [b2_description, b2_description_head_Link, b2_description_tail_link]
+    feet: [b2_description_FL_foot, b2_description_FR_foot, b2_description_RL_foot, b2_description_RR_foot]
+    leg_bodies: [b2_description_FL_hip, b2_description_FL_thigh, b2_description_FL_calf, b2_description_FL_hip_rotor, b2_description_FL_thigh_rotor, b2_description_FL_calf_rotor,
+                 b2_description_FR_hip, b2_description_FR_thigh, b2_description_FR_calf, b2_description_FR_hip_rotor, b2_description_FR_thigh_rotor, b2_description_FR_calf_rotor,
+                 b2_description_RL_hip, b2_description_RL_thigh, b2_description_RL_calf, b2_description_RL_hip_rotor, b2_description_RL_thigh_rotor, b2_description_RL_calf_rotor,
+                 b2_description_RR_hip, b2_description_RR_thigh, b2_description_RR_calf, b2_description_RR_hip_rotor, b2_description_RR_thigh_rotor, b2_description_RR_calf_rotor]
+    grasp_bodies: [R5a_link7, R5a_link8]
+  joints:
+    arm: [joints/R5a_joint1, joints/R5a_joint2, joints/R5a_joint3, joints/R5a_joint4, joints/R5a_joint5, joints/R5a_joint6]
+    fingers: [joints/R5a_joint7, joints/R5a_joint8]
+    legs: [joints/b2_description_FL_hip_joint, joints/b2_description_FL_thigh_joint, joints/b2_description_FL_calf_joint,
+           joints/b2_description_FR_hip_joint, joints/b2_description_FR_thigh_joint, joints/b2_description_FR_calf_joint,
+           joints/b2_description_RL_hip_joint, joints/b2_description_RL_thigh_joint, joints/b2_description_RL_calf_joint,
+           joints/b2_description_RR_hip_joint, joints/b2_description_RR_thigh_joint, joints/b2_description_RR_calf_joint]
+  passive_joints: []
+  planning_files: {urdf: my_robot.urdf}
+  articulation_root: b2_description
+  fixed_base: false
+tunables:
+  calibration: unmeasured_initial
+  drive_defaults:
+    angular_gain_input_to_usd_scale: 0.017453292519943295
+    arm: {stiffness_Nm_per_rad: 2000, damping_Nm_s_per_rad: 100}
+    legs: {stiffness_Nm_per_rad: 800, damping_Nm_s_per_rad: 40}
+    fingers: {stiffness_N_per_m: 1200, damping_N_s_per_m: 60}

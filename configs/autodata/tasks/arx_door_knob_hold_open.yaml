@@ -1,7 +1,3 @@
-# Copyright 2026 wee733
-# SPDX-License-Identifier: Apache-2.0
-# AutoData task descriptor (same schema as third_party/AutoData/autodata_examples/tasks).
-# Source data: scripts/door/autodata/convert_seed.py output (robot-root frame).
 name: arx_knob_hold_open
 description: Grasp and unlock the knob, then physically open the door while holding it.
 algo: skillgen
@@ -23,9 +19,7 @@ subtasks:
     - object_ref: door
       description: Hold knob through unlocking and full opening.
       subtask_start_signal: knob_interaction
-      # The pinned pool (unchanged e417401..953cd37) indexes start signals using the TERM name, even for its
-      # last subtask. Keep this key; the last segment still ends at actions[T].
-      subtask_term_signal: knob_interaction
+      subtask_term_signal: ""
       selection_strategy: nearest_neighbor_object
       selection_strategy_kwargs:
         nn_k: 1

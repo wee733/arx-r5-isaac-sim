@@ -1,0 +1,53 @@
+schema_version: door-asset-spec/v1
+asset:
+  id: door_round_knob_v1
+  category: articulated_door
+  mechanism: round_knob_latch
+  entry_usd: ./interface.usda
+  default_prim: /Door
+  provenance: README.md
+semantics:
+  joints: {hinge: hinge_joint, actuator: handle_joint, latch: latch_joint}
+  frames:
+    grasp_target: door_handle/grasp_target
+    hinge_origin: door_panel
+    panel_front_normal_local: [0.0, -1.0, 0.0]
+  contact_groups:
+    grasp_bodies: [door_handle]
+    panel_bodies: [door_panel]
+    frame_bodies: [root]
+  panel_box: {center_m: [0.3795, 0.0228, 0.915], half_size_m: [0.3625, 0.019, 0.395]}
+  mechanism_constraints:
+    handle_limit_attr: /Door/handle_joint.physics:upperLimit
+    latch_limit_attr: /Door/latch_joint.physics:upperLimit
+    gearing_attr: /Door/latch_joint.physxMimicJoint:rotX:gearing
+    reference_joint_rel: /Door/latch_joint.physxMimicJoint:rotX:referenceJoint
+    reference_joint_axis_attr: /Door/latch_joint.physxMimicJoint:rotX:referenceJointAxis
+  acceptance_semantics:
+    unlock_actuator_angle_deg: 43.5
+    unlock_latch_retract_m: 0.0154
+    open_hinge_angle_deg: 30.0
+tunables:
+  physics:
+    hinge_damping:
+      usd_attr: /Door/hinge_joint.drive:angular:physics:damping
+      input_unit: N*m*s/rad
+      usd_unit: N*m*s/deg
+      input_to_usd_scale: 0.017453292519943295  # pi / 180
+      calibration: unmeasured_initial
+    handle_spring_stiffness:
+      usd_attr: /Door/handle_joint.drive:angular:physics:stiffness
+      input_unit: N*m/rad
+      usd_unit: N*m/deg
+      input_to_usd_scale: 0.017453292519943295  # pi / 180
+      calibration: unmeasured_initial
+    handle_damping:
+      usd_attr: /Door/handle_joint.drive:angular:physics:damping
+      input_unit: N*m*s/rad
+      usd_unit: N*m*s/deg
+      input_to_usd_scale: 0.017453292519943295  # pi / 180
+      calibration: unmeasured_initial
+  appearance:
+    usd_variants:
+      PanelLook: [white_laminate, warm_wood, matte_gray, brushed_metal]
+      KnobFinish: [polished_chrome, satin_steel, brass, dark_matte]

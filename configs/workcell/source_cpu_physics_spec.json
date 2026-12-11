@@ -1,0 +1,69 @@
+{
+  "schema": "arx-door-reviewed-source-cpu-physics-spec-v1",
+  "source_scene": "generated/door_teaching/diagnostic51_edge30_continuity_20261002_fresh01/live_scene.usd",
+  "source_prepared_scene": "generated/door_teaching/diagnostic51_edge30_continuity_20261002_fresh01/scene.usd",
+  "source_runtime_profile": "isaac51",
+  "source_physics_prim": "/physicsScene",
+  "source_api_metadata": "PhysxSceneAPI",
+  "source_api_note": "GetAppliedSchemas is empty in standalone USD without the PhysX schema plugin; raw apiSchemas metadata explicitly contains PhysxSceneAPI. Do not interpret the standalone list as absence of the API.",
+  "source_authored_scene_settings": {
+    "physics:gravityDirection": [0, 0, -1],
+    "physics:gravityMagnitude": 9.8100004196167,
+    "physxScene:broadphaseType": "MBP",
+    "physxScene:enableGPUDynamics": false,
+    "physxScene:enableCCD": true,
+    "physxScene:enableStabilization": false,
+    "physxScene:solverType": "TGS",
+    "physxScene:timeStepsPerSecond": 120
+  },
+  "installed_source_physx_schema": "generated/runtime/isaac51/.venv/lib/python3.11/site-packages/isaacsim/extscache/omni.usd.schema.physx-107.3.26+107.3.3.lx64.r.cp311.u353/plugins/PhysxSchema/resources/generatedSchema.usda",
+  "unmodified_source_schema_defaults": {
+    "physxScene:bounceThreshold": 0.0,
+    "physxScene:frictionCorrelationDistance": 0.02500000037252903,
+    "physxScene:frictionOffsetThreshold": 0.03999999910593033,
+    "physxScene:frictionType": "patch",
+    "physxScene:enableExternalForcesEveryIteration": false,
+    "physxScene:minPositionIterationCount": 1,
+    "physxScene:maxPositionIterationCount": 255,
+    "physxScene:minVelocityIterationCount": 0,
+    "physxScene:maxVelocityIterationCount": 255
+  },
+  "requested_equivalent_lab_settings": {
+    "device": "cpu",
+    "physics_dt_s": 0.008333333333333333,
+    "solver_type": 1,
+    "enable_ccd": true,
+    "enable_stabilization": false,
+    "bounce_threshold_velocity": 0.0,
+    "friction_correlation_distance": 0.02500000037252903,
+    "friction_offset_threshold": 0.03999999910593033,
+    "enable_external_forces_every_iteration": false,
+    "min_position_iteration_count": 1,
+    "max_position_iteration_count": 255,
+    "min_velocity_iteration_count": 0,
+    "max_velocity_iteration_count": 255
+  },
+  "current_default_lab_changes_relative_to_source": {
+    "device": "cuda:0",
+    "broadphase": "GPU",
+    "gpu_dynamics": true,
+    "enable_ccd": false,
+    "bounce_threshold_velocity": 0.01,
+    "friction_correlation_distance": 0.00625,
+    "enable_external_forces_every_iteration": true
+  },
+  "drive_composition_verified": {
+    "joint7": {"type": "force", "stiffness": 3000, "damping": 50, "max_force_N": 60},
+    "joint8": {"has_linear_drive_api": false, "drive_attributes": [], "mimic_gearing": -1, "mimic_frequency": 0, "mimic_damping_ratio": 1}
+  },
+  "scene_default_material": {
+    "source_scene_binding": null,
+    "lab_runtime_creates_default": true,
+    "original_materials_or_bindings_to_modify": false,
+    "note": "Record actual new scene-default binding and preserve all original descendant physics material bindings. This difference has not been isolated as a cause."
+  },
+  "scope": "Restore source solver configuration explicitly for a separate opt-in replay, keeping original source/data/materials/colliders/drives/acceptance gates. Does not establish numerical cross-SDK equivalence or successful physical replay.",
+  "new_gpu_experiments": 0,
+  "new_hashes": 0,
+  "new_video_decodes": 0
+}
